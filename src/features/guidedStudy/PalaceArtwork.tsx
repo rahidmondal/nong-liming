@@ -1,81 +1,103 @@
-/** Original illustration inspired by the user's temple, carved-roof and terraced-base references. */
+const ivory = '#FFFBED';
+const gold = '#F7C66D';
+const jade = '#27635C';
+const plum = '#49305E';
+
+function Pillar({ x, y = 0 }: { x: number; y?: number }) {
+  return (
+    <g transform={`translate(${String(x)} ${String(y)})`}>
+      <path fill={ivory} d="M-4 142H4L6 203H-6Z" />
+      <path fill="#CEAED4" stroke="none" d="M1 145H4L5 200H1Z" />
+      <path fill={gold} d="M-8 140H8L5 153H-5ZM-7 194H7L9 203H-9Z" />
+    </g>
+  );
+}
+
+function Gable() {
+  return (
+    <>
+      <path d="M-91 134Q-23 102 0 45Q23 102 91 134L86 142H-86Z" fill={jade} />
+      <path fill={plum} stroke={gold} strokeWidth="3" d="M-55 128Q-20 104 0 71Q20 104 55 128Z" />
+      <path
+        fill={gold}
+        stroke="none"
+        d="M0 86Q-17 108 0 119Q17 108 0 86M-21 104Q-21 121 -3 121Q-9 108 -21 104M21 104Q21 121 3 121Q9 108 21 104M-34 117L-28 122L-34 126L-40 122ZM34 117L28 122L34 126L40 122Z"
+      />
+      <path fill={gold} d="M-4 50Q-2 32 9 26Q4 37 5 51Z" />
+      {[false, true].map(right => (
+        <g key={String(right)} transform={right ? 'scale(-1 1)' : undefined}>
+          <path
+            fill={gold}
+            d="M-1 42Q-19 83 -38 91L-43 80Q-45 94 -57 105L-64 93Q-63 109 -83 119L-97 107Q-96 135 -79 135Q-26 111 3 51Z"
+          />
+          <path fill="none" d="M-87 123Q-83 130 -70 122Q-22 92 0 49" stroke={ivory} strokeWidth="3" />
+        </g>
+      ))}
+      <path d="M-84 134H84" stroke={gold} strokeWidth="4" />
+    </>
+  );
+}
+
 export function PalaceArtwork({ className = '' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 320 260" fill="none" aria-hidden="true" className={className}>
-      {/* Receding diagonal gables. */}
-      <path d="M96 42C88 79 69 102 31 125L46 150L123 135L143 103Z" fill="#B994DA" stroke="#F5E7FF" strokeWidth="2.5" />
+    <svg
+      viewBox="0 0 320 260"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+      stroke={plum}
+      strokeWidth="2.6"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <ellipse cx="159" cy="229" rx="148" ry="22" fill="#351A51" opacity=".32" stroke="none" />
       <path
-        d="M224 42C232 79 251 102 289 125L274 150L197 135L177 103Z"
-        fill="#B994DA"
-        stroke="#F5E7FF"
-        strokeWidth="2.5"
+        fill="#FFE6A0"
+        stroke="none"
+        d="M50 31Q51 44 61 45Q51 46 50 60Q48 46 38 45Q48 44 50 31M270 45Q271 56 280 58Q271 59 270 70Q268 59 259 58Q268 56 270 45M241 21L246 28L241 35L236 28Z"
       />
-      <path d="M122 27C111 76 92 100 48 135L74 158L144 132L162 91Z" fill="#D8BDEB" stroke="#FFF3FF" strokeWidth="3" />
-      <path
-        d="M198 27C209 76 228 100 272 135L246 158L176 132L158 91Z"
-        fill="#D8BDEB"
-        stroke="#FFF3FF"
-        strokeWidth="3"
-      />
-      {/* Pale facade and recessed colonnades. */}
-      <path d="M52 142H268V216H52Z" fill="#D9C6E5" />
-      <path d="M68 150H252V211H68Z" fill="#755095" />
-      <path d="M84 151V211M102 151V211M218 151V211M236 151V211" stroke="#F4E7F6" strokeWidth="7" />
-      <path d="M61 142H259M61 210H259" stroke="#FFF4F8" strokeWidth="5" />
-      {/* Curved pediment with ornament concentrated on its edges. */}
-      <path
-        d="M160 29C151 68 127 101 91 132C79 144 68 149 58 148L54 137C51 151 57 161 75 163H245C263 161 269 151 266 137L262 148C252 149 241 144 229 132C193 101 169 68 160 29Z"
-        fill="#FFF5FB"
-        stroke="#F5D48B"
-        strokeWidth="2.5"
-      />
-      <path d="M160 53C146 93 126 117 102 139L87 150H233L218 139C194 117 174 93 160 53Z" fill="#A27AC1" />
-      <path
-        d="M160 71C148 103 132 121 111 140H209C188 121 172 103 160 71Z"
-        fill="#70469A"
-        stroke="#F7E7F5"
-        strokeWidth="2"
-      />
-      <path
-        d="M160 83C157 94 148 98 148 106C148 115 157 115 160 125C163 115 172 115 172 106C172 98 163 94 160 83Z"
-        fill="#FFE0A1"
-      />
-      <path d="M133 122L138 128L133 134L128 128ZM187 122L192 128L187 134L182 128Z" fill="#E9D8F4" />
-      {/* Small flame-shaped edge carvings. */}
-      <path
-        d="M140 74Q129 67 137 57M128 94Q113 91 119 79M112 114Q96 112 99 99M94 135Q80 133 80 121M180 74Q191 67 183 57M192 94Q207 91 201 79M208 114Q224 112 221 99M226 135Q240 133 240 121"
-        stroke="#FFF1FC"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <path
-        d="M105 75Q95 69 99 61M92 94Q79 89 82 80M79 110Q64 107 68 98M215 75Q225 69 221 61M228 94Q241 89 238 80M241 110Q256 107 252 98"
-        stroke="#E9D5F8"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-      {/* Broad pointed entrance arch. */}
-      <path
-        d="M117 215V178C117 162 135 150 160 131C185 150 203 162 203 178V215Z"
-        fill="#FFF3FA"
-        stroke="#E9C986"
-        strokeWidth="2.5"
-      />
-      <path d="M132 214V182C132 170 145 162 160 149C175 162 188 170 188 182V214Z" fill="#8253A6" />
-      <path d="M143 213V184L160 166L177 184V213Z" fill="#38294D" />
-      <path d="M160 178V211M151 187V203M169 187V203" stroke="#DDBA77" strokeWidth="2" />
-      <path d="M122 185V212M198 185V212" stroke="#DAC4E6" strokeWidth="3" />
-      {/* Wide terrace and balustrade from the stepped plinth references. */}
-      <path d="M44 216H276V222H44Z" fill="#FFF0F8" />
-      <path d="M33 226H287V232H33Z" fill="#E2C8F0" />
-      <path d="M23 237H297V242H23Z" fill="#B993D5" />
-      <path
-        d="M31 206H109M211 206H289M39 198V215M53 198V215M67 198V215M81 198V215M95 198V215M225 198V215M239 198V215M253 198V215M267 198V215M281 198V215"
-        stroke="#F6E7F6"
-        strokeWidth="3"
-      />
-      <path d="M135 219H185M129 229H191M122 239H198" stroke="#F5D48B" strokeWidth="2.5" />
-      <path d="M14 249H306" stroke="#E9D6F7" opacity=".4" strokeWidth="2" />
+      <g transform="matrix(1 .085 0 1 125 10)">
+        <path d="M-112 219L-39 184H182V196L112 231H-112Z" fill="#BE9ECF" />
+        <path d="M-112 219H112V231H-112Z" fill={ivory} />
+        <path d="M-112 219L-39 184H182L112 219Z" fill="#E5D2E8" />
+        <path d="M-102 211H102L170 179V189L102 221H-102Z" fill={gold} />
+        <path d="M-97 201L-34 171H161V182L97 213H-97Z" fill="#CEAED4" />
+        <path d="M-97 201H97V213H-97Z" fill={ivory} />
+        <path d="M-97 201L-34 171H161L97 201Z" fill="#E5D2E8" />
+        <path d="M58 127L136 95V171L58 198Z" fill="#8865B1" />
+        <path d="M-65 136H65V196H-65Z" fill="#F0DCEF" />
+        {[-44, 44].map(x => (
+          <g key={x} transform={`translate(${String(x)} 0)`}>
+            <path d="M-11 158L0 144L11 158V190H-11Z" fill={gold} />
+            <path d="M-5 162L0 155L5 162V185H-5Z" fill={plum} />
+          </g>
+        ))}
+        <path d="M-26 201V167Q-26 152 0 135Q26 152 26 167V201Z" fill={gold} />
+        <path d="M-17 201V167Q-17 158 0 146Q17 158 17 167V201Z" fill={plum} />
+        <path d="M0 159V199M-6 176V184M6 176V184" stroke={gold} />
+        {[-75, -29, 29, 75].map(x => (
+          <Pillar key={x} x={x} />
+        ))}
+        {[1, 2, 3].map(i => (
+          <Pillar key={i} x={75 + i * 19} y={-i * 9} />
+        ))}
+        <path d="M-27 201H27L44 231H-44Z" fill={ivory} />
+        <path d="M-32 210H32M-37 220H37" />
+        <path d="M-46 229L-30 200M46 229L30 200" stroke={gold} strokeWidth="5" />
+        <path fill={jade} d="M75 131L150 96V111L75 144Z" />
+        <path d="M-91 130L-24 99Q31 77 66 15Q87 76 151 98L164 84Q161 106 152 108L85 140Z" fill={gold} />
+        <path fill="#D47765" d="M0 47L67 15Q90 70 150 101L84 133Z" />
+        <path d="M62 118L129 86L140 94L74 126Z" fill={jade} stroke={gold} />
+        <path fill="#ED9E82" d="M18 28L55 10Q77 67 133 86L96 104Z" />
+        <path d="M54 10Q73 58 126 83L137 71Q137 93 125 94L95 108L86 101Z" fill={gold} />
+        <path fill="#D47765" d="M18 28L54 10Q76 65 122 86L87 103Z" />
+        <path d="M35 25Q53 69 100 94M46 20Q64 65 111 89" stroke="#F7A581" strokeWidth="4" />
+        <path d="M18 28L54 10" stroke={gold} strokeWidth="7" />
+        <g transform="translate(18 -13) scale(.88 .88)">
+          <Gable />
+        </g>
+        <Gable />
+      </g>
     </svg>
   );
 }

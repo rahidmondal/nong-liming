@@ -283,7 +283,7 @@ function GuidedLesson({
       ) : !run.started ? (
         <section className="space-y-6">
           <div>
-            <LessonArtwork track={mission.track} className="w-44 sm:w-52 mx-auto mb-3" />
+            <LessonArtwork track={mission.track} missionId={mission.id} className="w-44 sm:w-52 mx-auto mb-3" />
             <p className="text-xs text-primary font-bold uppercase tracking-widest mt-5">{mission.subtitle}</p>
             <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold mt-2 outline-none">
               {mission.title}
