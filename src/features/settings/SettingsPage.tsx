@@ -2,6 +2,7 @@ import { PlaybackSpeedSelector } from '@/components/PlaybackSpeedSelector';
 import { useTheme } from '@/components/theme-provider';
 import { useToast } from '@/components/toast-provider';
 import { clearPracticeHistory } from '@/lib/clear-practice-history';
+import { checkForAppUpdate } from '@/lib/app-update';
 import { APP_VERSION } from '@/lib/constants';
 import { replayTutorial } from '@/lib/useTutorial';
 import { useTTS } from '@/hooks/useTTS';
@@ -49,7 +50,10 @@ export function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const toast = useToast();
   const { canInstall, isInstalled, install } = usePWAInstall();
-  const { checkForUpdates } = usePWAUpdate();
+  const { needRefresh, update: installUpdate } = usePWAUpdate();
+  const [updateFound, setUpdateFound] = useState(false);
+  const updateReady = needRefresh || updateFound;
+  const checkingUpdate = useRef(false);
   const [isResetting, setIsResetting] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showClearHistoryConfirm, setShowClearHistoryConfirm] = useState(false);
@@ -149,10 +153,29 @@ export function SettingsPage() {
     }
   }, [toast]);
 
-  const handleCheckUpdate = useCallback(() => {
-    checkForUpdates();
-    toast.show('Checking for updates…', { type: 'loading' });
-  }, [checkForUpdates, toast]);
+  const handleCheckUpdate = useCallback(async () => {
+    if (updateReady) {
+      installUpdate();
+      return;
+    }
+    if (checkingUpdate.current) return;
+    checkingUpdate.current = true;
+    const id = toast.show('Checking for updates…', { type: 'loading', persistent: true });
+    const result = await checkForAppUpdate();
+    checkingUpdate.current = false;
+    if (result === 'ready') {
+      setUpdateFound(true);
+      toast.dismiss(id);
+      return;
+    }
+    const failed = result === 'failed';
+    toast.update(id, {
+      type: failed ? 'error' : 'success',
+      message: failed ? 'Update failed' : 'You have the latest version',
+      detail: failed ? 'Check your connection and try again in a few minutes.' : `Version ${APP_VERSION}`,
+      persistent: false,
+    });
+  }, [updateReady, installUpdate, toast]);
 
   const handleInstall = useCallback(() => {
     if (canInstall) {
@@ -289,15 +312,19 @@ export function SettingsPage() {
 
             {/* Check Updates */}
             <button
-              onClick={handleCheckUpdate}
+              onClick={() => void handleCheckUpdate()}
               className="w-full flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors text-left"
             >
               <div className="p-2 bg-violet-100 dark:bg-violet-900/30 rounded-lg">
                 <RefreshCw className="w-5 h-5 text-violet-600 dark:text-violet-400" />
               </div>
               <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">Check for Updates</p>
-                <p className="text-xs text-muted-foreground">v{APP_VERSION}</p>
+                <p className="text-sm font-medium text-foreground">
+                  {updateReady ? 'Update ready' : 'Check for Updates'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {updateReady ? 'Tap to refresh and start using it' : `v${APP_VERSION}`}
+                </p>
               </div>
               <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </button>

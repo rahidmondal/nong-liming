@@ -1,31 +1,23 @@
+import { installAppUpdate } from '@/lib/app-update';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
 export function usePWAUpdate() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
-    updateServiceWorker,
   } = useRegisterSW({
     immediate: false,
   });
 
   const update = useCallback(() => {
-    void updateServiceWorker(true);
-  }, [updateServiceWorker]);
+    void installAppUpdate();
+  }, []);
 
   const dismiss = useCallback(() => {
     setNeedRefresh(false);
   }, [setNeedRefresh]);
 
-  const checkForUpdates = useCallback(() => {
-    if ('serviceWorker' in navigator) {
-      void navigator.serviceWorker.getRegistration().then(reg => {
-        void reg?.update();
-      });
-    }
-  }, []);
-
-  return { needRefresh, update, dismiss, checkForUpdates };
+  return { needRefresh, update, dismiss };
 }
 
 interface BeforeInstallPromptEvent extends Event {
