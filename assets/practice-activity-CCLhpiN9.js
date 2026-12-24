@@ -1,1 +1,0 @@
-import{m as e}from"./index-8QSW4rlb.js";import{t}from"./practice-DQw6i2c3.js";async function n(n){if(!t(n))throw Error(`Invalid practice activity`);return e.transaction(`rw`,e.practiceActivities,async()=>await e.practiceActivities.get(n.id)?!1:(await e.practiceActivities.add(n),!0))}export{n as t};
