@@ -66,7 +66,8 @@ function GuidedLesson({
   const saving = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const shownAt = useRef<number | undefined>(undefined);
-  const focusHeading = useRef(false);
+  const feedbackPanel = useRef<HTMLDivElement>(null);
+  const focusTarget = useRef<'heading' | 'feedback' | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -85,9 +86,10 @@ function GuidedLesson({
   }, [progressId, mission]);
 
   useEffect(() => {
-    if (!focusHeading.current) return;
-    focusHeading.current = false;
-    heading.current?.focus();
+    const target = focusTarget.current;
+    focusTarget.current = null;
+    if (target === 'heading') heading.current?.focus();
+    if (target === 'feedback') feedbackPanel.current?.focus();
   }, [progress]);
 
   const act = async (action: MissionAction) => {
@@ -99,7 +101,8 @@ function GuidedLesson({
       const { progress: latest, stale } = await saveMissionAction(progressId, mission, action, shownAt.current);
       const moved = stale || action.type === 'continue' || action.type === 'restart';
       shownAt.current = latest.updatedAt;
-      focusHeading.current = moved || action.type === 'start';
+      if (moved || action.type === 'start') focusTarget.current = 'heading';
+      else if (action.type === 'answer') focusTarget.current = 'feedback';
       setProgress(latest);
       if (moved) {
         setSelected([]);
@@ -424,8 +427,10 @@ function GuidedLesson({
           )}
           {run.feedback ? (
             <div
+              ref={feedbackPanel}
+              tabIndex={-1}
               role="status"
-              className={`rounded-2xl border p-5 ${run.feedback.correct ? 'border-primary/30 bg-primary/10' : 'border-amber-500/30 bg-amber-500/10'}`}
+              className={`rounded-2xl border p-5 outline-none ${run.feedback.correct ? 'border-primary/30 bg-primary/10' : 'border-amber-500/30 bg-amber-500/10'}`}
             >
               <h2 className="font-bold text-lg">
                 {run.feedback.correct

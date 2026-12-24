@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { PalaceArtwork } from './PalaceArtwork';
 import type { TempleController } from './templeScene';
 
@@ -9,7 +9,7 @@ export function TempleArtifact() {
   const [requested, setRequested] = useState(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'fallback'>('idle');
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!requested) return undefined;
     let cancelled = false;
     const fallback = () => {

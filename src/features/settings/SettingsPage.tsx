@@ -54,7 +54,14 @@ export function SettingsPage() {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showClearHistoryConfirm, setShowClearHistoryConfirm] = useState(false);
   const [storageUsage, setStorageUsage] = useState<{ usage: number; quota: number } | null>(null);
+  const [pendingBackup, setPendingBackup] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const importButtonRef = useRef<HTMLButtonElement>(null);
+  const importConfirmRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (pendingBackup) importConfirmRef.current?.focus();
+  }, [pendingBackup]);
 
   const userStats = useLiveQuery(() => db.userStats.get(1));
   const { speak, stop, isAvailable, isSpeaking } = useTTS('th-TH', userStats?.playbackSpeed ?? 0.8);
@@ -105,16 +112,16 @@ export function SettingsPage() {
     [toast],
   );
 
-  const handleFileChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) {
-        void handleImportData(file);
-      }
-      e.target.value = '';
-    },
-    [handleImportData],
-  );
+  const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) setPendingBackup(file);
+    e.target.value = '';
+  }, []);
+
+  const closeImportConfirm = () => {
+    setPendingBackup(null);
+    importButtonRef.current?.focus();
+  };
 
   const handleClearHistory = useCallback(async () => {
     const id = toast.show('Clearing study history…', { type: 'loading', persistent: true });
@@ -348,6 +355,7 @@ export function SettingsPage() {
 
             {/* Import */}
             <button
+              ref={importButtonRef}
               onClick={() => fileInputRef.current?.click()}
               className="w-full flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors text-left"
             >
@@ -360,6 +368,43 @@ export function SettingsPage() {
               </div>
               <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </button>
+
+            {pendingBackup && (
+              <div
+                ref={importConfirmRef}
+                tabIndex={-1}
+                role="group"
+                aria-labelledby="import-confirm-title"
+                aria-describedby="import-confirm-detail"
+                className="p-4 bg-destructive/5 outline-none"
+              >
+                <p id="import-confirm-title" className="text-sm font-medium text-foreground break-words">
+                  Replace your data with “{pendingBackup.name}”?
+                </p>
+                <p id="import-confirm-detail" className="text-sm text-muted-foreground mt-2 mb-3">
+                  Your decks, cards, media files and study history on this device will be deleted. Course progress,
+                  practice history, rewards and study settings are replaced too if the backup has them. This cannot be
+                  undone, so export a backup first if you want to keep them.
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      closeImportConfirm();
+                      void handleImportData(pendingBackup);
+                    }}
+                    className="flex-1 px-4 py-2 text-sm font-semibold bg-destructive text-destructive-foreground rounded-lg hover:bg-destructive/90 transition-colors"
+                  >
+                    Yes, replace my data
+                  </button>
+                  <button
+                    onClick={closeImportConfirm}
+                    className="px-4 py-2 text-sm font-medium bg-muted rounded-lg hover:bg-muted/80 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Clear Study History */}
             {!showClearHistoryConfirm ? (

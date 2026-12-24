@@ -100,6 +100,26 @@ describe('lesson resume and save failures', () => {
     });
   });
 
+  it('moves focus to the feedback after checking an answer', async () => {
+    const mission = MISSIONS[0];
+    const index = mission.exercises.findIndex(exercise => exercise.kind === 'choice');
+    const exercise = mission.exercises[index];
+    const asked = { ...progress(mission.id), run: { ...progress(mission.id).run, index } };
+    vi.mocked(saveMissionAction)
+      .mockResolvedValueOnce({ progress: asked, stale: false })
+      .mockResolvedValueOnce({
+        progress: { ...asked, run: answerExercise(mission, asked.run, exercise.answer) },
+        stale: false,
+      });
+    open(mission.id);
+    const label = exercise.options.find(option => option.id === exercise.answer[0])?.label ?? 'missing';
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(label) }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check my answer' }));
+    await waitFor(() => {
+      expect(screen.getByText('You’ve got it.').closest('[role="status"]')).toHaveFocus();
+    });
+  });
+
   it('shows the latest place instead of moving on when another tab changed the lesson', async () => {
     const day = COURSE_DAYS[0];
     const mission = getDayMission(day);
@@ -114,7 +134,9 @@ describe('lesson resume and save failures', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Show the answer' }));
     fireEvent.click(screen.getByRole('button', { name: 'I got it right' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('changed in another tab');
-    expect(screen.getByRole('heading', { name: mission.exercises[index + 1].prompt })).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: mission.exercises[index + 1].prompt })).toHaveFocus();
+    });
     expect(vi.mocked(saveMissionAction).mock.calls.map(call => call[3])).toEqual([undefined, 5]);
   });
 });
