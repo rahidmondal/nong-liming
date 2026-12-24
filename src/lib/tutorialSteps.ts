@@ -6,9 +6,9 @@ export interface TutorialStep {
 }
 
 export const TUTORIAL_STEPS: TutorialStep[] = [
-  { route: '/', element: '#nav-course-pace', title: 'Choose your study pace', description: 'Choose 30, 45, or 60 study days. Every pace includes the same 30 lessons; longer plans add recall days. Study days advance when you finish, so you can take a break.' },
+  { route: '/', element: '#nav-course-pace', title: 'Choose your study pace', description: 'Choose 30 or 45 study days. Both start with speaking by ear and add a few letters at a time; the longer course adds the rarer letters and spellings. Study days advance when you finish, so you can take a break.' },
   { route: '/', element: '#nav-daily-session', title: 'Start with today’s lesson', description: 'Learn from short notes, try the questions, and check the explanation after each answer. You can resume an unfinished lesson. Hints are available whenever you need help.' },
-  { route: '/', element: '#nav-course', title: 'See the whole course', description: 'Open the course path to see script, tones, and everyday conversations woven together. Return to earlier lessons for practice and see which study days you have completed.' },
+  { route: '/', element: '#nav-course', title: 'See the whole course', description: 'Open the course path to see how speaking, letters, and tones build up day by day. Return to earlier lessons for practice and see which study days you have completed.' },
   { route: '/reference', element: '#reference-tabs', title: 'Keep the full alphabet within reach', description: 'Use these tabs for all 44 consonants, 32 traditional vowel representations, Thai numbers, and tone marks. Consonant classes and vowel forms stay available as a reference while you learn them in smaller course lessons.' },
   { route: '/', element: '#nav-flashcards', title: 'Review with flashcards', description: 'Open your decks for spaced-repetition review. You can add cards and import Anki decks. Flashcard reviews are separate from your course lessons.' },
   { route: '/practice', element: '#nav-tab-practice', title: 'Find extra practice here', description: 'Practice opens this tools hub. Choose the tool that fits what you want to work on; these activities are available alongside your course.' },

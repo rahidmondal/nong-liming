@@ -36,7 +36,7 @@ function selectVoice(voices: SpeechSynthesisVoice[], lang: string): SpeechSynthe
 
 export function useTTS(lang = 'th-TH', rate = 0.8) {
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() => getSynthesis()?.getVoices() ?? []);
   const owner = useRef({});
   const voice = selectVoice(voices, lang);
 

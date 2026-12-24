@@ -41,3 +41,43 @@ export function summarizeRun(run: MissionRun) {
   }
   return { independent, supported, practiceSkills: [...practiceSkills] };
 }
+
+export function passResults(mission: Mission, run: MissionRun) {
+  return (mission.passMarks ?? []).map(mark => {
+    const ids = mission.exercises.filter(exercise => exercise.skill === mark.skill).map(exercise => exercise.id);
+    const score = ids.filter(id => {
+      const first = run.attempts.find(attempt => attempt.exerciseId === id);
+      return first?.correct && !first.usedHint;
+    }).length;
+    return { ...mark, score, passed: score >= mark.needed };
+  });
+}
+
+export function missedDays(mission: Mission, run: MissionRun): number[] {
+  const days = mission.exercises
+    .filter(exercise => {
+      const first = run.attempts.find(attempt => attempt.exerciseId === exercise.id);
+      return !first?.correct || first.usedHint;
+    })
+    .flatMap(exercise => exercise.fromDay ?? []);
+  return [...new Set(days)].sort((a, b) => a - b);
+}
+
+export function matchesMission(mission: Mission, run: MissionRun): boolean {
+  const { exercises } = mission;
+  if (run.index >= exercises.length) return false;
+  const position = new Map(exercises.map((exercise, i) => [exercise.id, i]));
+  const solved = new Set<number>();
+  for (const attempt of run.attempts) {
+    const at = position.get(attempt.exerciseId);
+    if (at === undefined || at > run.index) return false;
+    const { options, answer } = exercises[at];
+    if (attempt.selected.some(id => !options.some(option => option.id === id))) return false;
+    const correct = attempt.selected.length === answer.length && attempt.selected.every((id, i) => id === answer[i]);
+    if (correct !== attempt.correct) return false;
+    if (correct) solved.add(at);
+  }
+  if (run.feedback && run.feedback.exerciseId !== exercises[run.index].id) return false;
+  const expected = run.completed || run.feedback?.correct ? run.index + 1 : run.index;
+  return solved.size === expected;
+}

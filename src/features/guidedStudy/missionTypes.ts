@@ -1,9 +1,42 @@
+export interface Phrase {
+  thai: string;
+  rom: string;
+  en: string;
+}
+
+export interface CourseSymbol {
+  thai: string;
+  name: string;
+  sound: string;
+  class: string | null;
+  tip: string;
+}
+
+export interface CourseNotesContent {
+  day: number;
+  symbols: CourseSymbol[];
+  rules: string[];
+  speak: Phrase[];
+  read: Phrase[];
+  drill: string[];
+  romanizationKey: { symbol: string; soundsLike: string }[];
+}
+
+export interface PassMark {
+  skill: string;
+  needed: number;
+  total: number;
+}
+
 export interface Exercise {
   id: string;
-  kind: 'choice' | 'order';
+  kind: 'choice' | 'order' | 'recall';
   prompt: string;
   cue?: string;
   audio?: string;
+  listening?: { text: string; romanization: string };
+  fromDay?: number;
+  reveal?: { thai?: string; romanization?: string; meaning: string };
   options: { id: string; label: string }[];
   answer: string[];
   hint: string;
@@ -22,7 +55,9 @@ export interface Mission {
   introduction: string;
   notes: { thai: string; meaning: string; detail?: string }[];
   exercises: Exercise[];
-  referencePath: string;
+  referencePath?: string;
+  course?: CourseNotesContent;
+  passMarks?: PassMark[];
 }
 
 export interface MissionAttempt {

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { db } from '@/lib/db';
+import { COURSE_DAYS } from '@/features/guidedStudy/coursePlan';
 import { MISSIONS } from '@/features/guidedStudy/missionData';
 import { summarizePractice, type ActivityKind } from './practiceSummary';
 
@@ -111,7 +112,9 @@ export function PracticeOverview() {
                   </span>
                   <span className="block text-muted-foreground break-words">
                     {entry.kind === 'course'
-                      ? (MISSIONS.find(mission => mission.id === entry.label)?.title ?? 'Guided lesson completed')
+                      ? (COURSE_DAYS.find(day => day.missionId === entry.label)?.title ??
+                        MISSIONS.find(mission => mission.id === entry.label)?.title ??
+                        'Guided lesson completed')
                       : entry.kind === 'dialogue'
                         ? 'Dialogue completed'
                         : entry.label}

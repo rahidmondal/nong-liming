@@ -90,8 +90,8 @@ export function StatsPage() {
             <span className="text-base text-muted-foreground"> / {courseDays.length} study days</span>
           </p>
           <p className="text-sm text-muted-foreground mt-2">
-            {completedDays.filter(day => day.kind === 'lesson').length} core lessons and{' '}
-            {completedDays.filter(day => day.kind === 'review').length} review days completed.
+            {completedDays.filter(day => day.kind === 'lesson').length} lessons and{' '}
+            {completedDays.filter(day => day.kind !== 'lesson').length} review and checkpoint days completed.
           </p>
           <Link to="/" className="inline-block font-semibold text-primary mt-4">
             Continue your course →
@@ -243,7 +243,9 @@ export function StatsPage() {
           <ConsistencyHeatmap />
           <details
             className="rounded-xl border border-border bg-card p-4 my-4"
-            onToggle={event => { setShowRetention(event.currentTarget.open); }}
+            onToggle={event => {
+              setShowRetention(event.currentTarget.open);
+            }}
           >
             <summary className="text-sm font-semibold cursor-pointer">Flashcard retention chart</summary>
             {showRetention && (

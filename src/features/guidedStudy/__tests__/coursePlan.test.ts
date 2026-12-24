@@ -1,51 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { consonants } from '@/data/consonants';
 import { vowels } from '@/data/vowels';
-import { MISSIONS, COURSE_LESSON_IDS } from '../missionData';
-import { buildCoursePlan, getDayMission } from '../coursePlan';
+import { MISSIONS } from '../missionData';
+import { buildCoursePlan } from '../coursePlan';
 
 describe('authored Thai course', () => {
-  it.each([30, 45, 60] as const)('%i study days retain all thirty core lessons in order', duration => {
+  it.each([
+    [30, 30],
+    [45, 45],
+    [60, 45],
+  ] as const)('a saved %i-day pace gives %i ordered days ending in a checkpoint', (duration, length) => {
     const plan = buildCoursePlan(duration);
-    expect(plan).toHaveLength(duration);
-    expect(plan.map(day => day.day)).toEqual(Array.from({ length: duration }, (_, i) => i + 1));
-    expect(new Set(plan.map(day => day.id)).size).toBe(duration);
-    expect(plan.filter(day => day.kind === 'lesson').map(day => day.missionId)).toEqual(COURSE_LESSON_IDS);
-    const taught = new Set<string>();
-    for (const day of plan) {
-      if (day.kind === 'lesson') taught.add(day.missionId);
-      else expect(taught.has(day.missionId)).toBe(true);
-      expect(getDayMission(day).id).toBe(day.missionId);
-    }
-    if (duration > 30) expect(plan.slice(0, 6).some(day => day.kind === 'review')).toBe(true);
-  });
-
-  it('keeps core progress identities when changing the study pace', () => {
-    const ids = (duration: 30 | 45 | 60) =>
-      buildCoursePlan(duration)
-        .filter(day => day.kind === 'lesson')
-        .map(day => day.id);
-    expect(ids(30)).toEqual(ids(45));
-    expect(ids(30)).toEqual(ids(60));
-  });
-
-  it('reviews every lesson once at the 60-day pace and includes the final checkpoint at both longer paces', () => {
-    const reviews = buildCoursePlan(60)
-      .filter(day => day.kind === 'review')
-      .map(day => day.missionId);
-    expect(reviews).toEqual(COURSE_LESSON_IDS);
-    for (const duration of [45, 60] as const) {
-      const plan = buildCoursePlan(duration);
-      const reviewIds = plan.filter(day => day.kind === 'review').map(day => day.missionId);
-      expect(new Set(reviewIds).size).toBe(reviewIds.length);
-      expect(plan.at(-1)?.missionId).toBe('checkpoint');
-      expect(plan.at(-1)?.kind).toBe('review');
-    }
+    expect(plan.map(day => day.day)).toEqual(Array.from({ length }, (_, i) => i + 1));
+    expect(new Set(plan.map(day => day.id)).size).toBe(length);
+    expect(plan.at(-1)?.kind).toBe('checkpoint');
   });
 
   it('teaches every consonant and all 32 vowel representations explicitly', () => {
     expect(MISSIONS).toHaveLength(30);
-    expect(new Set(COURSE_LESSON_IDS).size).toBe(30);
     const notes = MISSIONS.flatMap(mission => mission.notes);
     for (const consonant of consonants)
       expect(
@@ -90,17 +62,5 @@ describe('authored Thai course', () => {
         }
       }
     }
-  });
-
-  it('varies review exercise order without mutating the core lesson', () => {
-    const review = buildCoursePlan(60).find(day => day.kind === 'review');
-    if (!review) throw new Error('Missing review day');
-    const source = MISSIONS.find(mission => mission.id === review.missionId);
-    if (!source) throw new Error('Missing review source');
-    const before = JSON.stringify(source);
-    const variant = getDayMission(review);
-    expect(variant.exercises.map(exercise => exercise.id)).not.toEqual(source.exercises.map(exercise => exercise.id));
-    expect(JSON.stringify(source)).toBe(before);
-    expect(getDayMission(review)).toEqual(variant);
   });
 });

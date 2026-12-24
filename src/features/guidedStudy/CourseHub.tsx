@@ -4,23 +4,24 @@ import { ArrowRight, Check, ChevronDown, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { db, getOrCreateUserStats } from '@/lib/db';
-import { buildCoursePlan, getDayMission, type CourseDay, type CourseDuration } from './coursePlan';
+import { COURSE_STAGES, buildCoursePlan, courseDayUrl, type CourseDayKind, type CourseDuration } from './coursePlan';
 import { TempleArtifact } from './TempleArtifact';
 
-export function courseDayUrl(day: CourseDay) {
-  return `/learn/${day.missionId}?day=${encodeURIComponent(day.id)}`;
-}
+const KIND_LABELS: Record<CourseDayKind, string> = {
+  lesson: 'Lesson',
+  review: 'Review',
+  checkpoint: 'Checkpoint',
+};
 
 export function CourseHub() {
   const progress = useLiveQuery(() => db.missionProgress.toArray(), [], []);
   const userStats = useLiveQuery(() => db.userStats.get(1));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const duration = userStats?.courseDuration ?? 45;
-  const days = buildCoursePlan(duration);
+  const days = buildCoursePlan(userStats?.courseDuration ?? 45);
+  const duration = days.length;
   const completed = days.filter(day => progress.some(p => p.id === day.id && p.lastCompletedAt));
   const next = days.find(day => !completed.includes(day)) ?? days[0];
-  const mission = getDayMission(next);
   const current = progress.find(p => p.id === next.id);
   const allDone = completed.length === days.length;
   const inProgress = current?.run.started && !current.run.completed;
@@ -51,7 +52,7 @@ export function CourseHub() {
               {allDone ? 'COURSE COMPLETE' : `DAY ${String(next.day)} OF ${String(duration)}`}
             </span>
             <span className="text-sm text-feature-muted">
-              {mission.minutes} min · {next.kind === 'review' ? 'Review' : 'Lesson'}
+              {next.minutes} min · {KIND_LABELS[next.kind]}
             </span>
           </div>
           <div className="flex items-center gap-2 sm:gap-5">
@@ -63,11 +64,11 @@ export function CourseHub() {
                     ? 'Pick up where you left off.'
                     : 'Your next small win'}
               </p>
-              <h2 className="text-2xl sm:text-4xl font-bold leading-tight">{mission.title}</h2>
+              <h2 className="text-2xl sm:text-4xl font-bold leading-tight">{next.title}</h2>
             </div>
             <TempleArtifact />
           </div>
-          <p className="mt-3 text-feature-muted leading-relaxed max-w-lg">{mission.outcome}</p>
+          <p className="mt-3 text-feature-muted leading-relaxed max-w-lg">{next.goal}</p>
           <Link
             id="nav-daily-session"
             to={courseDayUrl(next)}
@@ -109,8 +110,8 @@ export function CourseHub() {
           </div>
           <ThaiTempleIcon className="w-9 h-9 text-primary" />
         </div>
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Course length">
-          {([30, 45, 60] as const).map(value => (
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Course length">
+          {([30, 45] as const).map(value => (
             <button
               key={value}
               onClick={() => void changeDuration(value)}
@@ -120,13 +121,14 @@ export function CourseHub() {
             >
               <span className="block font-bold text-lg">{value} days</span>
               <span className="block text-xs text-muted-foreground mt-1">
-                {value === 30 ? 'Focused' : value === 45 ? 'Balanced' : 'Gentle'}
+                {value === 30 ? 'The core course' : 'Core plus deeper reading'}
               </span>
             </button>
           ))}
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed mt-3">
-          30 core lessons. Longer plans add review days. These are study days — take breaks whenever you need.
+          Both start by ear and add a few letters at a time. Days 31–45 finish the sound system and rare spellings.
+          These are study days, so take breaks whenever you need.
         </p>
         {error && (
           <p role="alert" className="text-sm text-destructive mt-2">
@@ -178,42 +180,41 @@ export function CourseHub() {
             </div>
             <ChevronDown className="w-5 h-5 shrink-0" />
           </summary>
-          <ol className="mt-6 space-y-2">
-            {days.map(day => {
-              const done = completed.includes(day);
-              const active = day.id === next.id;
-              const lesson = getDayMission(day);
-              return (
-                <li key={day.id}>
-                  <Link
-                    to={courseDayUrl(day)}
-                    className={`flex items-center gap-3 p-3 rounded-2xl transition-colors ${active ? 'bg-primary/10 ring-1 ring-primary/30' : 'hover:bg-muted/50'}`}
-                    aria-current={active ? 'step' : undefined}
-                  >
-                    <span
-                      className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 font-bold text-sm ${done ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}
-                    >
-                      {done ? <Check className="w-4 h-4" aria-label="Completed" /> : day.day}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold text-sm">{day.title}</span>
-                      <span className="block text-xs text-muted-foreground mt-0.5">
-                        {day.kind === 'review'
-                          ? 'Recall & consolidate'
-                          : lesson.track === 'script'
-                            ? 'Read Thai'
-                            : lesson.track === 'tones'
-                              ? 'Sounds & tone rules'
-                              : 'Use Thai'}{' '}
-                        · {lesson.minutes} min
-                      </span>
-                    </span>
-                    <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
+          {COURSE_STAGES.filter(stage => stage.firstDay <= duration).map(stage => (
+            <section key={stage.id} className="mt-6" aria-label={stage.name}>
+              <h3 className="text-sm font-bold text-muted-foreground">
+                Days {stage.firstDay}–{stage.lastDay} · {stage.name}
+              </h3>
+              <ol className="mt-2 space-y-2">
+                {days.slice(stage.firstDay - 1, stage.lastDay).map(day => {
+                  const done = completed.includes(day);
+                  const active = day.id === next.id;
+                  return (
+                    <li key={day.id}>
+                      <Link
+                        to={courseDayUrl(day)}
+                        className={`flex items-center gap-3 p-3 rounded-2xl transition-colors ${active ? 'bg-primary/10 ring-1 ring-primary/30' : 'hover:bg-muted/50'}`}
+                        aria-current={active ? 'step' : undefined}
+                      >
+                        <span
+                          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 font-bold text-sm ${done ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}
+                        >
+                          {done ? <Check className="w-4 h-4" aria-label="Completed" /> : day.day}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold text-sm">{day.title}</span>
+                          <span className="block text-xs text-muted-foreground mt-0.5">
+                            {KIND_LABELS[day.kind]} · {day.minutes} min
+                          </span>
+                        </span>
+                        <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          ))}
         </details>
       </section>
     </div>

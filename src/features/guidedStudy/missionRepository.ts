@@ -1,5 +1,13 @@
 import { db } from '@/lib/db';
-import { advanceRun, answerExercise, createRun, revealHint, summarizeRun } from './missionEngine';
+import {
+  advanceRun,
+  answerExercise,
+  createRun,
+  matchesMission,
+  passResults,
+  revealHint,
+  summarizeRun,
+} from './missionEngine';
 import type { Mission, MissionProgress } from './missionTypes';
 
 export type MissionAction =
@@ -27,7 +35,8 @@ export function transitionProgress(mission: Mission, current: MissionProgress, a
     case 'open':
       return current;
   }
-  const justCompleted = !current.run.completed && run.completed;
+  const justCompleted =
+    !current.run.completed && run.completed && passResults(mission, run).every(result => result.passed);
   return {
     ...current,
     run,
@@ -44,7 +53,7 @@ export function transitionProgress(mission: Mission, current: MissionProgress, a
 export async function saveMissionAction(id: string, mission: Mission, action: MissionAction): Promise<MissionProgress> {
   return db.transaction('rw', db.missionProgress, async () => {
     const existing = await db.missionProgress.get(id);
-    const current: MissionProgress = existing ?? {
+    const saved: MissionProgress = existing ?? {
       id,
       missionId: mission.id,
       run: createRun(mission),
@@ -52,6 +61,7 @@ export async function saveMissionAction(id: string, mission: Mission, action: Mi
       completedRuns: 0,
       bestIndependent: 0,
     };
+    const current = matchesMission(mission, saved.run) ? saved : { ...saved, run: createRun(mission) };
     const next = transitionProgress(mission, current, action);
     await db.missionProgress.put(next);
     return next;

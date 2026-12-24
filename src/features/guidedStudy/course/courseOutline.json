@@ -1,0 +1,375 @@
+{
+  "stages": [
+    {
+      "id": "A",
+      "name": "Sound first",
+      "firstDay": 1,
+      "lastDay": 5
+    },
+    {
+      "id": "B",
+      "name": "First letters: flat-tone words",
+      "firstDay": 6,
+      "lastDay": 10
+    },
+    {
+      "id": "C",
+      "name": "Rising letters and stopped endings",
+      "firstDay": 11,
+      "lastDay": 15
+    },
+    {
+      "id": "D",
+      "name": "Tone marks",
+      "firstDay": 16,
+      "lastDay": 20
+    },
+    {
+      "id": "E",
+      "name": "Hidden vowels and clusters",
+      "firstDay": 21,
+      "lastDay": 25
+    },
+    {
+      "id": "F",
+      "name": "Vowel teams, silent letters, core checkpoint",
+      "firstDay": 26,
+      "lastDay": 30
+    },
+    {
+      "id": "G",
+      "name": "Finishing the sound system",
+      "firstDay": 31,
+      "lastDay": 35
+    },
+    {
+      "id": "H",
+      "name": "Thai digits and special spellings",
+      "firstDay": 36,
+      "lastDay": 40
+    },
+    {
+      "id": "I",
+      "name": "Rare letters and real-world reading",
+      "firstDay": 41,
+      "lastDay": 45
+    }
+  ],
+  "days": [
+    {
+      "day": 1,
+      "kind": "lesson",
+      "title": "Hello, thank you, and the five tones",
+      "goal": "By the end you can greet and thank someone politely, say yes and no, and hear that Thai has five tones.",
+      "minutes": 18
+    },
+    {
+      "day": 2,
+      "kind": "lesson",
+      "title": "Sorry, never mind, and the tricky sounds",
+      "goal": "By the end you can apologise, say 'never mind', say 'can' and 'cannot', and make the puffed and un-puffed sounds bp / ph, dt / th, g / kh.",
+      "minutes": 18
+    },
+    {
+      "day": 3,
+      "kind": "lesson",
+      "title": "Your name and how you are",
+      "goal": "By the end you can ask and give a name, ask 'how are you?', answer, and turn a sentence into a yes/no question.",
+      "minutes": 17
+    },
+    {
+      "day": 4,
+      "kind": "lesson",
+      "title": "One to five, and your first five letters",
+      "goal": "By the end you can count to five and read four real Thai words: มา, มี, ดี, นา.",
+      "minutes": 19
+    },
+    {
+      "day": 5,
+      "kind": "review",
+      "title": "Review: the sound-first week",
+      "goal": "By the end you can do the whole first-meeting conversation from memory and read the four day-4 words without help.",
+      "minutes": 18
+    },
+    {
+      "day": 6,
+      "kind": "lesson",
+      "title": "Six to ten, and going places",
+      "goal": "By the end you can count to ten and read ไป (go), ดู (look), ปู (crab) and กา (crow).",
+      "minutes": 19
+    },
+    {
+      "day": 7,
+      "kind": "lesson",
+      "title": "Food words, and letters that end a syllable",
+      "goal": "By the end you can talk about eating, rice, water and spicy food, and read words that end in n, ng and a glide, such as งาน and ยาว.",
+      "minutes": 19
+    },
+    {
+      "day": 8,
+      "kind": "lesson",
+      "title": "Ordering, and two short vowels",
+      "goal": "By the end you can order with 'I'll take …' and 'may I have …', refuse politely, and read short-vowel words such as กิน and ลุง.",
+      "minutes": 19
+    },
+    {
+      "day": 9,
+      "kind": "lesson",
+      "title": "Prices, and vowels written in front",
+      "goal": "By the end you can ask 'how much?', understand baht and hundred, say expensive and cheap, and read เมนู and แกงแดง.",
+      "minutes": 19
+    },
+    {
+      "day": 10,
+      "kind": "review",
+      "title": "Review: flat-tone reading",
+      "goal": "By the end you can count to ten, order and ask a price from memory, and read new combinations of the letters from days 4-9.",
+      "minutes": 19
+    },
+    {
+      "day": 11,
+      "kind": "lesson",
+      "title": "I don't understand, and the letter with two jobs",
+      "goal": "By the end you can say you do not understand, ask someone to slow down or repeat, and read รอ, นอน, โรงแรม and ใจดี.",
+      "minutes": 19
+    },
+    {
+      "day": 12,
+      "kind": "lesson",
+      "title": "Where is it? And the rising letters",
+      "goal": "By the end you can ask where something is, and read high-class words such as สาม, สอง, ขอ and สี with a rising tone.",
+      "minutes": 19
+    },
+    {
+      "day": 13,
+      "kind": "lesson",
+      "title": "Taxi directions, and the silent leading ห",
+      "goal": "By the end you can tell a driver where to go, left, right, straight and stop, and read หมู, หมอ, หวาน, ไหน and ไหม.",
+      "minutes": 19
+    },
+    {
+      "day": 14,
+      "kind": "lesson",
+      "title": "Bigger numbers, and stopped endings",
+      "goal": "By the end you can say 11, 20, hundreds and thousands, and read stopped syllables such as สิบ, แปด, ออก, ผัก and ผัด with a low tone.",
+      "minutes": 19
+    },
+    {
+      "day": 15,
+      "kind": "review",
+      "title": "Review: classes, rising and stopped syllables",
+      "goal": "By the end you can pick the tone of any unmarked mid- or high-class syllable, and handle 'I don't understand', 'where is' and taxi talk from memory.",
+      "minutes": 19
+    },
+    {
+      "day": 16,
+      "kind": "lesson",
+      "title": "Today, tomorrow, and stopped endings for low-class letters",
+      "goal": "By the end you can say today, tomorrow, yesterday and now, and read มาก, วัด, ราคา, บาท and ทางออก.",
+      "minutes": 19
+    },
+    {
+      "day": 17,
+      "kind": "lesson",
+      "title": "Telling the time, and the first tone mark",
+      "goal": "By the end you can ask and tell the time in a simple way, and read ไก่, ไข่, สี่, ใหม่, ก่อน and กี่โมง.",
+      "minutes": 19
+    },
+    {
+      "day": 18,
+      "kind": "lesson",
+      "title": "Family, and the same mark on low-class letters",
+      "goal": "By the end you can name your family members, and read ไม่, ใช่, ที่นี่, พ่อ, แม่, คุณ, ขอบคุณ and both female polite words ค่ะ and คะ.",
+      "minutes": 19
+    },
+    {
+      "day": 19,
+      "kind": "lesson",
+      "title": "Likes and wants, and the second tone mark",
+      "goal": "By the end you can say what you like, want and must do, and read ได้, ข้าว, ห้า, บ้าน, เอา, เข้าใจ and กาแฟ.",
+      "minutes": 19
+    },
+    {
+      "day": 20,
+      "kind": "review",
+      "title": "Review: two tone marks on three classes",
+      "goal": "By the end you can read –่ and –้ on mid- and high-class letters and –่ on low-class letters, and talk about time, family and likes.",
+      "minutes": 19
+    },
+    {
+      "day": 21,
+      "kind": "lesson",
+      "title": "Feeling ill, and the last tone-mark rule",
+      "goal": "By the end you can say you are unwell and ask for a pharmacy or hospital, and read น้ำ, ร้าน, วันนี้, แล้ว, ห้องน้ำ and ร้านขายยา.",
+      "minutes": 19
+    },
+    {
+      "day": 22,
+      "kind": "lesson",
+      "title": "Emergencies, and the hidden o",
+      "goal": "By the end you can call for help, and read words with an unwritten vowel such as คน, ผม, รถ, ลด, plus อาหาร and ไทย.",
+      "minutes": 19
+    },
+    {
+      "day": 23,
+      "kind": "lesson",
+      "title": "Small talk, and the 'smile' vowel",
+      "goal": "By the end you can say where you are from and what you do, and read ชื่อ, มือถือ, ซื้อ, หรือ, หนึ่ง and ถึง.",
+      "minutes": 19
+    },
+    {
+      "day": 24,
+      "kind": "lesson",
+      "title": "At the restaurant, and consonant clusters",
+      "goal": "By the end you can ask for the bill and order without an ingredient, and read ครับ, ปลา, กลับบ้าน, ใกล้, พริก, ร้อย, หน่อย and กรุงเทพ.",
+      "minutes": 19
+    },
+    {
+      "day": 25,
+      "kind": "review",
+      "title": "Review: hidden vowels and clusters",
+      "goal": "By the end you can read whole polite sentences with either set of particles, and handle illness, emergencies, small talk and the bill from memory.",
+      "minutes": 19
+    },
+    {
+      "day": 26,
+      "kind": "lesson",
+      "title": "Shopping, and two glide vowels",
+      "goal": "By the end you can ask if a shop has something, ask to try it and talk about size, and read เลี้ยวซ้าย, เที่ยว, สวย, ช่วยด้วย, ปวดหัว, ขวด and นวด.",
+      "minutes": 19
+    },
+    {
+      "day": 27,
+      "kind": "lesson",
+      "title": "Getting around, the vowels eua and ooe, and the silencer",
+      "goal": "By the end you can ask about the skytrain and distance, and read เพื่อน, เมื่อวาน, เดิน, เจอ, เปิด, ปิด and เบียร์.",
+      "minutes": 19
+    },
+    {
+      "day": 28,
+      "kind": "lesson",
+      "title": "Weather and feelings, and the hidden a",
+      "goal": "By the end you can talk about heat, cold, rain and fun, and read สวัสดี, สบายดี, ตลาด, ถนน, สนุก, สนามบิน, สถานี, โรงพยาบาล and อร่อย.",
+      "minutes": 19
+    },
+    {
+      "day": 29,
+      "kind": "lesson",
+      "title": "Linking words, the shortener mark and อย",
+      "goal": "By the end you can join ideas with and, but, because, and read เป็น, ไม่เป็นไร, เจ็ด, เผ็ด, เย็น, เล็ก, น้ำแข็ง, แท็กซี่, อยู่ and อยาก.",
+      "minutes": 19
+    },
+    {
+      "day": 30,
+      "kind": "checkpoint",
+      "title": "Core checkpoint: thirty days",
+      "goal": "By the end you can show that the core works: hold six everyday conversations from memory and read unfamiliar sentences built from the 27 consonants, the vowels and the two tone marks you know.",
+      "minutes": 19
+    },
+    {
+      "day": 31,
+      "kind": "lesson",
+      "title": "Past and future, and the last two tone marks",
+      "goal": "By the end you can say what you will do, have done and have never done, and read เดี๋ยวก่อน, ตั๋ว, ก๋วยเตี๋ยว, โจ๊ก and กระเป๋า.",
+      "minutes": 19
+    },
+    {
+      "day": 32,
+      "kind": "lesson",
+      "title": "Counting things, and short vowels written with –ะ",
+      "goal": "By the end you can order amounts with a counting word, and read และ, เพราะ, เกาะ, เยอะ and โต๊ะ.",
+      "minutes": 19
+    },
+    {
+      "day": 33,
+      "kind": "lesson",
+      "title": "Languages, and four letters for sounds you know",
+      "goal": "By the end you can talk about speaking Thai and English, and read ภาษาไทย, ประเทศไทย, ขอโทษ, ศูนย์, พิเศษ and ธนาคาร.",
+      "minutes": 19
+    },
+    {
+      "day": 34,
+      "kind": "lesson",
+      "title": "Invitations and kind words, and four more letters",
+      "goal": "By the end you can invite, praise and wish luck, and read ใหญ่, ผู้หญิง, ฝน, ฝรั่ง, อังกฤษ, เชิญ and ฮัลโหล.",
+      "minutes": 19
+    },
+    {
+      "day": 35,
+      "kind": "review",
+      "title": "Review: the complete sound system",
+      "goal": "By the end you can read sentences using all four tone marks and 34 consonants, and talk about plans, amounts, languages and invitations from memory.",
+      "minutes": 19
+    },
+    {
+      "day": 36,
+      "kind": "lesson",
+      "title": "Monday to Thursday, and Thai digits 0-4",
+      "goal": "By the end you can name the first four days of the week and read the Thai digits ๐ ๑ ๒ ๓ ๔ in prices and signs.",
+      "minutes": 19
+    },
+    {
+      "day": 37,
+      "kind": "lesson",
+      "title": "Friday to Sunday, digits 5-9 and the shortening mark",
+      "goal": "By the end you can name all seven days and read any number written in Thai digits, plus กรุงเทพฯ.",
+      "minutes": 19
+    },
+    {
+      "day": 38,
+      "kind": "lesson",
+      "title": "At the hotel, and three special spellings",
+      "goal": "By the end you can ask for a room and the WiFi password, and read ธรรมดา, จริง, ทราบ and หาดทราย.",
+      "minutes": 19
+    },
+    {
+      "day": 39,
+      "kind": "lesson",
+      "title": "Comparing, and the last vowel teams",
+      "goal": "By the end you can say cheaper, better, the most and 'the same', and read เลย, เคย, หิว, คุย, เร็ว and โดย.",
+      "minutes": 19
+    },
+    {
+      "day": 40,
+      "kind": "review",
+      "title": "Review: digits and special spellings",
+      "goal": "By the end you can read prices and hours in Thai digits and words with รร, ทร and the glide teams, and handle days of the week, hotels and comparing from memory.",
+      "minutes": 19
+    },
+    {
+      "day": 41,
+      "kind": "lesson",
+      "title": "Photos and phone numbers, and five rare letters",
+      "goal": "By the end you can ask to take a photo and swap contact details, and recognise the rare letters ฐ ฎ ฏ ฑ ฒ.",
+      "minutes": 19
+    },
+    {
+      "day": 42,
+      "kind": "lesson",
+      "title": "Warm goodbyes, and the last five letters",
+      "goal": "By the end you can say goodbye warmly, and recognise ฆ ฌ ฬ and the two retired letters ฃ ฅ. You have now met all 44 consonants.",
+      "minutes": 19
+    },
+    {
+      "day": 43,
+      "kind": "lesson",
+      "title": "Reading the street: signs and place names",
+      "goal": "By the end you can read common warning and direction signs and several real place names without help.",
+      "minutes": 19
+    },
+    {
+      "day": 44,
+      "kind": "lesson",
+      "title": "Reading a menu and short messages",
+      "goal": "By the end you can read a simple Thai menu with prices and understand short text messages about meeting up.",
+      "minutes": 19
+    },
+    {
+      "day": 45,
+      "kind": "checkpoint",
+      "title": "Final checkpoint: forty-five days",
+      "goal": "By the end you can show the whole course: read signs, a menu and messages you have not seen before, and hold any of the course conversations from memory.",
+      "minutes": 19
+    }
+  ]
+}
