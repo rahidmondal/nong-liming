@@ -4,7 +4,7 @@
 
 # Nong LiMing — น้องลีมิง
 
-[![Version](https://img.shields.io/static/v1?label=version&message=0.7.0&color=blue)](https://github.com/rahidmondal/nong-liming)
+[![Version](https://img.shields.io/static/v1?label=version&message=0.11.0&color=blue)](https://github.com/rahidmondal/nong-liming)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![PWA Ready](https://img.shields.io/badge/PWA-ready-blueviolet)]()
 

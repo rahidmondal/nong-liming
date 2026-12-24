@@ -1,8 +1,47 @@
-import { describe, expect, it } from 'vitest';
-import { transitionProgress } from '../missionRepository';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { saveMissionAction, transitionProgress } from '../missionRepository';
 import { createRun } from '../missionEngine';
 import { MISSIONS } from '../missionData';
 import type { MissionProgress } from '../missionTypes';
+
+const store = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('@/lib/db', () => ({
+  db: {
+    missionProgress: {
+      get: (id: string) => Promise.resolve(store.get(id)),
+      put: (row: { id: string }) => Promise.resolve(store.set(row.id, row)),
+    },
+    transaction: (_mode: string, _table: unknown, action: () => Promise<unknown>) => action(),
+  },
+}));
+
+describe('one lesson open in two tabs', () => {
+  const mission = MISSIONS[0];
+  beforeEach(() => {
+    store.clear();
+  });
+
+  it('ignores an answer from a tab that shows an older question', async () => {
+    const opened = await saveMissionAction('day', mission, { type: 'open' });
+    const oldTab = opened.progress.updatedAt;
+    const { answer } = mission.exercises[0];
+    const answered = await saveMissionAction('day', mission, { type: 'answer', selected: answer }, oldTab);
+    const moved = await saveMissionAction('day', mission, { type: 'continue' }, answered.progress.updatedAt);
+    const late = await saveMissionAction('day', mission, { type: 'answer', selected: ['yes'] }, oldTab);
+    expect(moved).toMatchObject({ stale: false, progress: { run: { index: 1 } } });
+    expect(late).toEqual({ stale: true, progress: moved.progress });
+    expect(store.get('day')).toEqual(moved.progress);
+  });
+
+  it('lets a tab carry on after its saved lesson was cleared', async () => {
+    const { progress } = await saveMissionAction('day', mission, { type: 'open' });
+    store.clear();
+    const cleared = await saveMissionAction('day', mission, { type: 'hint' }, progress.updatedAt - 1);
+    const next = await saveMissionAction('day', mission, { type: 'start' }, cleared.progress.updatedAt);
+    expect(cleared.stale).toBe(true);
+    expect(next).toMatchObject({ stale: false, progress: { run: { started: true } } });
+  });
+});
 
 describe('saved lesson progress', () => {
   const mission = MISSIONS[0];

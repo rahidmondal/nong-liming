@@ -65,12 +65,16 @@ function GuidedLesson({
   const [revealed, setRevealed] = useState(false);
   const saving = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const shownAt = useRef<number | undefined>(undefined);
+  const focusHeading = useRef(false);
 
   useEffect(() => {
     let active = true;
     void saveMissionAction(progressId, mission, { type: 'open' })
       .then(value => {
-        if (active) setProgress(value);
+        if (!active) return;
+        shownAt.current = value.progress.updatedAt;
+        setProgress(value.progress);
       })
       .catch(() => {
         if (active) setError('Your lesson could not be loaded. Please try again.');
@@ -80,21 +84,30 @@ function GuidedLesson({
     };
   }, [progressId, mission]);
 
+  useEffect(() => {
+    if (!focusHeading.current) return;
+    focusHeading.current = false;
+    heading.current?.focus();
+  }, [progress]);
+
   const act = async (action: MissionAction) => {
     if (saving.current) return false;
     saving.current = true;
     setBusy(true);
     setError('');
     try {
-      const value = await saveMissionAction(progressId, mission, action);
-      setProgress(value);
-      if (action.type === 'continue' || action.type === 'restart') {
+      const { progress: latest, stale } = await saveMissionAction(progressId, mission, action, shownAt.current);
+      const moved = stale || action.type === 'continue' || action.type === 'restart';
+      shownAt.current = latest.updatedAt;
+      focusHeading.current = moved || action.type === 'start';
+      setProgress(latest);
+      if (moved) {
         setSelected([]);
         setShowNotes(false);
         setRevealed(false);
       }
-      if (action.type === 'start' || action.type === 'continue') heading.current?.focus();
-      return true;
+      if (stale) setError('This lesson changed in another tab. Here is your latest place.');
+      return !stale;
     } catch {
       setError('Your progress could not be saved. Please try the action again.');
       return false;

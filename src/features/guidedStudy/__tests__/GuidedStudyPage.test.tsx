@@ -40,7 +40,7 @@ describe('lesson resume and save failures', () => {
   it('restores the selected phrase and feedback after reopening', async () => {
     const saved = progress('coffee');
     saved.run = answerExercise(MISSIONS[1], { ...saved.run, index: 2 }, ['request', 'sweet', 'polite']);
-    vi.mocked(saveMissionAction).mockResolvedValue(saved);
+    vi.mocked(saveMissionAction).mockResolvedValue({ progress: saved, stale: false });
     open('coffee');
     expect(await screen.findByText('You’ve got it.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove ขอ' })).toBeDisabled();
@@ -50,7 +50,7 @@ describe('lesson resume and save failures', () => {
 
   it('does not reveal lesson notes when recording help fails', async () => {
     vi.mocked(saveMissionAction)
-      .mockResolvedValueOnce(progress('first-words'))
+      .mockResolvedValueOnce({ progress: progress('first-words'), stale: false })
       .mockRejectedValueOnce(new Error('storage full'));
     open('first-words');
     fireEvent.click(await screen.findByRole('button', { name: 'Review lesson' }));
@@ -65,7 +65,7 @@ describe('lesson resume and save failures', () => {
     const index = mission.exercises.findIndex(exercise => exercise.kind === 'recall');
     const saved = { ...progress('first-words'), id: day.id, missionId: mission.id };
     saved.run = { ...saved.run, index };
-    vi.mocked(saveMissionAction).mockResolvedValue(saved);
+    vi.mocked(saveMissionAction).mockResolvedValue({ progress: saved, stale: false });
     open(mission.id, courseDayUrl(day));
     fireEvent.click(await screen.findByRole('button', { name: 'Show the answer' }));
     expect(screen.getByText(mission.exercises[index].reveal?.romanization ?? 'missing')).toBeInTheDocument();
@@ -77,5 +77,44 @@ describe('lesson resume and save failures', () => {
         { type: 'continue' },
       ]);
     });
+  });
+
+  it('focuses the new heading when a lesson starts and finishes', async () => {
+    const mission = MISSIONS[0];
+    const ready = { ...progress(mission.id), run: createRun(mission) };
+    const last = mission.exercises.length - 1;
+    const answered = answerExercise(mission, { ...ready.run, index: last }, mission.exercises[last].answer);
+    const finished = { ...ready, run: { ...answered, completed: true, feedback: null } };
+    vi.mocked(saveMissionAction)
+      .mockResolvedValueOnce({ progress: ready, stale: false })
+      .mockResolvedValueOnce({ progress: { ...ready, run: answered }, stale: false })
+      .mockResolvedValueOnce({ progress: finished, stale: false });
+    open(mission.id);
+    fireEvent.click(await screen.findByRole('button', { name: 'Let’s try it' }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: mission.exercises[last].prompt })).toHaveFocus();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'See my progress' }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: `Lesson complete: ${mission.title}` })).toHaveFocus();
+    });
+  });
+
+  it('shows the latest place instead of moving on when another tab changed the lesson', async () => {
+    const day = COURSE_DAYS[0];
+    const mission = getDayMission(day);
+    const index = mission.exercises.findIndex(exercise => exercise.kind === 'recall');
+    const shown = { ...progress('first-words'), id: day.id, missionId: mission.id, updatedAt: 5 };
+    shown.run = { ...shown.run, index };
+    const latest = { ...shown, updatedAt: 9, run: { ...shown.run, index: index + 1 } };
+    vi.mocked(saveMissionAction)
+      .mockResolvedValueOnce({ progress: shown, stale: false })
+      .mockResolvedValueOnce({ progress: latest, stale: true });
+    open(mission.id, courseDayUrl(day));
+    fireEvent.click(await screen.findByRole('button', { name: 'Show the answer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'I got it right' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('changed in another tab');
+    expect(screen.getByRole('heading', { name: mission.exercises[index + 1].prompt })).toHaveFocus();
+    expect(vi.mocked(saveMissionAction).mock.calls.map(call => call[3])).toEqual([undefined, 5]);
   });
 });
