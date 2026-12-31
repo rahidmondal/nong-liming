@@ -1,8 +1,8 @@
+import { Dialog } from '@/components/Dialog';
 import { useToast } from '@/components/toast-provider';
 import type { ParsedApkg } from '@/lib/apkg-parser';
-import { AnimatePresence, motion } from 'framer-motion';
-import { FileUp, Loader2, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { FileUp, Loader2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 interface ImportDialogProps {
   open: boolean;
@@ -21,6 +21,11 @@ export function ImportDialog({ open, onClose }: ImportDialogProps) {
   const [parsedResult, setParsedResult] = useState<ParsedApkg | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const toast = useToast();
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (open && !bodyRef.current?.contains(document.activeElement)) bodyRef.current?.focus();
+  }, [open, step]);
 
   const resetState = () => {
     setStep('select');
@@ -99,145 +104,115 @@ export function ImportDialog({ open, onClose }: ImportDialogProps) {
   const totalModels = parsedResult?.models.length ?? 0;
 
   return (
-    <AnimatePresence>
-      {open && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
-            onClick={handleClose}
-          />
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto bg-card rounded-2xl border border-border shadow-2xl z-50 p-6"
-          >
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-foreground">Import .apkg</h2>
+    <>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".apkg"
+        onChange={e => void handleFileSelect(e)}
+        className="hidden"
+        id="apkg-file-input"
+      />
+      <Dialog open={open} onClose={handleClose} title="Import .apkg">
+        <div ref={bodyRef} tabIndex={-1} className="outline-none">
+          {step === 'select' && (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Select an Anki deck file (.apkg) to import your flashcards.
+              </p>
               <button
-                onClick={handleClose}
-                className="p-2 rounded-lg hover:bg-muted transition-colors"
-                aria-label="Close"
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full flex flex-col items-center gap-3 p-8 border-2 border-dashed border-input rounded-xl cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-all"
               >
-                <X className="w-5 h-5 text-muted-foreground" />
+                <FileUp className="w-10 h-10 text-muted-foreground" />
+                <span className="text-sm font-medium text-foreground">Click to select .apkg file</span>
+                <span className="text-xs text-muted-foreground">Supports Anki 2.x deck files</span>
               </button>
             </div>
+          )}
 
-            {/* Step: Select File */}
-            {step === 'select' && (
-              <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Select an Anki deck file (.apkg) to import your flashcards.
-                </p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".apkg"
-                  onChange={e => void handleFileSelect(e)}
-                  className="hidden"
-                  id="apkg-file-input"
-                />
-                <label
-                  htmlFor="apkg-file-input"
-                  className="flex flex-col items-center gap-3 p-8 border-2 border-dashed border-input rounded-xl cursor-pointer hover:border-primary/50 hover:bg-primary/5 transition-all"
-                >
-                  <FileUp className="w-10 h-10 text-muted-foreground" />
-                  <span className="text-sm font-medium text-foreground">Click to select .apkg file</span>
-                  <span className="text-xs text-muted-foreground">Supports Anki 2.x deck files</span>
-                </label>
-              </div>
-            )}
+          {step === 'parsing' && (
+            <div className="flex flex-col items-center gap-4 py-8">
+              <Loader2 className="w-10 h-10 text-primary animate-spin" />
+              <p className="text-sm text-muted-foreground">Parsing deck file...</p>
+            </div>
+          )}
 
-            {/* Step: Parsing */}
-            {step === 'parsing' && (
-              <div className="flex flex-col items-center gap-4 py-8">
-                <Loader2 className="w-10 h-10 text-primary animate-spin" />
-                <p className="text-sm text-muted-foreground">Parsing deck file...</p>
-              </div>
-            )}
-
-            {/* Step: Preview */}
-            {step === 'preview' && parsedResult && (
-              <div className="space-y-4">
-                <div className="bg-background rounded-xl border border-input p-4 space-y-2">
-                  <p className="text-sm font-medium text-foreground">Found:</p>
-                  {parsedResult.decks.map((deck, i) => (
-                    <div key={i} className="flex justify-between text-sm">
-                      <span className="text-foreground truncate mr-2">{deck.name}</span>
-                      <span className="text-muted-foreground whitespace-nowrap">{deck.notes.length} notes</span>
-                    </div>
-                  ))}
-                  <div className="pt-2 border-t border-border space-y-1">
-                    <div className="flex justify-between text-sm font-medium">
-                      <span>Total Notes</span>
-                      <span className="text-primary">{totalNotes}</span>
-                    </div>
-                    <div className="flex justify-between text-sm text-muted-foreground">
-                      <span>Note Types</span>
-                      <span>{totalModels}</span>
-                    </div>
+          {step === 'preview' && parsedResult && (
+            <div className="space-y-4">
+              <div className="bg-background rounded-xl border border-input p-4 space-y-2">
+                <p className="text-sm font-medium text-foreground">Found:</p>
+                {parsedResult.decks.map((deck, i) => (
+                  <div key={i} className="flex justify-between text-sm">
+                    <span className="text-foreground truncate mr-2">{deck.name}</span>
+                    <span className="text-muted-foreground whitespace-nowrap">{deck.notes.length} notes</span>
+                  </div>
+                ))}
+                <div className="pt-2 border-t border-border space-y-1">
+                  <div className="flex justify-between text-sm font-medium">
+                    <span>Total Notes</span>
+                    <span className="text-primary">{totalNotes}</span>
+                  </div>
+                  <div className="flex justify-between text-sm text-muted-foreground">
+                    <span>Note Types</span>
+                    <span>{totalModels}</span>
                   </div>
                 </div>
-
-                <p className="text-xs text-muted-foreground text-center">
-                  Import will run in the background — you can continue using the app.
-                </p>
-
-                <div className="flex gap-3">
-                  <button
-                    type="button"
-                    onClick={handleClose}
-                    className="flex-1 px-4 py-3 bg-muted text-foreground rounded-xl font-medium hover:bg-muted/80 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleImport}
-                    className="flex-1 px-4 py-3 bg-primary text-primary-foreground rounded-xl font-medium shadow-md hover:shadow-lg transition-all"
-                  >
-                    Import {totalNotes} Notes
-                  </button>
-                </div>
               </div>
-            )}
 
-            {/* Step: Error */}
-            {step === 'error' && (
-              <div className="space-y-4 text-center py-4">
-                <div className="w-16 h-16 mx-auto rounded-full bg-destructive/20 flex items-center justify-center">
-                  <span className="text-3xl">❌</span>
-                </div>
-                <div>
-                  <p className="font-semibold text-foreground">Import Failed</p>
-                  <p className="text-sm text-muted-foreground mt-1">{errorMessage}</p>
-                </div>
-                <div className="flex gap-3">
-                  <button
-                    type="button"
-                    onClick={handleClose}
-                    className="flex-1 px-4 py-3 bg-muted text-foreground rounded-xl font-medium hover:bg-muted/80 transition-colors"
-                  >
-                    Close
-                  </button>
-                  <button
-                    type="button"
-                    onClick={resetState}
-                    className="flex-1 px-4 py-3 bg-primary text-primary-foreground rounded-xl font-medium shadow-md hover:shadow-lg transition-all"
-                  >
-                    Try Again
-                  </button>
-                </div>
+              <p className="text-xs text-muted-foreground text-center">
+                Import will run in the background — you can continue using the app.
+              </p>
+
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="flex-1 px-4 py-3 bg-muted text-foreground rounded-xl font-medium hover:bg-muted/80 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleImport}
+                  className="flex-1 px-4 py-3 bg-primary text-primary-foreground rounded-xl font-medium shadow-md hover:shadow-lg transition-all"
+                >
+                  Import {totalNotes} Notes
+                </button>
               </div>
-            )}
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+            </div>
+          )}
+
+          {step === 'error' && (
+            <div className="space-y-4 text-center py-4">
+              <div className="w-16 h-16 mx-auto rounded-full bg-destructive/20 flex items-center justify-center">
+                <span className="text-3xl">❌</span>
+              </div>
+              <div>
+                <p className="font-semibold text-foreground">Import Failed</p>
+                <p className="text-sm text-muted-foreground mt-1">{errorMessage}</p>
+              </div>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="flex-1 px-4 py-3 bg-muted text-foreground rounded-xl font-medium hover:bg-muted/80 transition-colors"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={resetState}
+                  className="flex-1 px-4 py-3 bg-primary text-primary-foreground rounded-xl font-medium shadow-md hover:shadow-lg transition-all"
+                >
+                  Try Again
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </Dialog>
+    </>
   );
 }

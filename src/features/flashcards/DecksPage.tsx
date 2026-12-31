@@ -10,6 +10,7 @@ import { ThaiManuscriptIcon as Layers, ThaiManuscriptIcon as Library } from '@/c
 import { ThaiFlameIcon as Sparkles } from '@/components/ThaiIcons';
 import { BarChart3, Clock, Download, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { BackButton } from '@/components/BackButton';
+import { ConfirmDialog } from '@/components/Dialog';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AddCardDialog } from './AddCardDialog';
@@ -64,7 +65,8 @@ export function DecksPage() {
   const [showCreateDeck, setShowCreateDeck] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [addCardDeckId, setAddCardDeckId] = useState<number | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [deckToDelete, setDeckToDelete] = useState<{ id: number; name: string } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [renameDeck, setRenameDeck] = useState<{ id: number; name: string } | null>(null);
   const [isImportingSamples, setIsImportingSamples] = useState(false);
 
@@ -72,9 +74,10 @@ export function DecksPage() {
   const toast = useToast();
 
   const handleDeleteDeck = async (deckId: number) => {
+    setIsDeleting(true);
     try {
       await deleteDeck(deckId);
-      setConfirmDeleteId(null);
+      setDeckToDelete(null);
       toast.show('Deck deleted', { type: 'success' });
     } catch (e) {
       console.error(e);
@@ -82,6 +85,8 @@ export function DecksPage() {
         type: 'error',
         detail: 'Nothing was removed. Try again.',
       });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -274,7 +279,6 @@ export function DecksPage() {
               {decks.map(deck => {
                 const deckId = deck.id;
                 const counts = deckId !== undefined ? cardCounts?.[deckId] : undefined;
-                const isConfirmingDelete = deckId !== undefined && confirmDeleteId === deckId;
                 return (
                   <motion.div key={deckId} variants={item}>
                     <div className="group relative flex items-center p-4 bg-card rounded-xl border border-border shadow-sm hover:shadow-md hover:border-primary/50 transition-all overflow-hidden">
@@ -318,8 +322,7 @@ export function DecksPage() {
                         </div>
                       </div>
 
-                      {/* Action buttons */}
-                      {deckId !== undefined && !isConfirmingDelete && (
+                      {deckId !== undefined && (
                         <div className="relative z-10 flex items-center gap-1 pl-2">
                           <button
                             onClick={() => {
@@ -343,34 +346,13 @@ export function DecksPage() {
                           </button>
                           <button
                             onClick={() => {
-                              setConfirmDeleteId(deckId);
+                              setDeckToDelete({ id: deckId, name: deck.name });
                             }}
                             className="p-2 rounded-lg hover:bg-destructive/10 transition-colors"
                             aria-label={`Delete ${deck.name}`}
                             title="Delete"
                           >
                             <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
-                          </button>
-                        </div>
-                      )}
-
-                      {/* Delete confirmation */}
-                      {isConfirmingDelete && (
-                        <div className="relative z-10 flex items-center gap-2 pl-2">
-                          <span className="text-xs text-destructive font-medium hidden sm:inline">Delete?</span>
-                          <button
-                            onClick={() => void handleDeleteDeck(deckId)}
-                            className="px-3 py-1.5 bg-destructive text-destructive-foreground rounded-lg text-xs font-medium hover:bg-destructive/90 transition-colors"
-                          >
-                            Yes
-                          </button>
-                          <button
-                            onClick={() => {
-                              setConfirmDeleteId(null);
-                            }}
-                            className="px-3 py-1.5 bg-muted text-foreground rounded-lg text-xs font-medium hover:bg-muted/80 transition-colors"
-                          >
-                            No
                           </button>
                         </div>
                       )}
@@ -383,7 +365,20 @@ export function DecksPage() {
         )}
       </main>
 
-      {/* Dialogs */}
+      <ConfirmDialog
+        open={deckToDelete !== null}
+        title={`Delete “${deckToDelete?.name ?? ''}”?`}
+        description="Its cards and their review history are deleted too. This cannot be undone."
+        confirmLabel={isDeleting ? 'Deleting…' : 'Delete deck'}
+        destructive
+        busy={isDeleting}
+        onCancel={() => {
+          setDeckToDelete(null);
+        }}
+        onConfirm={() => {
+          if (deckToDelete) void handleDeleteDeck(deckToDelete.id);
+        }}
+      />
       <CreateDeckDialog
         open={showCreateDeck}
         onClose={() => {
