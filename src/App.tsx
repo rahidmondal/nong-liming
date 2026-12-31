@@ -7,6 +7,7 @@ import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { BASE_PATH } from './lib/constants';
 import { lazy, useState } from 'react';
 import { PageBoundary } from '@/components/PageBoundary';
+import { NotFound } from '@/components/NotFound';
 import { isOnboardingComplete } from '@/lib/onboarding';
 import { OnboardingWizard } from '@/features/onboarding/OnboardingWizard';
 import { useTutorial } from '@/lib/useTutorial';
@@ -74,6 +75,7 @@ function AppScreens() {
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/settings/algorithm" element={<SpacedRepetitionGuide />} />
         <Route path="/practice" element={<ToolsHub />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </PageBoundary>
   );

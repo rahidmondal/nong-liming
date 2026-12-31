@@ -17,6 +17,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, CheckCircle2, Clock, Pause, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { NotFound } from '@/components/NotFound';
 import { CardDetailsPanel } from './CardDetailsPanel';
 import { ReviewPreview } from './ReviewPreview';
 import { addOffering } from '@/features/waikru/useWaiKru';
@@ -42,7 +43,10 @@ export function StudyPage() {
   const navigate = useNavigate();
   const deckId = Number(id);
 
-  const deck = useLiveQuery<Deck | undefined>(() => db.decks.get(deckId), [deckId]);
+  const deck = useLiveQuery<Deck | null>(
+    async () => (Number.isInteger(deckId) ? ((await db.decks.get(deckId)) ?? null) : null),
+    [deckId],
+  );
 
   const [session, setSession] = useState<StudySession | null>(null);
   const [queue, setQueue] = useState<CardWithNote[]>([]);
@@ -366,6 +370,10 @@ export function StudyPage() {
   const sessionTimeMs = Date.now() - sessionStats.startTime;
 
   if (isLoading) {
+  if (deck === null) {
+    return <NotFound title="Deck not found" to="/decks" linkLabel="Back to decks" />;
+  }
+
     return (
       <div className="min-h-full flex items-center justify-center">
         <motion.div
