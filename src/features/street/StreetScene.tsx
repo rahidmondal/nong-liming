@@ -22,8 +22,8 @@ const SIZES: Record<StreetSign['size'], string> = {
   lg: 'text-[2.3cqw]',
 };
 
-export function signLabel(sign: StreetSign, reading: Reading, stamped: boolean): string {
-  const parts = [`${sign.thai}, ${String(reading.known)} of ${String(reading.total)} letters known`];
+function signStatus(reading: Reading, stamped: boolean): string {
+  const parts = [`${String(reading.known)} of ${String(reading.total)} letters known`];
   if (reading.readable) parts.push('readable');
   if (stamped) parts.push('stamped');
   return parts.join(', ');
@@ -48,7 +48,6 @@ function SignButton({
     <button
       type="button"
       data-sign={sign.id}
-      aria-label={signLabel(sign, reading, stamped)}
       onClick={() => {
         onSelect(sign);
       }}
@@ -59,6 +58,10 @@ function SignButton({
         width: percent(sign.box.w, SCENE.width),
       }}
     >
+      <span className="sr-only">
+        <span lang="th">{sign.thai}</span>
+        {`, ${signStatus(reading, stamped)}`}
+      </span>
       <span
         className={cn(
           'relative block w-full rounded-[0.5cqw] border-[0.18cqw] px-[0.5cqw] py-[0.25cqw] text-center font-bold leading-[1.6] shadow-[0_0.3cqw_0_rgba(0,0,0,0.18)] transition-transform motion-safe:group-hover:-translate-y-[0.2cqw]',
@@ -75,6 +78,7 @@ function SignButton({
         )}
       </span>
       <span
+        aria-hidden="true"
         className={cn(
           'mt-[0.35cqw] inline-flex items-center gap-[0.2cqw] whitespace-nowrap rounded-full border px-[0.5cqw] text-[max(10px,0.8cqw)] font-semibold leading-[1.6] shadow-sm',
           reading.readable

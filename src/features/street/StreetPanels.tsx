@@ -37,9 +37,9 @@ export function ErrandList({
               )}
             >
               {finished ? (
-                <Check className="h-5 w-5 shrink-0 text-success" aria-label="Done" />
+                <Check className="h-5 w-5 shrink-0 text-success" role="img" aria-label="Done" />
               ) : (
-                <Circle className="h-5 w-5 shrink-0 text-muted-foreground" aria-label="Not done" />
+                <Circle className="h-5 w-5 shrink-0 text-muted-foreground" role="img" aria-label="Not done" />
               )}
               <span className={cn('min-w-0 flex-1 text-sm font-medium', finished && 'text-muted-foreground line-through')}>
                 {errand.prompt}

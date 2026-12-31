@@ -92,7 +92,7 @@ export const STREET_SIGNS: StreetSign[] = [
     rom: 'bpòoet',
     en: 'open',
     place: 'the corner shop door',
-    box: { x: 930, y: 304, w: 50 },
+    box: { x: 930, y: 312, w: 50 },
     size: 'sm',
     tone: 'green',
   },
