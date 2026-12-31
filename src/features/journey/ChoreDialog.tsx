@@ -27,12 +27,14 @@ export function ChoreDialog({
   chore,
   questions,
   known,
+  cityName,
   onFinish,
   onClose,
 }: {
   chore: Chore;
   questions: ChoreQuestion[];
   known: ReadonlySet<string>;
+  cityName: string;
   onFinish: () => Promise<'paid' | 'already'>;
   onClose: () => void;
 }) {
@@ -104,7 +106,7 @@ export function ChoreDialog({
           )}
           <p className="text-sm text-muted-foreground">Your answers also count as revision for these words.</p>
           <button ref={doneRef} type="button" className={cn(buttonPrimary, 'w-full')} onClick={onClose}>
-            Back to Chiang Mai
+            Back to {cityName}
           </button>
         </div>
       </Dialog>

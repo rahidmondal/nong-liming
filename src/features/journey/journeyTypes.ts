@@ -1,10 +1,19 @@
 export const JOURNEY_ID = 'journey';
 
-export const PLACE_IDS = ['airport', 'old-town', 'market'] as const;
+export const PLACE_IDS = ['airport', 'old-town', 'market', 'station', 'yaowarat', 'street'] as const;
 export type PlaceId = (typeof PLACE_IDS)[number];
 
 export const CITY_IDS = ['chiang-mai', 'bangkok', 'pattaya'] as const;
 export type CityId = (typeof CITY_IDS)[number];
+
+export const PLACE_CITY: Record<PlaceId, CityId> = {
+  airport: 'chiang-mai',
+  'old-town': 'chiang-mai',
+  market: 'chiang-mai',
+  station: 'bangkok',
+  yaowarat: 'bangkok',
+  street: 'bangkok',
+};
 
 export interface JourneyState {
   id: typeof JOURNEY_ID;
@@ -47,6 +56,7 @@ export function isJourneyState(row: Record<string, unknown>): boolean {
     row.id === JOURNEY_ID &&
     CITY_IDS.includes(row.city as CityId) &&
     PLACE_IDS.includes(row.place as PlaceId) &&
+    PLACE_CITY[row.place as PlaceId] === row.city &&
     count(row.baht) &&
     count(row.earned) &&
     Array.isArray(row.visited) &&

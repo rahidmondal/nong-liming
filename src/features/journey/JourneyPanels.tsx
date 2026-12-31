@@ -5,6 +5,7 @@ import {
   Check,
   Circle,
   Coins,
+  Lamp,
   Landmark,
   Lock,
   MapPin,
@@ -17,18 +18,29 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { COURSE_DAYS, courseDayUrl } from '@/features/guidedStudy/coursePlan';
-import { buttonPrimary, buttonSoft, callout, card } from '@/lib/ui';
+import { buttonPrimary, callout, card } from '@/lib/ui';
 import { cn } from '@/lib/utils';
-import { CITIES, PLACES, type Chore, type ChoreType, type Message } from './journeyContent';
+import { CITIES, type Chore, type ChoreType, type City, type Gate, type Message, type Place } from './journeyContent';
 import type { ChoreStatus, GateProgress } from './journeyLogic';
-import type { JourneyState, PlaceId } from './journeyTypes';
+import type { CityId, JourneyState, PlaceId } from './journeyTypes';
 import { NongLiMing } from './NongLiMing';
 
 const PLACE_ICONS: Record<PlaceId, LucideIcon> = {
   airport: Plane,
   'old-town': Landmark,
   market: Store,
+  station: TrainFront,
+  yaowarat: Lamp,
+  street: Signpost,
 };
+
+const CITY_ICONS: Record<CityId, LucideIcon> = {
+  'chiang-mai': Plane,
+  bangkok: TrainFront,
+  pattaya: Bus,
+};
+
+type CityState = 'visited' | 'here' | 'next' | 'locked';
 
 const CHORE_ICONS: Record<ChoreType, LucideIcon> = {
   talk: MessageCircle,
@@ -49,40 +61,44 @@ function dayLink(day: number): string {
   return course ? courseDayUrl(course) : '/course';
 }
 
-export function RouteStrip({ ticketBought }: { ticketBought: boolean }) {
+function routeLabel(status: CityState, city: City, ticketBought: boolean, opens: boolean): string {
+  if (status === 'visited') return 'Visited';
+  if (status === 'here') return 'You are here';
+  if (status === 'locked') return `Locked. ${city.how}`;
+  if (!ticketBought) return `Next stop. ${city.how}`;
+  return opens ? 'Next stop. Ticket ready' : 'Next stop. Opens in the next update';
+}
+
+export function RouteStrip({ city, ticketBought }: { city: CityId; ticketBought: boolean }) {
+  const here = CITIES.findIndex(entry => entry.id === city);
   return (
     <section aria-labelledby="journey-route" className={cn(card, 'p-5')}>
       <h2 id="journey-route" className="text-xl font-bold">
         The way to Pattaya
       </h2>
       <ol className="mt-4 grid grid-cols-3 gap-2">
-        {CITIES.map((city, i) => {
-          const status = i === 0 ? 'here' : i === 1 ? 'next' : 'locked';
-          const Icon = i === 0 ? MapPin : i === 1 ? TrainFront : Bus;
+        {CITIES.map((entry, i) => {
+          const status: CityState = i < here ? 'visited' : i === here ? 'here' : i === here + 1 ? 'next' : 'locked';
+          const Icon = status === 'visited' ? Check : status === 'here' ? MapPin : CITY_ICONS[entry.id];
           return (
             <li
-              key={city.id}
+              key={entry.id}
+              aria-current={status === 'here' ? 'location' : undefined}
               className={cn(
                 'relative flex flex-col items-center gap-1 rounded-2xl border p-3 text-center',
                 status === 'here' && 'border-primary bg-primary/5',
-                status === 'next' && 'border-border',
+                (status === 'next' || status === 'visited') && 'border-border',
                 status === 'locked' && 'border-dashed border-border text-muted-foreground',
               )}
             >
               {status === 'locked' ? (
                 <Lock className="h-5 w-5" aria-hidden="true" />
               ) : (
-                <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
+                <Icon className={cn('h-5 w-5', status === 'visited' ? 'text-success' : 'text-primary')} aria-hidden="true" />
               )}
-              <span className="font-bold">{city.name}</span>
+              <span className="font-bold">{entry.name}</span>
               <span className="text-xs text-muted-foreground">
-                {status === 'here'
-                  ? 'You are here'
-                  : status === 'next'
-                    ? ticketBought
-                      ? 'Next stop. Ticket ready'
-                      : `Next stop. ${city.how}`
-                    : `Locked. ${city.how}`}
+                {routeLabel(status, entry, ticketBought, entry.id !== 'pattaya')}
               </span>
             </li>
           );
@@ -124,52 +140,67 @@ function Condition({ met, title, detail, value, max }: { met: boolean; title: st
 }
 
 export function GatePanel({
+  cityName,
+  info,
   gate,
   ticketBought,
   buying,
   error,
   onBuy,
+  onBoard,
 }: {
+  cityName: string;
+  info: Gate;
   gate: GateProgress;
   ticketBought: boolean;
   buying: boolean;
   error: boolean;
   onBuy: () => void;
+  onBoard: (() => void) | null;
 }) {
+  const next = CITIES.find(entry => entry.id === info.to)?.name ?? info.to;
+  const Icon = info.to === 'pattaya' ? Bus : TrainFront;
   return (
     <section aria-labelledby="journey-gate" className={cn(card, 'p-5')}>
       <div className="flex items-center gap-2">
-        <TrainFront className="h-5 w-5 text-primary" aria-hidden="true" />
+        <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
         <h2 id="journey-gate" className="text-xl font-bold">
-          Ticket to Bangkok
+          {info.title}
         </h2>
       </div>
       {ticketBought ? (
         <div className={cn(callout, 'mt-4 space-y-3 p-4')}>
-          <p className="font-semibold">You have your overnight train ticket!</p>
-          <p className="text-sm text-muted-foreground">
-            Bangkok is the next stop. It opens in the next update. Until then, take a first look at a Bangkok street.
-          </p>
-          <Link to="/street" className={buttonSoft}>
-            Preview the Bangkok street
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+          <p className="font-semibold">{info.bought}</p>
+          {onBoard ? (
+            <>
+              <p className="text-sm text-muted-foreground">{`${next} is the next stop.`}</p>
+              <button type="button" className={buttonPrimary} onClick={onBoard}>
+                <Icon className="h-4 w-4" />
+                {info.board ?? `Go to ${next}`}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {`${next} is the next stop. It opens in the next update.`}
+            </p>
+          )}
         </div>
       ) : (
         <>
-          <p className="mt-1 text-sm text-muted-foreground">You need all three to buy the overnight train ticket.</p>
+          <p className="mt-1 text-sm text-muted-foreground">You need all three to buy the ticket.</p>
           <ul className="mt-4 space-y-4">
             <Condition
               met={gate.explored}
-              title="Explore Chiang Mai"
+              title={`Explore ${cityName}`}
               detail={`Places visited: ${String(gate.places)} of ${String(gate.placesNeeded)}. Different jobs done: ${String(gate.chores)} of ${String(gate.choresNeeded)}.`}
               value={Math.min(gate.places, gate.placesNeeded) + Math.min(gate.chores, gate.choresNeeded)}
               max={gate.placesNeeded + gate.choresNeeded}
             />
             <Condition
               met={gate.funded}
-              title={`Save ${String(gate.fare)} baht`}
-              detail={`You have ${String(gate.baht)} baht.`}
+              title={`Save ${gate.fare.toLocaleString('en-US')} baht`}
+              detail={`You have ${gate.baht.toLocaleString('en-US')} baht.`}
               value={gate.baht}
               max={gate.fare}
             />
@@ -181,9 +212,19 @@ export function GatePanel({
               max={1}
             />
           </ul>
+          {gate.costs.length > 1 && (
+            <ul className="mt-4 space-y-1 rounded-2xl bg-muted/60 p-3 text-sm" aria-label="What you are paying for">
+              {gate.costs.map(cost => (
+                <li key={cost.label} className="flex justify-between gap-3">
+                  <span>{cost.label}</span>
+                  <span className="font-semibold">{cost.baht.toLocaleString('en-US')} baht</span>
+                </li>
+              ))}
+            </ul>
+          )}
           <button type="button" className={cn(buttonPrimary, 'mt-5 w-full')} disabled={!gate.ready || buying} onClick={onBuy}>
-            <TrainFront className="h-4 w-4" />
-            {buying ? 'Buying…' : `Buy the overnight train ticket (${String(gate.fare)} baht)`}
+            <Icon className="h-4 w-4" />
+            {buying ? 'Buying…' : `${info.buy} (${gate.fare.toLocaleString('en-US')} baht)`}
           </button>
           {error && (
             <p role="alert" className="mt-2 text-sm text-destructive">
@@ -233,15 +274,19 @@ export function MessagesPanel({ messages }: { messages: Message[] }) {
 }
 
 export function PlaceSwitcher({
+  city,
+  places,
   state,
   onPick,
 }: {
+  city: City;
+  places: Place[];
   state: JourneyState;
   onPick: (place: PlaceId) => void;
 }) {
   return (
-    <nav aria-label="Places in Chiang Mai" className="grid grid-cols-3 gap-2">
-      {PLACES.map(place => {
+    <nav aria-label={`Places in ${city.name}`} className="grid grid-cols-3 gap-2">
+      {places.map(place => {
         const Icon = PLACE_ICONS[place.id];
         const here = state.place === place.id;
         const visited = state.visited.includes(place.id);

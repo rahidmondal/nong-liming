@@ -41,13 +41,28 @@ describe('question generation', () => {
         ),
       );
       const questions = buildQuestions(entry, completed, '2026-12-31');
-      expect(questions).toHaveLength(entry.questions.length);
       for (const question of questions) {
         expect(question.options.length).toBeGreaterThanOrEqual(2);
         for (const item of question.items) expect(completed).toContain(COURSE_ITEMS.get(item)?.introducedDay);
         for (const option of question.options) if (option.thai) expect(completed).toContain(dayOf(option.thai));
       }
     }
+  });
+
+  it('builds every question once all days up to the chore are done', () => {
+    for (const entry of CHORES) {
+      const completed = new Set(Array.from({ length: entry.requiresDay }, (_, i) => i + 1));
+      expect(buildQuestions(entry, completed, '2026-12-31')).toHaveLength(entry.questions.length);
+    }
+  });
+
+  it('drops a question whose word comes from a day not yet done', () => {
+    const shirt = chore('yaowarat-shirt');
+    const all = new Set(Array.from({ length: shirt.requiresDay }, (_, i) => i + 1));
+    const skipped = new Set([...all].filter(day => day !== 25));
+    const questions = buildQuestions(shirt, skipped, '2026-12-31');
+    expect(questions.length).toBeLessThan(shirt.questions.length);
+    for (const question of questions) for (const item of question.items) expect(COURSE_ITEMS.get(item)?.introducedDay).not.toBe(25);
   });
 
   it('draws prices only from numbers already learned', () => {

@@ -3,6 +3,7 @@ import { BookOpenText, Coins, Footprints, Truck } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Dialog } from '@/components/Dialog';
 import { Page, PageHeader } from '@/components/Page';
+import { STREET_SIGNS } from '@/features/street/streetContent';
 import { knownItemIds, readText, type Reading } from '@/features/street/thaiReading';
 import { useLocalDateKey } from '@/hooks/useLocalDateKey';
 import { db } from '@/lib/db';
@@ -10,11 +11,16 @@ import { localDateKey } from '@/lib/local-date';
 import { buttonPrimary, buttonSecondary, card } from '@/lib/ui';
 import { cn } from '@/lib/utils';
 import { ChoreDialog } from './ChoreDialog';
-import { CHORES, PLACES, RIDE_FARE, type Chore } from './journeyContent';
+import { PROLOGUE_PANELS, TRAIN_PANELS, type Chore } from './journeyContent';
 import {
   applyChore,
+  board,
   buyTicket,
+  canBoard,
   choreStatus,
+  cityChores,
+  cityOf,
+  cityPlaces,
   completedDays,
   evaluateGate,
   moveTo,
@@ -25,10 +31,11 @@ import {
 import { ChoreList, GatePanel, MessagesPanel, PlaceSwitcher, RouteStrip } from './JourneyPanels';
 import { buildQuestions, type ChoreQuestion } from './journeyQuestions';
 import { changeJourney } from './journeyRepository';
-import { emptyJourney, JOURNEY_ID, type PlaceId } from './journeyTypes';
+import { emptyJourney, JOURNEY_ID, type JourneyState, type PlaceId } from './journeyTypes';
 import { NongLiMing } from './NongLiMing';
 import { PlaceScene } from './PlaceScene';
 import { Prologue } from './Prologue';
+import { StreetStop } from './StreetStop';
 
 interface ActiveChore {
   chore: Chore;
@@ -49,14 +56,14 @@ export function JourneyPage() {
       return { journey: emptyJourney(), progress: [], letters: [], error: true };
     }
   });
-  const state = data?.journey ?? emptyJourney();
+  const [latest, setLatest] = useState<JourneyState | null>(null);
+  const stored = data?.journey ?? emptyJourney();
+  const state = latest && latest.updatedAt > stored.updatedAt ? latest : stored;
   const completed = useMemo(() => completedDays(data?.progress ?? []), [data?.progress]);
   const known = useMemo(() => knownItemIds(data?.letters ?? []), [data?.letters]);
+  const introduced = useMemo(() => new Set((data?.letters ?? []).map(row => row.id)), [data?.letters]);
   const readings = useMemo(
-    () =>
-      new Map<string, Reading>(
-        PLACES.flatMap(place => place.signs).map(entry => [entry.sign.id, readText(entry.sign.thai, known)]),
-      ),
+    () => new Map<string, Reading>(STREET_SIGNS.map(sign => [sign.id, readText(sign.thai, known)])),
     [known],
   );
   const [replay, setReplay] = useState(false);
@@ -65,22 +72,29 @@ export function JourneyPage() {
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  const [boarding, setBoarding] = useState(false);
   const lock = useRef(false);
   const choresHeading = useRef<HTMLHeadingElement>(null);
+  const placeHeading = useRef<HTMLHeadingElement>(null);
 
-  const place = PLACES.find(entry => entry.id === state.place) ?? PLACES[0];
-  const placeChores = CHORES.filter(chore => chore.place === place.id);
+  const city = cityOf(state.city);
+  const places = cityPlaces(city.id);
+  const place = places.find(entry => entry.id === state.place) ?? places[0];
+  const placeChores = cityChores(city.id).filter(chore => chore.place === place.id);
   const statuses = new Map<string, ChoreStatus>(
-    CHORES.map(chore => [chore.id, choreStatus(chore, state, completed, today)]),
+    placeChores.map(chore => [chore.id, choreStatus(chore, state, completed, today)]),
   );
   const gate = evaluateGate(state, completed);
   const messages = unlockedMessages(state, completed);
-  const destination = PLACES.find(entry => entry.id === travelTo) ?? null;
+  const destination = places.find(entry => entry.id === travelTo) ?? null;
+  const ride = city.ride;
 
   const save = async (change: Parameters<typeof changeJourney>[0]) => {
     setSaveError(false);
     try {
-      return await changeJourney(change);
+      const saved = await changeJourney(change);
+      if (saved) setLatest(saved);
+      return saved;
     } catch {
       setSaveError(true);
       return null;
@@ -118,7 +132,22 @@ export function JourneyPage() {
     }
   };
 
+  const finishBoarding = async () => {
+    if (lock.current) return;
+    lock.current = true;
+    try {
+      await save(board);
+    } finally {
+      lock.current = false;
+      setBoarding(false);
+      requestAnimationFrame(() => {
+        placeHeading.current?.focus();
+      });
+    }
+  };
+
   const showPrologue = data !== undefined && !data.error && (replay || !state.prologueSeen);
+  const showTrain = data !== undefined && !data.error && !showPrologue && boarding;
 
   return (
     <Page wide>
@@ -127,7 +156,7 @@ export function JourneyPage() {
         back="/practice"
         description="Find your way across Thailand to Nong LiMing’s family restaurant."
         actions={
-          !showPrologue && data ? (
+          !showPrologue && !showTrain && data ? (
             <button
               type="button"
               className={buttonSecondary}
@@ -158,13 +187,30 @@ export function JourneyPage() {
             Packing your bag…
           </p>
         )}
-        {showPrologue && <Prologue onDone={() => void finishPrologue()} />}
-        {data && !data.error && !showPrologue && (
+        {showPrologue && (
+          <Prologue
+            key="prologue"
+            panels={PROLOGUE_PANELS}
+            title="How it started"
+            doneLabel="Start the journey"
+            onDone={() => void finishPrologue()}
+          />
+        )}
+        {showTrain && (
+          <Prologue
+            key="train"
+            panels={TRAIN_PANELS}
+            title="The overnight train"
+            doneLabel={`Arrive in ${cityOf(city.gate?.to ?? city.id).name}`}
+            onDone={() => void finishBoarding()}
+          />
+        )}
+        {data && !data.error && !showPrologue && !showTrain && (
           <>
             <div className={cn(card, 'flex flex-wrap items-center gap-4 p-4')}>
               <NongLiMing outfit="guide" className="h-14 w-14 shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold tracking-wide text-muted-foreground">CHIANG MAI</p>
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground">{city.name.toUpperCase()}</p>
                 <p className="font-bold">{place.name}</p>
               </div>
               <p className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 font-bold text-primary">
@@ -177,12 +223,18 @@ export function JourneyPage() {
             <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
               <div className="space-y-6">
                 <section aria-labelledby="journey-place" className="space-y-3">
-                  <h2 id="journey-place" className="text-xl font-bold">
+                  <h2 id="journey-place" ref={placeHeading} tabIndex={-1} className="text-xl font-bold outline-none">
                     {place.name}
                   </h2>
-                  <PlaceScene place={place} readings={readings} />
+                  {place.id === 'street' ? (
+                    <StreetStop readings={readings} introduced={introduced} />
+                  ) : (
+                    <PlaceScene place={place} readings={readings} />
+                  )}
                   <p className="text-sm text-muted-foreground">{place.blurb}</p>
                   <PlaceSwitcher
+                    city={city}
+                    places={places}
                     state={state}
                     onPick={id => {
                       if (id !== state.place) setTravelTo(id);
@@ -208,17 +260,28 @@ export function JourneyPage() {
                 </section>
               </div>
               <div className="space-y-6">
-                <GatePanel
-                  gate={gate}
-                  ticketBought={state.ticketBought}
-                  buying={buying}
-                  error={buyError}
-                  onBuy={() => void buy()}
-                />
+                {gate && city.gate && (
+                  <GatePanel
+                    cityName={city.name}
+                    info={city.gate}
+                    gate={gate}
+                    ticketBought={state.ticketBought}
+                    buying={buying}
+                    error={buyError}
+                    onBuy={() => void buy()}
+                    onBoard={
+                      canBoard(state)
+                        ? () => {
+                            setBoarding(true);
+                          }
+                        : null
+                    }
+                  />
+                )}
                 <MessagesPanel messages={messages} />
               </div>
             </div>
-            <RouteStrip ticketBought={state.ticketBought} />
+            <RouteStrip city={state.city} ticketBought={state.ticketBought} />
           </>
         )}
       </main>
@@ -228,6 +291,7 @@ export function JourneyPage() {
           chore={active.chore}
           questions={active.questions}
           known={known}
+          cityName={city.name}
           onFinish={async () =>
             (await changeJourney(current => applyChore(current, active.chore, completed, localDateKey()))) === null
               ? 'already'
@@ -248,24 +312,28 @@ export function JourneyPage() {
             setTravelTo(null);
           }}
           title={`Go to ${destination.name.replace(/^The /, 'the ')}`}
-          description="Walking is free. A red songthaew is quicker."
+          description={ride ? `Walking is free. A ${ride.name} is quicker.` : 'Walking is free.'}
         >
           <div className="grid gap-2">
             <button type="button" className={buttonSecondary} onClick={() => void travel(false)}>
               <Footprints className="h-4 w-4" />
               Walk (free)
             </button>
-            <button
-              type="button"
-              className={buttonPrimary}
-              disabled={state.baht < RIDE_FARE}
-              onClick={() => void travel(true)}
-            >
-              <Truck className="h-4 w-4" />
-              Take a songthaew ({RIDE_FARE} baht)
-            </button>
-            {state.baht < RIDE_FARE && (
-              <p className="text-xs text-muted-foreground">Do a job first to earn the fare.</p>
+            {ride && (
+              <>
+                <button
+                  type="button"
+                  className={buttonPrimary}
+                  disabled={state.baht < ride.fare}
+                  onClick={() => void travel(true)}
+                >
+                  <Truck className="h-4 w-4" />
+                  Take a {ride.name} ({ride.fare} baht)
+                </button>
+                {state.baht < ride.fare && (
+                  <p className="text-xs text-muted-foreground">Do a job first to earn the fare.</p>
+                )}
+              </>
             )}
           </div>
         </Dialog>

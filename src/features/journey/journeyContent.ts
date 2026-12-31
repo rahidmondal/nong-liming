@@ -1,11 +1,6 @@
 import { STREET_SIGNS, type StreetSign } from '@/features/street/streetContent';
 import type { CityId, PlaceId } from './journeyTypes';
 
-export const RIDE_FARE = 20;
-export const TRAIN_FARE = 900;
-export const GATE_DAY = 15;
-export const GATE_CHORES = 6;
-
 export type ChoreType = 'talk' | 'read' | 'pay' | 'directions';
 
 export type QuestionSpec =
@@ -38,13 +33,47 @@ export interface Place {
   signs: SceneSign[];
 }
 
+export interface Ride {
+  name: string;
+  fare: number;
+}
+
+export interface Cost {
+  label: string;
+  baht: number;
+}
+
+export interface Gate {
+  to: CityId;
+  title: string;
+  day: number;
+  chores: number;
+  costs: Cost[];
+  buy: string;
+  bought: string;
+  board?: string;
+}
+
 export interface City {
   id: CityId;
   name: string;
   how: string;
+  ride?: Ride;
+  gate?: Gate;
 }
 
-export type Milestone = 'prologue' | 'first-chore' | 'hundred' | 'explored' | 'day-15' | 'ticket';
+export type Milestone =
+  | 'prologue'
+  | 'first-chore'
+  | 'hundred'
+  | 'explored'
+  | 'day-15'
+  | 'ticket'
+  | 'bangkok'
+  | 'yaowarat'
+  | 'day-30'
+  | 'bangkok-ready'
+  | 'bus-ticket';
 
 export interface Message {
   id: Milestone;
@@ -52,7 +81,16 @@ export interface Message {
   phrase?: { thai: string; rom: string; en: string };
 }
 
-export type PanelScene = 'festival' | 'meet' | 'words' | 'promise' | 'booking' | 'landing';
+export type PanelScene =
+  | 'festival'
+  | 'meet'
+  | 'words'
+  | 'promise'
+  | 'booking'
+  | 'landing'
+  | 'train-board'
+  | 'train-night'
+  | 'train-dawn';
 
 export interface ProloguePanel {
   scene: PanelScene;
@@ -76,6 +114,7 @@ export const NUMBER_VALUES: ReadonlyMap<string, number> = new Map([
   ['ร้อย', 100],
   ['สองร้อยห้าสิบ', 250],
   ['พัน', 1000],
+  ['สี่สิบบาท', 40],
 ]);
 
 const SMALL_NUMBERS = ['หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า', 'สิบ'];
@@ -115,11 +154,69 @@ export const PLACES: Place[] = [
       { sign: streetSign('coffee'), x: 80, y: 58, w: 14 },
     ],
   },
+  {
+    id: 'station',
+    name: 'The train station',
+    blurb: 'A big old hall with a round roof. Trains from all over Thailand stop here.',
+    signs: [
+      { sign: streetSign('station'), x: 41, y: 12, w: 18 },
+      { sign: streetSign('exit'), x: 8, y: 44, w: 14 },
+      { sign: streetSign('toilet'), x: 78, y: 44, w: 14 },
+    ],
+  },
+  {
+    id: 'yaowarat',
+    name: 'Yaowarat',
+    blurb: 'Bangkok’s Chinatown. Red lanterns, gold shops and food stalls, just like the festival where you met Nong LiMing.',
+    signs: [
+      { sign: streetSign('shop'), x: 8, y: 40, w: 18 },
+      { sign: streetSign('open'), x: 14, y: 66, w: 8 },
+      { sign: streetSign('noodles'), x: 70, y: 54, w: 20 },
+    ],
+  },
+  {
+    id: 'street',
+    name: 'The street',
+    blurb: 'A busy Bangkok street. Every sign is real Thai. Tap one to read it.',
+    signs: [],
+  },
 ];
 
 export const CITIES: City[] = [
-  { id: 'chiang-mai', name: 'Chiang Mai', how: 'Where you landed' },
-  { id: 'bangkok', name: 'Bangkok', how: 'Overnight train' },
+  {
+    id: 'chiang-mai',
+    name: 'Chiang Mai',
+    how: 'Where you landed',
+    ride: { name: 'songthaew', fare: 20 },
+    gate: {
+      to: 'bangkok',
+      title: 'Ticket to Bangkok',
+      day: 15,
+      chores: 6,
+      costs: [{ label: 'Overnight train ticket', baht: 900 }],
+      buy: 'Buy the overnight train ticket',
+      bought: 'You have your overnight train ticket!',
+      board: 'Board the overnight train',
+    },
+  },
+  {
+    id: 'bangkok',
+    name: 'Bangkok',
+    how: 'Overnight train',
+    ride: { name: 'tuk-tuk', fare: 40 },
+    gate: {
+      to: 'pattaya',
+      title: 'Ticket to Pattaya',
+      day: 35,
+      chores: 6,
+      costs: [
+        { label: 'Bus ticket to Pattaya', baht: 300 },
+        { label: 'A gift for Nong LiMing’s family', baht: 900 },
+      ],
+      buy: 'Buy the bus ticket and the gift',
+      bought: 'You have your bus ticket and a gift for Nong LiMing’s family!',
+    },
+  },
   { id: 'pattaya', name: 'Pattaya', how: 'Bus' },
 ];
 
@@ -294,6 +391,243 @@ export const CHORES: Chore[] = [
       { kind: 'number', prompt: 'The cook says the total. How many baht?', from: ['สองร้อยห้าสิบ'] },
       { kind: 'number', prompt: 'Then you buy water for everyone. How many baht?', from: ['ยี่สิบ', 'สิบเอ็ด'] },
     ],
+  },  {
+    id: 'station-time',
+    place: 'station',
+    type: 'read',
+    title: 'Read the train times',
+    intro: 'A big board shows when the trains leave. You want to know the times.',
+    requiresDay: 17,
+    pay: 40,
+    questions: [
+      {
+        kind: 'reply',
+        prompt: 'Ask a guard: what time?',
+        thai: 'กี่โมง',
+        near: ['ที่ไหน', 'เท่าไหร่ครับ / เท่าไหร่คะ', 'อะไร'],
+      },
+      {
+        kind: 'meaning',
+        prompt: 'He points at the next train on the board and says:',
+        thai: 'บ่ายสอง',
+        near: ['สิบโมง', 'หกโมงเย็น', 'เที่ยง'],
+      },
+      {
+        kind: 'meaning',
+        prompt: 'The ticket window closes at:',
+        thai: 'เที่ยง',
+        near: ['สิบโมง', 'หกโมงเย็น', 'บ่ายสอง'],
+      },
+    ],
+  },
+  {
+    id: 'station-snack',
+    place: 'station',
+    type: 'pay',
+    title: 'Buy breakfast',
+    intro: 'You are hungry after the night train. A stall by the platform is cooking.',
+    requiresDay: 19,
+    pay: 45,
+    questions: [
+      { kind: 'meaning', prompt: 'The board over the stall says:', thai: 'ข้าวผัด', near: ['กาแฟ', 'บ้าน', 'ห้อง'] },
+      {
+        kind: 'reply',
+        prompt: 'You take a bite. The cook asks if you like it. Say: I like it.',
+        thai: 'ชอบ',
+        near: ['ไม่ชอบ', 'ต้อง', 'ไม่เข้าใจ'],
+      },
+      { kind: 'number', prompt: 'He tells you the price. How many baht?', from: ['สี่สิบบาท'] },
+    ],
+  },
+  {
+    id: 'station-lost',
+    place: 'station',
+    type: 'talk',
+    title: 'Find your lost bag',
+    intro: 'You put your bag down to tie your shoe. Now it is gone!',
+    requiresDay: 22,
+    pay: 55,
+    questions: [
+      {
+        kind: 'reply',
+        prompt: 'Tell a guard: my bag is lost.',
+        thai: 'กระเป๋าหาย',
+        near: ['ช่วยเรียกรถพยาบาลหน่อย', 'ตำรวจ', 'รถ'],
+      },
+      {
+        kind: 'reply',
+        prompt: 'He asks who you want to call. Ask for the police.',
+        thai: 'ตำรวจ',
+        near: ['โรงพยาบาล', 'ร้านขายยา', 'รถ'],
+      },
+      {
+        kind: 'reply',
+        prompt: 'A woman runs over with your bag. Thank her.',
+        thai: 'ขอบคุณครับ / ขอบคุณค่ะ',
+        near: GREETINGS,
+      },
+    ],
+  },
+  {
+    id: 'station-ticket',
+    place: 'station',
+    type: 'read',
+    title: 'Ask about tickets',
+    intro: 'You want to know how to get to Pattaya later. You find a window with a sign.',
+    requiresDay: 31,
+    pay: 70,
+    questions: [
+      { kind: 'meaning', prompt: 'The sign over the window says:', thai: 'ตั๋ว', near: ['กระเป๋า', 'โจ๊ก', 'เดี๋ยว'] },
+      {
+        kind: 'reply',
+        prompt: 'The clerk asks your plan. Start with “I will go to …”.',
+        thai: 'จะไป…',
+        near: ['กินแล้ว', 'ยัง', 'ไม่เคย'],
+      },
+      { kind: 'meaning', prompt: 'She picks up the phone and says:', thai: 'เดี๋ยวก่อน', near: ['ซื้อตั๋ว', 'กินแล้ว', 'ยัง'] },
+    ],
+  },
+  {
+    id: 'yaowarat-hello',
+    place: 'yaowarat',
+    type: 'talk',
+    title: 'Chat under the lanterns',
+    intro: 'A shop owner under the red lanterns smiles and starts to chat.',
+    requiresDay: 23,
+    pay: 50,
+    questions: [
+      {
+        kind: 'reply',
+        prompt: 'She asks you something. Pick your answer.',
+        cue: 'คุณมาจากไหน',
+        thai: 'ผมมาจาก… / ฉันมาจาก…',
+        near: ['มาเที่ยว', 'ทำงานอะไร', 'อายุเท่าไหร่'],
+      },
+      {
+        kind: 'reply',
+        prompt: 'She asks why you are in Bangkok. Say you are here on holiday.',
+        thai: 'มาเที่ยว',
+        near: ['ทำงานอะไร', 'อายุเท่าไหร่', 'ถึงแล้ว'],
+      },
+    ],
+  },
+  {
+    id: 'yaowarat-dinner',
+    place: 'yaowarat',
+    type: 'talk',
+    title: 'Order street food',
+    intro: 'The food stalls of Yaowarat are busy. You find a seat at a small table.',
+    requiresDay: 24,
+    pay: 70,
+    questions: [
+      { kind: 'reply', prompt: 'Ask for no chili.', thai: 'ไม่ใส่พริก', near: ['อิ่มแล้ว', 'เช็กบิลด้วย', 'กลับบ้าน', 'อีกครั้ง'] },
+      { kind: 'reply', prompt: 'That was a lot of food. Tell the cook you are full.', thai: 'อิ่มแล้ว', near: ['เช็กบิลด้วย', 'อีกครั้ง', 'กลับบ้าน'] },
+      { kind: 'reply', prompt: 'Ask for the bill.', thai: 'เช็กบิลด้วย', near: ['อิ่มแล้ว', 'อีกครั้ง', 'กลับบ้าน'] },
+    ],
+  },
+  {
+    id: 'yaowarat-shirt',
+    place: 'yaowarat',
+    type: 'pay',
+    title: 'Shop for a shirt',
+    intro: 'A stall sells red shirts with gold dragons, like the ones at the New York festival.',
+    requiresDay: 26,
+    pay: 65,
+    questions: [
+      { kind: 'reply', prompt: 'You like one. Ask: can I try it on?', thai: 'ลองได้ไหม', near: ['มี…ไหม', 'สีอื่น', 'ใหญ่'] },
+      { kind: 'reply', prompt: 'It is too small. Ask for a big one.', thai: 'ใหญ่', near: ['เล็ก', 'สวย', 'สีอื่น'] },
+      {
+        kind: 'reply',
+        prompt: 'It fits! Ask her to lower the price a little.',
+        thai: 'ลดหน่อยได้ไหม',
+        near: ['ลองได้ไหม', 'มี…ไหม', 'สีอื่น'],
+      },
+    ],
+  },
+  {
+    id: 'yaowarat-family',
+    place: 'yaowarat',
+    type: 'talk',
+    title: 'Join a family dinner',
+    intro: 'A big family at the next table waves you over to eat with them.',
+    requiresDay: 34,
+    pay: 85,
+    questions: [
+      { kind: 'meaning', prompt: 'The grandmother points to a chair and says:', thai: 'เชิญ', near: ['โชคดี', 'เก่งมาก', 'ใจดีมาก'] },
+      {
+        kind: 'reply',
+        prompt: 'They share all their food with you. Tell them they are very kind.',
+        thai: 'ใจดีมาก',
+        near: ['เก่งมาก', 'โชคดี', 'เชิญ'],
+      },
+      {
+        kind: 'meaning',
+        prompt: 'You say a few words in Thai. The children clap and say:',
+        thai: 'เก่งมาก',
+        near: ['ใจดีมาก', 'โชคดี', 'เชิญ'],
+      },
+    ],
+  },
+  {
+    id: 'street-pharmacy',
+    place: 'street',
+    type: 'talk',
+    title: 'Get help at the pharmacy',
+    intro: 'The heat gives you a headache. You need medicine.',
+    requiresDay: 21,
+    pay: 55,
+    questions: [
+      {
+        kind: 'meaning',
+        prompt: 'You look for the right shop. This sign says:',
+        thai: 'ร้านขายยา',
+        near: ['ร้านกาแฟ', 'ร้านนี้', 'โรงพยาบาล'],
+      },
+      { kind: 'reply', prompt: 'Tell the pharmacist you have a headache.', thai: 'ปวดหัว', near: ['พอแล้ว', 'ช้าๆ', 'ไม่รู้'] },
+      { kind: 'meaning', prompt: 'She gives you tablets and says to drink lots of:', thai: 'น้ำ', near: ['ห้อง', 'บ้าน', 'ร้าน'] },
+    ],
+  },
+  {
+    id: 'street-way',
+    place: 'street',
+    type: 'directions',
+    title: 'Walk to the sky-train',
+    intro: 'You want to ride the sky-train. A fruit seller knows the way.',
+    requiresDay: 27,
+    pay: 60,
+    questions: [
+      { kind: 'reply', prompt: 'Ask her: is it far?', thai: 'ไกลไหม', near: ['เดินไปได้ไหม', 'ใกล้', 'ที่ไหน'] },
+      { kind: 'reply', prompt: 'It is not far. Ask: can I walk there?', thai: 'เดินไปได้ไหม', near: ['ไกลไหม', 'รถไฟฟ้า', 'ตรงไป'] },
+      { kind: 'meaning', prompt: 'She points to the corner and says:', thai: 'เลี้ยวซ้าย', near: ['เลี้ยวขวา', 'ตรงไป', 'จอดที่นี่'] },
+    ],
+  },
+  {
+    id: 'street-weather',
+    place: 'street',
+    type: 'talk',
+    title: 'Talk about the weather',
+    intro: 'A man in the shade fans himself and smiles at you.',
+    requiresDay: 28,
+    pay: 50,
+    questions: [
+      { kind: 'meaning', prompt: 'He says:', thai: 'ร้อนมาก', near: ['หนาว', 'ฝนตก', 'เหนื่อย'] },
+      { kind: 'reply', prompt: 'You walked all day. Tell him you are tired.', thai: 'เหนื่อย', near: ['ร้อน', 'หนาว', 'สนุก'] },
+      { kind: 'reply', prompt: 'Tell him Bangkok is fun.', thai: 'สนุก', near: ['เหนื่อย', 'หนาว', 'ฝนตก'] },
+    ],
+  },
+  {
+    id: 'street-coffee',
+    place: 'street',
+    type: 'pay',
+    title: 'Buy drinks for new friends',
+    intro: 'You meet three travellers at the coffee cart. It is your turn to buy.',
+    requiresDay: 32,
+    pay: 75,
+    questions: [
+      { kind: 'reply', prompt: 'Two of them want coffee. Order two coffees.', thai: 'กาแฟสองแก้ว', near: ['น้ำสองขวด', 'ข้าวผัดหนึ่งจาน', 'สองอัน'] },
+      { kind: 'reply', prompt: 'The others want water. Order two bottles of water.', thai: 'น้ำสองขวด', near: ['กาแฟสองแก้ว', 'ข้าวผัดหนึ่งจาน', 'สามคน'] },
+      { kind: 'number', prompt: 'The seller adds it up. How many baht?', from: ['ร้อย'] },
+    ],
   },
 ];
 
@@ -326,6 +660,30 @@ export const MESSAGES: Message[] = [
     id: 'ticket',
     text: 'You got the overnight train ticket! Sleep on the train and wake up in Bangkok. See you soon!',
     phrase: { thai: 'ไปนอน', rom: 'bpai naawn', en: 'go to bed' },
+  },  {
+    id: 'bangkok',
+    text: 'You made it to Bangkok! It is big and loud, but you know how to do this now. Find work, save baht, and keep learning.',
+    phrase: { thai: 'ถึงแล้ว', rom: 'thěung láaeo', en: 'We have arrived' },
+  },
+  {
+    id: 'yaowarat',
+    text: 'Yaowarat! The red lanterns remind me of the night we met in New York. I am happy you came all this way, my friend.',
+    phrase: { thai: 'เพื่อน', rom: 'phêuan', en: 'friend' },
+  },
+  {
+    id: 'day-30',
+    text: 'Thirty days of Thai! You can talk about time, food, feeling ill and the weather. I am proud of you.',
+    phrase: { thai: 'ดีมาก', rom: 'dii mâak', en: 'very good' },
+  },
+  {
+    id: 'bangkok-ready',
+    text: 'You are ready to leave Bangkok. Buy the bus ticket to Pattaya. And please don’t bring anything too big for my family!',
+    phrase: { thai: 'ซื้อตั๋ว', rom: 'séuu dtǔa', en: 'buy a ticket' },
+  },
+  {
+    id: 'bus-ticket',
+    text: 'Bus ticket and a gift! My family can’t wait to meet you. See you in Pattaya soon.',
+    phrase: { thai: 'ขอบคุณครับ', rom: 'khàawp-khun khráp', en: 'Thank you' },
   },
 ];
 
@@ -357,5 +715,21 @@ export const PROLOGUE_PANELS: ProloguePanel[] = [
   {
     scene: 'landing',
     text: 'You land in Chiang Mai with no guide and no plan. Time to experience Thailand for real, one word at a time.',
+  },
+];
+
+export const TRAIN_PANELS: ProloguePanel[] = [
+  {
+    scene: 'train-board',
+    text: 'The overnight train waits at Chiang Mai station. You find your bed by the window, and the train pulls out as the sun goes down.',
+  },
+  {
+    scene: 'train-night',
+    text: 'Night falls. The carriage rocks gently past dark fields and small towns. You fall asleep to the sound of the rails.',
+  },
+  {
+    scene: 'train-dawn',
+    text: 'Morning. Out of the window: busy roads, tall towers and a wide river. You have arrived in Bangkok.',
+    phrases: [{ thai: 'กรุงเทพ', rom: 'grung-thêep', en: 'Bangkok' }],
   },
 ];
