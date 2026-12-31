@@ -88,7 +88,9 @@ export interface MissionProgress {
   completedRuns: number;
   bestIndependent: number;
   lastCompletedAt?: number;
+  firstCompletedAt?: number;
   lastIndependent?: number;
+  studyDays?: string[];
 }
 
 export const ITEM_KINDS = ['consonant', 'vowel', 'tone', 'digit', 'sign', 'phrase', 'rule'] as const;

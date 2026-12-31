@@ -77,6 +77,21 @@ describe('study streak from every activity', () => {
     expect(getStreaks(dates, now)).toEqual({ current: 4, longest: 4 });
   });
 
+  it('counts every day a lesson was studied, not only the last save', () => {
+    const dates = studyDatesFrom({
+      ...none,
+      course: [
+        {
+          run: { started: true, attempts: [{}] },
+          updatedAt: at(0),
+          lastCompletedAt: at(0),
+          studyDays: [localDateKey(new Date(at(1))), localDateKey(new Date(at(0)))],
+        },
+      ],
+    });
+    expect(dates.sort()).toEqual([1, 0].map(days => localDateKey(new Date(at(days)))));
+  });
+
   it('does not count a lesson that was only opened', () => {
     expect(studyDatesFrom({ ...none, course: [{ run: { started: false, attempts: [] }, updatedAt: at(0) }] })).toEqual(
       [],

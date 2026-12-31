@@ -72,6 +72,33 @@ describe('saved lesson progress', () => {
     expect(progress.lastIndependent).toBe(mission.exercises.length);
   });
 
+  it('records each local day with a graded answer once, and the first completion only once', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 30, 23, 50) });
+    try {
+      let progress = transitionProgress(mission, fresh(), { type: 'answer', selected: mission.exercises[0].answer });
+      progress = transitionProgress(mission, progress, { type: 'continue' });
+      vi.setSystemTime(new Date(2026, 11, 31, 0, 10));
+      for (const exercise of mission.exercises.slice(1)) {
+        progress = transitionProgress(mission, progress, { type: 'answer', selected: exercise.answer });
+        progress = transitionProgress(mission, progress, { type: 'continue' });
+      }
+      expect(progress.studyDays).toEqual(['2026-12-30', '2026-12-31']);
+      const first = progress.firstCompletedAt;
+      expect(first).toBe(new Date(2026, 11, 31, 0, 10).getTime());
+      vi.setSystemTime(new Date(2027, 0, 2, 9));
+      progress = transitionProgress(mission, progress, { type: 'restart' });
+      for (const exercise of mission.exercises) {
+        progress = transitionProgress(mission, progress, { type: 'answer', selected: exercise.answer });
+        progress = transitionProgress(mission, progress, { type: 'continue' });
+      }
+      expect(progress.completedRuns).toBe(2);
+      expect(progress.firstCompletedAt).toBe(first);
+      expect(progress.studyDays).toEqual(['2026-12-30', '2026-12-31', '2027-01-02']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('preserves a hinted attempt and its feedback through serialization and reopening', () => {
     let progress = transitionProgress(mission, fresh(), { type: 'hint' });
     progress = transitionProgress(mission, progress, { type: 'answer', selected: ['m'] });

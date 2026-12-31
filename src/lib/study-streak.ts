@@ -25,7 +25,12 @@ export function getStreaks(dates: string[], now = new Date()): { current: number
 }
 
 export interface StudySources {
-  course: { run: { started: boolean; attempts: unknown[] }; updatedAt: number; lastCompletedAt?: number }[];
+  course: {
+    run: { started: boolean; attempts: unknown[] };
+    updatedAt: number;
+    lastCompletedAt?: number;
+    studyDays?: string[];
+  }[];
   flashcards: Date[];
   practice: number[];
   dialogues: { completed: boolean; completedAt?: number }[];
@@ -44,12 +49,13 @@ export function studyDatesFrom(sources: StudySources): string[] {
     ...sources.writing.flatMap(row => (row.attempts > 0 ? [row.lastAttempt] : [])),
   ];
   return [
-    ...new Set(
-      times
+    ...new Set([
+      ...times
         .map(time => new Date(time))
         .filter(date => Number.isFinite(date.getTime()) && date.getTime() > 0)
         .map(date => localDateKey(date)),
-    ),
+      ...sources.course.flatMap(row => row.studyDays ?? []),
+    ]),
   ];
 }
 

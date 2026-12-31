@@ -1,4 +1,5 @@
 import { db } from '@/lib/db';
+import { localDateKey } from '@/lib/local-date';
 import {
   advanceRun,
   answerExercise,
@@ -40,8 +41,13 @@ export function transitionProgress(mission: Mission, current: MissionProgress, a
   }
   const justCompleted =
     !current.run.completed && run.completed && passResults(mission, run).every(result => result.passed);
+  const today = localDateKey();
+  const studyDays = current.studyDays ?? [];
+  const studiedNow = run.attempts.length > current.run.attempts.length && !studyDays.includes(today);
   return {
     ...current,
+    ...(justCompleted && current.completedRuns === 0 ? { firstCompletedAt: Date.now() } : {}),
+    ...(studiedNow ? { studyDays: [...studyDays, today] } : {}),
     run,
     updatedAt: Math.max(Date.now(), current.updatedAt + 1),
     completedRuns: current.completedRuns + (justCompleted ? 1 : 0),
