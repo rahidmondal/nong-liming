@@ -1,6 +1,7 @@
+import { buildCityProp } from './worldCityProps';
 import type { Kit } from './worldKit';
 import { GATE_HALF, STREET, templeCourt } from './worldLogic';
-import type { Prop, WorldLayout } from './worldTypes';
+import type { Palette, Prop, WorldLayout } from './worldTypes';
 
 export const COLORS = {
   ground: 0xe8cfa6,
@@ -35,38 +36,48 @@ export const COLORS = {
 
 export interface Ambient {
   lanterns: { x: number; y: number; z: number }[];
-  wires: { from: [number, number, number]; to: [number, number, number] }[];
+  wires: { from: [number, number, number]; to: [number, number, number]; bulbs: boolean }[];
   steam: { x: number; y: number; z: number }[];
   birds: { x: number; z: number }[];
   water: { minX: number; maxX: number; minZ: number; maxZ: number }[];
+  sea: { minX: number; maxX: number; minZ: number; maxZ: number; shore: number }[];
+  restaurant: number | null;
+}
+
+export interface Builder {
+  kit: Kit;
+  glow: Kit;
+  palette: Palette;
+  ambient: Ambient;
 }
 
 function ground(kit: Kit, layout: WorldLayout) {
   const { minX, maxX } = layout.bounds;
+  const { palette } = layout;
   const market = layout.zones.find(zone => zone.place === 'market');
-  kit.box(150, 0.2, 90, 0, -0.1, -18, COLORS.ground);
-  kit.box(150, 0.02, 4, 0, 0.005, 5.6, COLORS.verge);
-  kit.box(maxX - minX + 30, 0.02, STREET.road * 2, 0, 0.01, 0, COLORS.road);
+  kit.box(150, 0.2, 90, 0, -0.1, -18, palette.ground);
+  kit.box(150, 0.02, 4, 0, 0.005, 5.6, palette.verge);
+  kit.box(maxX - minX + 30, 0.02, STREET.road * 2, 0, 0.01, 0, palette.road);
   if (market) kit.box(market.to - market.from + 2, 0.022, STREET.road * 2, (market.from + market.to) / 2 + 1, 0.012, 0, COLORS.paving);
   for (let x = minX - 14; x < maxX + 14; x += 3) {
     if (market && x > market.from - 1 && x < market.to + 2) continue;
-    kit.box(1.3, 0.02, 0.12, x, 0.022, 0, COLORS.line);
+    kit.box(1.3, 0.02, 0.12, x, 0.022, 0, palette.line);
   }
   for (const side of [-1, 1]) {
     const z = side * (STREET.road + 0.8);
-    kit.box(maxX - minX + 30, 0.12, 1.6, 0, 0.06, z, COLORS.walk);
+    kit.box(maxX - minX + 30, 0.12, 1.6, 0, 0.06, z, palette.walk);
     kit.box(maxX - minX + 30, 0.14, 0.12, 0, 0.07, side * (STREET.road + 0.06), COLORS.curb);
     for (let x = minX - 14; x < maxX + 14; x += 1.6) kit.box(0.04, 0.125, 1.5, x, 0.062, z, 0xe3d1b6);
   }
 }
 
-function windowPane(kit: Kit, x: number, y: number, z: number, w: number, h: number, trim: number) {
+export function windowPane(kit: Kit, x: number, y: number, z: number, w: number, h: number, trim: number) {
   kit.box(w + 0.12, h + 0.12, 0.06, x, y, z, trim);
   kit.box(w, h, 0.08, x, y, z, COLORS.glass);
   kit.box(0.04, h, 0.09, x, y, z, trim);
 }
 
-function stripes(kit: Kit, width: number, depth: number, y: number, z: number, tilt: number, color: number, count: number) {
+export function stripes(kit: Kit, width: number, depth: number, y: number, z: number, tilt: number, color: number, count: number) {
   const step = width / count;
   for (let i = 0; i < count; i++) {
     kit.box(step + 0.005, 0.05, depth, -width / 2 + step * (i + 0.5), y, z, i % 2 === 0 ? color : COLORS.cream, 0, tilt);
@@ -76,12 +87,20 @@ function stripes(kit: Kit, width: number, depth: number, y: number, z: number, t
   }
 }
 
-function shophouse(kit: Kit, prop: Extract<Prop, { kind: 'shophouse' }>) {
+function shophouse({ kit, glow, palette }: Builder, prop: Extract<Prop, { kind: 'shophouse' }>) {
   const height = 0.4 + prop.floors * 1.55;
+  glow.within(prop.x, 0, STREET.front, 0, () => {
+    if (palette.night) glow.box(prop.width - 0.5, 1.35, 0.1, 0, 0.75, 0.0, 0xf2b064);
+    if (prop.board !== undefined) {
+      glow.box(0.62, 1.9, 0.08, prop.width / 2 - 0.55, 2.7 + (prop.floors - 2) * 0.8, 0.62, palette.night ? 0xffd36b : COLORS.gold);
+      glow.box(0.48, 1.76, 0.09, prop.width / 2 - 0.55, 2.7 + (prop.floors - 2) * 0.8, 0.62, prop.board);
+    }
+  });
   kit.within(prop.x, 0, STREET.front, 0, () => {
     kit.box(prop.width, height, 5, 0, height / 2, -2.5, prop.wall);
     kit.box(prop.width + 0.1, 0.35, 0.3, 0, height + 0.1, -0.1, prop.trim);
-    kit.box(prop.width - 0.5, 1.35, 0.1, 0, 0.75, 0.0, COLORS.shade);
+    if (!palette.night) kit.box(prop.width - 0.5, 1.35, 0.1, 0, 0.75, 0.0, COLORS.shade);
+    if (prop.board !== undefined) kit.box(0.06, 0.06, 0.6, prop.width / 2 - 0.55, 3.7 + (prop.floors - 2) * 0.8, 0.32, COLORS.woodDark);
     kit.box(prop.width - 0.5, 0.5, 0.12, 0, 1.2, 0.02, 0xd9cfc4);
     kit.box(prop.width - 0.2, 0.08, 0.14, 0, 1.47, 0.03, prop.trim);
     kit.within(0, 0, 0.55, 0, () => {
@@ -110,7 +129,7 @@ function gableTrim(kit: Kit, width: number, height: number, y: number, z: number
   }
 }
 
-function lannaRoof(kit: Kit, depth: number, width: number, y: number) {
+export function lannaRoof(kit: Kit, depth: number, width: number, y: number) {
   const low = width * 0.36;
   kit.prism(depth, width, low, 0, y, 0, COLORS.terracotta);
   kit.prism(0.04, width * 0.6, low * 0.6, 0, y + 0.08, depth / 2 + 0.01, COLORS.gold);
@@ -199,7 +218,7 @@ function oldWall(kit: Kit, prop: Extract<Prop, { kind: 'old-wall' }>, ambient: A
   });
 }
 
-function chedi(kit: Kit, x: number, z: number) {
+export function chedi(kit: Kit, x: number, z: number) {
   kit.box(3, 0.3, 3, x, 0.15, z, COLORS.white);
   kit.box(2.5, 0.45, 2.5, x, 0.52, z, COLORS.gold);
   kit.box(2.1, 0.4, 2.1, x, 0.95, z, 0xd9a23e);
@@ -256,7 +275,7 @@ function temple(kit: Kit, prop: Extract<Prop, { kind: 'temple' }>) {
   viharn(kit, court.hall.x, court.hall.z);
 }
 
-function stall(kit: Kit, prop: Extract<Prop, { kind: 'stall' }>) {
+export function stall(kit: Kit, prop: Extract<Prop, { kind: 'stall' }>) {
   const w = prop.width;
   kit.within(prop.x, 0, prop.z, prop.facing, () => {
     kit.box(w - 0.2, 0.95, 0.9, 0, 0.47, 0.2, COLORS.wood);
@@ -300,6 +319,21 @@ function stall(kit: Kit, prop: Extract<Prop, { kind: 'stall' }>) {
           kit.ball(0.11, x, 1.32, 0.24, color);
         }
         break;
+      case 'shirts':
+        for (let i = 0; i < 5; i++) {
+          const x = -1.2 + i * 0.6;
+          kit.box(0.44, 0.5, 0.04, x, 1.6, 0.62, i % 2 ? 0xb8282b : 0xd23a30);
+          kit.box(0.6, 0.14, 0.04, x, 1.78, 0.62, i % 2 ? 0xb8282b : 0xd23a30);
+          kit.ball(0.07, x, 1.6, 0.66, COLORS.gold);
+        }
+        kit.box(w - 0.3, 0.04, 0.04, 0, 1.9, 0.62, COLORS.woodDark);
+        for (let i = 0; i < 3; i++) kit.box(0.5, 0.12, 0.4, -0.8 + i * 0.8, 1.07, 0.2, i === 1 ? COLORS.gold : 0xc8453b);
+        break;
+      case 'mats':
+        for (let i = 0; i < 6; i++) kit.cylinder(0.1, 0.1, 0.9, 8, -1.2 + i * 0.45, 1.12, 0.2, [0x2f9fb5, 0xf2c14e, 0xe85d8a][i % 3], Math.PI / 2);
+        for (let i = 0; i < 4; i++) kit.box(0.5, 0.5, 0.03, -0.9 + i * 0.6, 1.62, 0.62, [0x2f9fb5, 0xf2c14e, 0xe85d8a, 0x8cc152][i]);
+        kit.box(w - 0.3, 0.04, 0.04, 0, 1.9, 0.62, COLORS.woodDark);
+        break;
       case 'grill':
         kit.box(1.4, 0.18, 0.5, 0.4, 1.1, 0.2, 0x3a3440);
         kit.box(1.3, 0.04, 0.42, 0.4, 1.2, 0.2, 0xf28c3a);
@@ -342,23 +376,25 @@ function marketArch(kit: Kit, prop: Extract<Prop, { kind: 'market-arch' }>) {
 }
 
 function songthaew(kit: Kit, prop: Extract<Prop, { kind: 'songthaew' }>) {
+  const body = prop.color ?? COLORS.red;
+  const dark = prop.color === undefined ? 0x8e3322 : 0x1d4f7d;
   kit.within(prop.x, 0, prop.z, prop.facing, () => {
     kit.box(4.1, 0.35, 1.6, 0, 0.5, 0, 0x3a3440);
-    kit.box(1.2, 0.9, 1.6, 1.4, 1.05, 0, COLORS.red);
-    kit.box(0.5, 0.5, 1.5, 2.05, 0.82, 0, COLORS.red);
+    kit.box(1.2, 0.9, 1.6, 1.4, 1.05, 0, body);
+    kit.box(0.5, 0.5, 1.5, 2.05, 0.82, 0, body);
     kit.box(0.06, 0.45, 1.3, 1.99, 1.25, 0, 0x7fb2c4, 0, 0, -0.3);
     kit.box(0.8, 0.4, 0.04, 1.45, 1.25, 0.81, 0x7fb2c4);
     kit.box(0.8, 0.4, 0.04, 1.45, 1.25, -0.81, 0x7fb2c4);
-    kit.box(2.8, 0.2, 1.7, -0.6, 0.78, 0, COLORS.red);
-    kit.box(2.8, 0.08, 1.8, -0.6, 2.0, 0, COLORS.red);
+    kit.box(2.8, 0.2, 1.7, -0.6, 0.78, 0, body);
+    kit.box(2.8, 0.08, 1.8, -0.6, 2.0, 0, body);
     kit.box(2.85, 0.06, 1.82, -0.6, 2.06, 0, COLORS.cream);
     for (const side of [-1, 1]) {
-      kit.box(2.8, 0.4, 0.06, -0.6, 1.07, side * 0.84, COLORS.red);
+      kit.box(2.8, 0.4, 0.06, -0.6, 1.07, side * 0.84, body);
       kit.box(2.8, 0.06, 0.07, -0.6, 1.3, side * 0.85, COLORS.gold);
-      for (const x of [-1.95, -0.6, 0.75]) kit.box(0.08, 1.15, 0.08, x, 1.45, side * 0.84, COLORS.red);
-      kit.box(2.4, 0.08, 0.35, -0.6, 0.95, side * 0.55, 0x8e3322);
+      for (const x of [-1.95, -0.6, 0.75]) kit.box(0.08, 1.15, 0.08, x, 1.45, side * 0.84, body);
+      kit.box(2.4, 0.08, 0.35, -0.6, 0.95, side * 0.55, dark);
     }
-    kit.box(2.4, 0.3, 1.2, -0.6, 2.25, 0, 0x8e3322);
+    kit.box(2.4, 0.3, 1.2, -0.6, 2.25, 0, dark);
     kit.box(0.05, 0.12, 0.25, 2.31, 0.85, 0.55, 0xfff4c9);
     kit.box(0.05, 0.12, 0.25, 2.31, 0.85, -0.55, 0xfff4c9);
     for (const x of [1.35, -1.4])
@@ -453,11 +489,11 @@ function trolleys(kit: Kit, prop: Extract<Prop, { kind: 'trolleys' }>) {
   }
 }
 
-function lamp(kit: Kit, prop: Extract<Prop, { kind: 'lamp' }>) {
+function lamp({ kit, glow }: Builder, prop: Extract<Prop, { kind: 'lamp' }>) {
   kit.cylinder(0.05, 0.07, 3, 6, prop.x, 1.5, prop.z, COLORS.plumDark);
   kit.box(0.6, 0.05, 0.05, prop.x, 3, prop.z - 0.25, COLORS.plumDark, Math.PI / 2);
   kit.cylinder(0.12, 0.18, 0.28, 6, prop.x, 2.92, prop.z - 0.5, COLORS.plumDark);
-  kit.ball(0.12, prop.x, 2.78, prop.z - 0.5, 0xfff1c9);
+  glow.ball(0.12, prop.x, 2.78, prop.z - 0.5, 0xfff1c9);
 }
 
 function ridePost(kit: Kit, x: number, z: number) {
@@ -491,18 +527,19 @@ function stringLights(prop: Extract<Prop, { kind: 'string-lights' }>, kit: Kit, 
     kit.cylinder(0.04, 0.04, 3.4, 5, x, 1.7, south, COLORS.plumDark);
   }
   for (let i = 0; i < posts.length - 1; i++) {
-    ambient.wires.push({ from: [posts[i], 3.3, north], to: [posts[i + 1], 3.3, south] });
-    ambient.wires.push({ from: [posts[i], 3.3, south], to: [posts[i + 1], 3.3, north] });
+    ambient.wires.push({ from: [posts[i], 3.3, north], to: [posts[i + 1], 3.3, south], bulbs: true });
+    ambient.wires.push({ from: [posts[i], 3.3, south], to: [posts[i + 1], 3.3, north], bulbs: true });
   }
 }
 
-export function buildStatic(kit: Kit, layout: WorldLayout): Ambient {
-  const ambient: Ambient = { lanterns: [], wires: [], steam: [], birds: [], water: [] };
+export function buildStatic(kit: Kit, glow: Kit, layout: WorldLayout): Ambient {
+  const ambient: Ambient = { lanterns: [], wires: [], steam: [], birds: [], water: [], sea: [], restaurant: null };
+  const builder: Builder = { kit, glow, palette: layout.palette, ambient };
   ground(kit, layout);
   for (const prop of layout.props) {
     switch (prop.kind) {
       case 'shophouse':
-        shophouse(kit, prop);
+        shophouse(builder, prop);
         break;
       case 'terminal':
         terminal(kit, prop);
@@ -544,7 +581,7 @@ export function buildStatic(kit: Kit, layout: WorldLayout): Ambient {
         trolleys(kit, prop);
         break;
       case 'lamp':
-        lamp(kit, prop);
+        lamp(builder, prop);
         break;
       case 'string-lights':
         stringLights(prop, kit, ambient);
@@ -561,6 +598,8 @@ export function buildStatic(kit: Kit, layout: WorldLayout): Ambient {
       case 'mountains':
         mountains(kit);
         break;
+      default:
+        buildCityProp(builder, prop);
     }
   }
   for (const ride of layout.rides) ridePost(kit, ride.at.x, ride.at.z);
@@ -568,6 +607,9 @@ export function buildStatic(kit: Kit, layout: WorldLayout): Ambient {
     kit.within(sign.x, sign.y, sign.z, sign.facing, () => {
       const h = sign.width / 2;
       kit.box(sign.width * 0.98, h * 0.7, 0.06, 0, h * 0.14, -0.045, COLORS.plumDark);
+      if (sign.post) {
+        for (const side of [-1, 1]) kit.box(0.08, sign.y, 0.08, side * sign.width * 0.36, -sign.y / 2 - h * 0.2, -0.08, COLORS.plumDark);
+      }
     });
   }
   return ambient;

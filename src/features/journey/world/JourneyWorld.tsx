@@ -3,7 +3,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type
 import type { ChoreStatus } from '../journeyLogic';
 import type { PlaceId } from '../journeyTypes';
 import { cn } from '@/lib/utils';
-import type { SignView, WorldController } from './worldScene';
+import type { ReunionState, SignView, WorldController } from './worldScene';
 import type { WorldLayout, WorldTarget } from './worldTypes';
 
 export interface JourneyWorldHandle {
@@ -32,6 +32,7 @@ export function JourneyWorld({
   place,
   statuses,
   signs,
+  reunion,
   describe,
   onZone,
   onInteract,
@@ -43,6 +44,7 @@ export function JourneyWorld({
   place: PlaceId;
   statuses: ReadonlyMap<string, ChoreStatus>;
   signs: ReadonlyMap<string, SignView>;
+  reunion: ReunionState;
   describe: (target: WorldTarget) => PromptInfo | null;
   onZone: (place: PlaceId) => void;
   onInteract: (target: WorldTarget) => void;
@@ -53,7 +55,7 @@ export function JourneyWorld({
   const host = useRef<HTMLDivElement>(null);
   const prompt = useRef<HTMLDivElement>(null);
   const controller = useRef<WorldController | null>(null);
-  const latest = useRef({ place, statuses, signs, onZone, onInteract, onLive });
+  const latest = useRef({ place, statuses, signs, reunion, onZone, onInteract, onLive });
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
   const [focus, setFocus] = useState<WorldTarget | null>(null);
   const [stalled, setStalled] = useState(false);
@@ -62,7 +64,7 @@ export function JourneyWorld({
   const [coarse] = useState(() => prefers('(pointer: coarse)'));
 
   useLayoutEffect(() => {
-    latest.current = { place, statuses, signs, onZone, onInteract, onLive };
+    latest.current = { place, statuses, signs, reunion, onZone, onInteract, onLive };
   });
 
   useLayoutEffect(() => {
@@ -96,6 +98,8 @@ export function JourneyWorld({
           layout,
           start: latest.current.place,
           reducedMotion: prefers('(prefers-reduced-motion: reduce)'),
+          dark: document.documentElement.classList.contains('dark'),
+          reunion: latest.current.reunion,
           keyRoot: root.current,
           prompt: prompt.current,
           signs: latest.current.signs,
@@ -116,8 +120,10 @@ export function JourneyWorld({
               setStalled(false);
             }, 2500);
           },
+          onReady: () => {
+            if (!cancelled) setStatus('ready');
+          },
         });
-        setStatus('ready');
         latest.current.onLive(true);
       })
       .catch(unavailable);
@@ -138,6 +144,10 @@ export function JourneyWorld({
   useEffect(() => {
     controller.current?.setSigns(signs);
   }, [signs, status]);
+
+  useEffect(() => {
+    controller.current?.setReunion(reunion);
+  }, [reunion, status]);
 
   useImperativeHandle(
     ref,
@@ -161,7 +171,8 @@ export function JourneyWorld({
       tabIndex={0}
       role="group"
       aria-label="Street view. Walk with W, A, S and D or the arrow keys, and press E to talk or read. Everything here is also in the lists below."
-      className="relative aspect-[6/7] w-full overflow-hidden rounded-3xl border border-border bg-[#f4d8c4] shadow-sm outline-none focus-visible:ring-4 focus-visible:ring-primary/40 sm:aspect-[16/10]"
+      className="relative aspect-[6/7] w-full overflow-hidden rounded-3xl border border-border shadow-sm outline-none focus-visible:ring-4 focus-visible:ring-primary/40 sm:aspect-[16/10]"
+      style={{ backgroundColor: backdrop(layout.palette.fog) }}
     >
       <div ref={host} className="absolute inset-0" />
       {status === 'loading' && (
@@ -233,4 +244,19 @@ export function JourneyWorld({
       )}
     </div>
   );
+}
+
+function backdrop(fog: number): string {
+  const amount = document.documentElement.classList.contains('dark') ? 0.22 : 0;
+  const linear = (value: number) => {
+    const c = value / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const encode = (c: number) => Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055));
+  const channel = (shift: number) => {
+    const from = linear((fog >> shift) & 0xff);
+    const to = linear((0x5b6f9e >> shift) & 0xff);
+    return encode(from + (to - from) * amount);
+  };
+  return `rgb(${String(channel(16))} ${String(channel(8))} ${String(channel(0))})`;
 }

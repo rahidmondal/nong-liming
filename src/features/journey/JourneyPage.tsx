@@ -13,7 +13,7 @@ import { localDateKey } from '@/lib/local-date';
 import { buttonPrimary, buttonSecondary, card } from '@/lib/ui';
 import { cn } from '@/lib/utils';
 import { ChoreDialog } from './ChoreDialog';
-import { PLACES, PROLOGUE_PANELS, type Chore, type SignText } from './journeyContent';
+import { PLACES, PROLOGUE_PANELS, type Chore, type Place, type SignText } from './journeyContent';
 import {
   applyChore,
   board,
@@ -54,6 +54,14 @@ const SIGNS: SignText[] = [
     [...STREET_SIGNS, ...PLACES.flatMap(place => place.signs.map(entry => entry.sign))].map(sign => [sign.id, sign]),
   ).values(),
 ];
+
+function placeSignTexts(place: Place): SignText[] {
+  return place.id === 'street' ? STREET_SIGNS : place.signs.map(entry => entry.sign);
+}
+
+function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 const CHORE_ACTIONS: Record<Chore['type'], string> = {
   talk: 'Talk',
@@ -101,6 +109,7 @@ export function JourneyPage() {
   const [reunion, setReunion] = useState(false);
   const [riding, setRiding] = useState(false);
   const [worldLive, setWorldLive] = useState(false);
+  const [plainSign, setPlainSign] = useState<SignText | null>(null);
   const world = useRef<JourneyWorldHandle>(null);
   const signs = useSignStamps();
   const lock = useRef(false);
@@ -124,7 +133,7 @@ export function JourneyPage() {
   const messages = unlockedMessages(state, completed);
   const destination = places.find(entry => entry.id === travelTo) ?? null;
   const ride = city.ride;
-  const worldLayout = place.id === 'street' ? undefined : WORLD_LAYOUTS[city.id];
+  const worldLayout = WORLD_LAYOUTS[city.id];
   const cityId = city.id;
   const allStatuses = useMemo(
     () =>
@@ -135,7 +144,7 @@ export function JourneyPage() {
     () =>
       new Map<string, SignView>(
         cityPlaces(cityId).flatMap(entry =>
-          entry.signs.flatMap(({ sign }) => {
+          placeSignTexts(entry).flatMap(sign => {
             const reading = readings.get(sign.id);
             return reading ? [[sign.id, { reading, tone: sign.tone, english: sign.en }] as const] : [];
           }),
@@ -143,11 +152,21 @@ export function JourneyPage() {
       ),
     [cityId, readings],
   );
-  const placeSigns = place.signs.flatMap(({ sign }) => {
-    const full = STREET_SIGNS.find(entry => entry.id === sign.id);
+  const placeSigns = placeSignTexts(place).flatMap(sign => {
     const reading = readings.get(sign.id);
-    return full && reading ? [{ sign: full, reading }] : [];
+    return reading ? [{ sign, reading }] : [];
   });
+  const reunionState = finished || finale?.ready ? 'open' : 'locked';
+
+  const openSign = (id: string) => {
+    const street = STREET_SIGNS.find(entry => entry.id === id);
+    if (street) {
+      signs.setOpen(street);
+      return;
+    }
+    const sign = SIGNS.find(entry => entry.id === id);
+    if (sign) setPlainSign(sign);
+  };
 
   const describe = (target: WorldTarget): PromptInfo | null => {
     if (target.kind === 'chore') {
@@ -161,16 +180,23 @@ export function JourneyPage() {
     }
     if (target.kind === 'sign') {
       const reading = readings.get(target.id);
-      const sign = STREET_SIGNS.find(entry => entry.id === target.id);
+      const sign = SIGNS.find(entry => entry.id === target.id);
       if (!reading || !sign) return null;
       return reading.readable
-        ? { title: sign.en.charAt(0).toUpperCase() + sign.en.slice(1), detail: 'You can read this', state: 'ready', action: 'Read' }
+        ? { title: capitalised(sign.en), detail: 'You can read this', state: 'ready', action: 'Read' }
         : {
             title: `${String(reading.known)} of ${String(reading.total)} letters known`,
             detail: 'See which letters you need',
             state: 'ready',
             action: 'Look',
           };
+    }
+    if (target.kind === 'reunion') {
+      const title = 'The family restaurant';
+      if (!city.finale) return null;
+      if (reunionState === 'locked')
+        return { title, detail: `Unlocks after Day ${String(city.finale.day)} and exploring ${city.name}`, state: 'locked', action: '' };
+      return { title: 'Nong LiMing', detail: finished ? 'Come in and eat again' : 'He is waiting for you', state: 'ready', action: finished ? 'Visit' : 'Go in' };
     }
     if (!ride) return null;
     return { title: `Take a ${ride.name}`, detail: `${String(ride.fare)} baht a ride`, state: 'ready', action: 'Ride' };
@@ -194,8 +220,11 @@ export function JourneyPage() {
       return;
     }
     if (target.kind === 'sign') {
-      const sign = STREET_SIGNS.find(entry => entry.id === target.id);
-      if (sign) signs.setOpen(sign);
+      openSign(target.id);
+      return;
+    }
+    if (target.kind === 'reunion') {
+      if (reunionState === 'open') setReunion(true);
       return;
     }
     const chore = cityChores(city.id).find(entry => entry.id === target.id);
@@ -390,9 +419,12 @@ export function JourneyPage() {
                   <h2 id="journey-place" ref={placeHeading} tabIndex={-1} className="text-xl font-bold outline-none">
                     {place.name}
                   </h2>
-                  {place.id === 'street' ? (
-                    <StreetStop readings={readings} introduced={introduced} />
-                  ) : worldLayout ? (
+                  {worldLive && place.id === 'street' && signs.loadError && (
+                    <p role="alert" className="rounded-2xl border border-destructive/30 p-4 text-sm text-destructive">
+                      Your stamps could not be loaded. Reload the page to try again.
+                    </p>
+                  )}
+                  {worldLayout ? (
                     <JourneyWorld
                       key={city.id}
                       ref={world}
@@ -400,12 +432,21 @@ export function JourneyPage() {
                       place={place.id}
                       statuses={allStatuses}
                       signs={signViews}
+                      reunion={reunionState}
                       describe={describe}
                       onZone={enterZone}
                       onInteract={interact}
                       onLive={setWorldLive}
-                      fallback={<PlaceScene place={place} readings={readings} />}
+                      fallback={
+                        place.id === 'street' ? (
+                          <StreetStop readings={readings} introduced={introduced} />
+                        ) : (
+                          <PlaceScene place={place} readings={readings} />
+                        )
+                      }
                     />
+                  ) : place.id === 'street' ? (
+                    <StreetStop readings={readings} introduced={introduced} />
                   ) : (
                     <PlaceScene place={place} readings={readings} />
                   )}
@@ -450,7 +491,7 @@ export function JourneyPage() {
                           <button
                             type="button"
                             onClick={() => {
-                              signs.setOpen(sign);
+                              openSign(sign.id);
                             }}
                             className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left hover:border-primary"
                           >
@@ -462,7 +503,7 @@ export function JourneyPage() {
                                 {sign.thai}
                               </span>
                               <span className="block text-sm font-semibold">
-                                {reading.readable ? sign.en.charAt(0).toUpperCase() + sign.en.slice(1) : 'Not readable yet'}
+                                {reading.readable ? capitalised(sign.en) : 'Not readable yet'}
                               </span>
                               <span className="block text-xs text-muted-foreground">
                                 {reading.readable
@@ -547,6 +588,16 @@ export function JourneyPage() {
           onStamp={() => void signs.stamp()}
           onClose={() => {
             signs.setOpen(null);
+          }}
+        />
+      )}
+      {worldLive && plainSign && (
+        <SignDialog
+          sign={{ ...plainSign, place: 'this sign' }}
+          reading={readings.get(plainSign.id) ?? null}
+          introduced={introduced}
+          onClose={() => {
+            setPlainSign(null);
           }}
         />
       )}

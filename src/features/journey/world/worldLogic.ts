@@ -1,5 +1,5 @@
 import type { PlaceId } from '../journeyTypes';
-import type { Box, Interactable, Point, Prop, WorldLayout, Zone } from './worldTypes';
+import type { Box, Interactable, Point, Prop, WorldLayout, WorldSign, Zone } from './worldTypes';
 
 export const STREET = { front: -3.6, road: 2, south: 3.6, wallBack: -7.4, moatFront: -3.6 };
 export const PLAYER_RADIUS = 0.3;
@@ -133,6 +133,18 @@ export function templeCourt(x: number) {
   return { minX: x - 6, maxX: x + 6, back: -14.5, chedi: { x: x + 3.2, z: -11.4 }, hall: { x: x - 3.4, z: -11.6 } };
 }
 
+export const HALL = { half: 9.5, face: STREET.front - 0.5 };
+export const SKYTRAIN = { z: -3, deck: 5.5 };
+export const BEACH = { shore: -11.6 };
+export const RESTAURANT = { half: 3.4 };
+
+export function hotelLobby(prop: { from: number; to: number }) {
+  const minX = prop.from + 1.4;
+  const maxX = prop.to - 1.4;
+  const mid = (prop.from + prop.to) / 2;
+  return { minX, maxX, back: STREET.front - 4, desk: { x: mid - 2.2, z: STREET.front - 2.4 }, sofa: { x: mid + 3, z: STREET.front - 3.3 } };
+}
+
 export function propBoxes(prop: Prop): Box[] {
   switch (prop.kind) {
     case 'shophouse':
@@ -182,6 +194,53 @@ export function propBoxes(prop: Prop): Box[] {
       return [around(prop.x, prop.z, 0.8, 0.4)];
     case 'lamp':
       return [around(prop.x, prop.z, 0.15, 0.15)];
+    case 'station-hall':
+      return [{ minX: prop.x - HALL.half, maxX: prop.x + HALL.half, minZ: STREET.front - 10, maxZ: HALL.face }];
+    case 'platform':
+      return [{ minX: prop.from, maxX: prop.to, minZ: STREET.front - 9, maxZ: STREET.front - 1.8 }];
+    case 'paifang':
+      return [
+        around(prop.x - 2.1, STREET.front + 0.3, 0.26, 0.26),
+        around(prop.x + 2.1, STREET.front + 0.3, 0.26, 0.26),
+        { minX: prop.x - 2.2, maxX: prop.x + 2.2, minZ: STREET.front - 8, maxZ: STREET.front - 2.6 },
+      ];
+    case 'cart': {
+      const [halfX, halfZ] = turned(prop.facing, 0.8, 0.5);
+      return [around(prop.x, prop.z, halfX, halfZ)];
+    }
+    case 'skytrain':
+      return [
+        ...prop.pillars.map(x => around(x, SKYTRAIN.z, 0.32, 0.32)),
+        { minX: prop.station + 1, maxX: prop.station + 5.4, minZ: STREET.front, maxZ: STREET.front + 1.25 },
+      ];
+    case 'block':
+      return [{ minX: prop.x - prop.width / 2, maxX: prop.x + prop.width / 2, minZ: STREET.front - 6, maxZ: STREET.front }];
+    case 'temple-gate':
+      return [
+        { minX: prop.x - 2, maxX: prop.x - 1, minZ: STREET.front - 6, maxZ: STREET.front },
+        { minX: prop.x + 1, maxX: prop.x + 2, minZ: STREET.front - 6, maxZ: STREET.front },
+        { minX: prop.x - 2, maxX: prop.x + 2, minZ: STREET.front - 6, maxZ: STREET.front - 1.4 },
+      ];
+    case 'kiosk':
+      return [around(prop.x, STREET.front - 0.7, 1.1, 0.8)];
+    case 'shelter':
+      return [around(prop.x, STREET.front + 0.3, 1.3, 0.3)];
+    case 'hotel': {
+      const lobby = hotelLobby(prop);
+      return [
+        { minX: prop.from, maxX: lobby.minX, minZ: STREET.front - 10, maxZ: STREET.front },
+        { minX: lobby.maxX, maxX: prop.to, minZ: STREET.front - 10, maxZ: STREET.front },
+        { minX: prop.from, maxX: prop.to, minZ: STREET.front - 10, maxZ: lobby.back },
+        around(lobby.desk.x, lobby.desk.z, 1.5, 0.32),
+        around(lobby.sofa.x, lobby.sofa.z, 1.0, 0.4),
+      ];
+    }
+    case 'beach':
+      return [{ minX: prop.from - 20, maxX: prop.to + 20, minZ: STREET.front - 40, maxZ: BEACH.shore }];
+    case 'loungers':
+      return [around(prop.x, prop.z, 1.05, 0.55)];
+    case 'restaurant':
+      return [{ minX: prop.x - RESTAURANT.half, maxX: prop.x + RESTAURANT.half, minZ: STREET.front - 8, maxZ: STREET.front }];
     default:
       return [];
   }
@@ -193,7 +252,19 @@ export function layoutColliders(layout: WorldLayout): Box[] {
     ...layout.props.flatMap(propBoxes),
     ...layout.people.map(person => around(person.at.x, person.at.z, 0.28, 0.28)),
     ...layout.rides.map(ride => around(ride.at.x, ride.at.z, 0.18, 0.18)),
+    ...(layout.reunion ? [around(layout.reunion.at.x, layout.reunion.at.z, 0.28, 0.28)] : []),
+    ...layout.signs.flatMap(signPosts),
   ];
+}
+
+function signPosts(sign: WorldSign): Box[] {
+  if (!sign.post) return [];
+  const cos = Math.cos(sign.facing);
+  const sin = Math.sin(sign.facing);
+  return [-1, 1].map(side => {
+    const x = side * sign.width * 0.36;
+    return around(sign.x + x * cos - 0.08 * sin, sign.z - x * sin - 0.08 * cos, 0.1, 0.1);
+  });
 }
 
 export function layoutInteractables(layout: WorldLayout): Interactable[] {
@@ -201,13 +272,14 @@ export function layoutInteractables(layout: WorldLayout): Interactable[] {
     ...layout.people.map(person => ({ target: { kind: 'chore', id: person.chore } as const, at: person.at, reach: PERSON_REACH })),
     ...layout.signs.map(sign => ({ target: { kind: 'sign', id: sign.sign } as const, at: sign.spot, reach: SIGN_REACH })),
     ...layout.rides.map((ride, index) => ({ target: { kind: 'ride', index } as const, at: ride.at, reach: RIDE_REACH })),
+    ...(layout.reunion ? [{ target: { kind: 'reunion' } as const, at: layout.reunion.spot, reach: PERSON_REACH }] : []),
   ];
 }
 
 export function sameTarget(a: Interactable['target'] | null, b: Interactable['target'] | null): boolean {
   if (!a || !b) return a === b;
-  if (a.kind === 'ride' && b.kind === 'ride') return a.index === b.index;
-  if (a.kind === 'ride' || b.kind === 'ride') return false;
+  if (a.kind === 'ride' || b.kind === 'ride') return a.kind === 'ride' && b.kind === 'ride' && a.index === b.index;
+  if (a.kind === 'reunion' || b.kind === 'reunion') return a.kind === b.kind;
   return a.kind === b.kind && a.id === b.id;
 }
 
