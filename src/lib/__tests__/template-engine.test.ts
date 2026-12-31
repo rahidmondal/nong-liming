@@ -1,4 +1,10 @@
-import { extractMediaReferences, parseMedia, renderCardSide, renderTemplate } from '@/lib/template-engine';
+import {
+  extractMediaReferences,
+  parseMedia,
+  renderCardSide,
+  renderTemplate,
+  sanitizeCardHtml,
+} from '@/lib/template-engine';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/db', () => ({
@@ -155,5 +161,47 @@ describe('extractMediaReferences', () => {
   it('returns empty array for fields with no media', () => {
     const refs = extractMediaReferences({ Front: 'plain text', Back: 'more text' });
     expect(refs).toHaveLength(0);
+  });
+});
+
+describe('sanitizeCardHtml', () => {
+  it.each([
+    ['<img src="x" onerror="alert(1)">', '<img src="x">'],
+    ['<script>alert(1)</script>สวัสดี', 'สวัสดี'],
+    ['<a href="javascript:alert(1)">go</a>', '<a>go</a>'],
+    ['<a href=" JaVa\tScRipt:alert(1)">go</a>', '<a>go</a>'],
+    ['<iframe src="https://evil.test"></iframe>ok', 'ok'],
+    ['<svg><script>alert(1)</script></svg>ok', 'ok'],
+    ['<div onclick="steal()" style="background:url(https://evil.test)">hi</div>', '<div>hi</div>'],
+    ['<img src="data:text/html,<script>alert(1)</script>">', '<img>'],
+    ['<style>body{display:none}</style><b>bold</b>', '<b>bold</b>'],
+    ['<custom-tag onmouseover="x()">kept</custom-tag>', 'kept'],
+    ['<form action="https://evil.test"><input name="p"></form>after', 'after'],
+  ])('strips %s', (input, expected) => {
+    expect(sanitizeCardHtml(input)).toBe(expected);
+  });
+
+  it('keeps formatting and media from stored blobs', () => {
+    const html =
+      '<span style="color: red" class="thai">ไทย</span><audio controls="" src="blob:mock/a.mp3" class="card-audio"></audio><img src="blob:mock/b.png" alt="pic">';
+    expect(sanitizeCardHtml(html)).toBe(html);
+  });
+
+  it('opens safe links in a new tab', () => {
+    expect(sanitizeCardHtml('<a href="https://example.com">x</a>')).toBe(
+      '<a href="https://example.com" target="_blank" rel="noopener noreferrer">x</a>',
+    );
+  });
+
+  it('sanitizes a rendered card while keeping blob audio', async () => {
+    const result = await renderCardSide(
+      '{{Front}}',
+      { Front: '<img src="pic.png" onerror="alert(1)">[sound:a.mp3]' },
+      { css: '.card { color: red; } </style><script>alert(1)</script>' },
+    );
+    expect(result).not.toContain('onerror');
+    expect(result).not.toContain('</style><script>');
+    expect(result).toContain('src="blob:mock/pic.png"');
+    expect(result).toContain('<audio controls="" src="blob:mock/a.mp3"');
   });
 });

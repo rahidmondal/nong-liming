@@ -72,10 +72,13 @@ export async function renderCardSide(
 ): Promise<string> {
   let html = renderTemplate(template, fields, options.frontSide);
 
-  html = await parseMedia(html);
+  html = sanitizeCardHtml(await parseMedia(html));
 
   if (options.css) {
-    const scopedCss = options.css.replace(/\.card\s*\{/g, '.anki-card {').replace(/\.card\./g, '.anki-card.');
+    const scopedCss = options.css
+      .replace(/</g, '\\3c ')
+      .replace(/\.card\s*\{/g, '.anki-card {')
+      .replace(/\.card\./g, '.anki-card.');
 
     html = `<style>
 ${scopedCss}
@@ -159,6 +162,168 @@ export function extractMediaReferences(fields: Record<string, string>): string[]
   }
 
   return refs;
+}
+
+const DROPPED_TAGS = new Set([
+  'applet',
+  'base',
+  'button',
+  'canvas',
+  'dialog',
+  'embed',
+  'form',
+  'frame',
+  'frameset',
+  'head',
+  'iframe',
+  'input',
+  'link',
+  'math',
+  'meta',
+  'noscript',
+  'object',
+  'option',
+  'script',
+  'select',
+  'style',
+  'svg',
+  'template',
+  'textarea',
+  'title',
+  'video',
+]);
+
+const ALLOWED_TAGS = new Set([
+  'a',
+  'abbr',
+  'audio',
+  'b',
+  'big',
+  'blockquote',
+  'br',
+  'caption',
+  'center',
+  'code',
+  'col',
+  'colgroup',
+  'dd',
+  'del',
+  'div',
+  'dl',
+  'dt',
+  'em',
+  'figcaption',
+  'figure',
+  'font',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'hr',
+  'i',
+  'img',
+  'ins',
+  'kbd',
+  'li',
+  'mark',
+  'ol',
+  'p',
+  'pre',
+  'q',
+  'rb',
+  'rp',
+  'rt',
+  'ruby',
+  's',
+  'small',
+  'source',
+  'span',
+  'strike',
+  'strong',
+  'sub',
+  'sup',
+  'table',
+  'tbody',
+  'td',
+  'tfoot',
+  'th',
+  'thead',
+  'tr',
+  'u',
+  'ul',
+]);
+
+const GLOBAL_ATTRS = new Set(['class', 'title', 'lang', 'dir', 'style', 'align', 'valign']);
+
+const TAG_ATTRS: Record<string, Set<string> | undefined> = {
+  a: new Set(['href']),
+  audio: new Set(['src', 'controls']),
+  col: new Set(['span', 'width']),
+  colgroup: new Set(['span', 'width']),
+  font: new Set(['color', 'face', 'size']),
+  img: new Set(['src', 'alt', 'width', 'height']),
+  li: new Set(['value']),
+  ol: new Set(['start', 'type']),
+  source: new Set(['src', 'type']),
+  table: new Set(['border', 'cellpadding', 'cellspacing', 'width']),
+  td: new Set(['colspan', 'rowspan', 'width', 'height']),
+  th: new Set(['colspan', 'rowspan', 'width', 'height']),
+};
+
+const URL_ATTRS = new Set(['src', 'href']);
+const UNSAFE_STYLE = /url\s*\(|expression\s*\(|@import|javascript:|behavior\s*:|-moz-binding/i;
+
+function isSafeUrl(value: string, attr: string): boolean {
+  const compact = value.replace(/[\u0000-\u0020]/g, '').toLowerCase();
+  const scheme = /^([a-z][a-z0-9+.-]*):/.exec(compact)?.[1];
+  if (scheme === undefined) return true;
+  if (scheme === 'http' || scheme === 'https') return true;
+  if (attr === 'href') return scheme === 'mailto';
+  if (scheme === 'blob') return true;
+  return compact.startsWith('data:image/') || compact.startsWith('data:audio/');
+}
+
+function isAllowedAttr(tag: string, name: string, value: string): boolean {
+  if (!GLOBAL_ATTRS.has(name) && !TAG_ATTRS[tag]?.has(name)) return false;
+  if (URL_ATTRS.has(name)) return isSafeUrl(value, name);
+  if (name === 'style') return !UNSAFE_STYLE.test(value);
+  return true;
+}
+
+function cleanChildren(parent: Node): void {
+  for (const child of Array.from(parent.childNodes)) {
+    if (child.nodeType === Node.TEXT_NODE) continue;
+    if (child.nodeType !== Node.ELEMENT_NODE) {
+      child.remove();
+      continue;
+    }
+    const element = child as Element;
+    const tag = element.tagName.toLowerCase();
+    if (DROPPED_TAGS.has(tag)) {
+      element.remove();
+      continue;
+    }
+    cleanChildren(element);
+    if (!ALLOWED_TAGS.has(tag)) {
+      element.replaceWith(...Array.from(element.childNodes));
+      continue;
+    }
+    for (const attr of Array.from(element.attributes)) {
+      if (!isAllowedAttr(tag, attr.name.toLowerCase(), attr.value)) element.removeAttribute(attr.name);
+    }
+    if (tag === 'a' && element.hasAttribute('href')) {
+      element.setAttribute('target', '_blank');
+      element.setAttribute('rel', 'noopener noreferrer');
+    }
+  }
+}
+
+export function sanitizeCardHtml(html: string): string {
+  const body = new DOMParser().parseFromString(html, 'text/html').body;
+  cleanChildren(body);
+  return body.innerHTML;
 }
 
 export function htmlToText(html: string): string {
