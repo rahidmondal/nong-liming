@@ -7,7 +7,7 @@ export const numbers: ThaiNumber[] = [
     thaiChar: '๐',
     arabicEquivalent: '0',
     english: 'zero',
-    pronunciation: 'suun',
+    pronunciation: 'sǔun',
     thaiName: 'ศูนย์',
   },
   {
@@ -15,7 +15,7 @@ export const numbers: ThaiNumber[] = [
     thaiChar: '๑',
     arabicEquivalent: '1',
     english: 'one',
-    pronunciation: 'nùeng',
+    pronunciation: 'nèung',
     thaiName: 'หนึ่ง',
   },
   {
@@ -237,7 +237,7 @@ export const numbers: ThaiNumber[] = [
     thaiChar: '๑๐๐',
     arabicEquivalent: '100',
     english: 'hundred',
-    pronunciation: 'rɔ́ɔi',
+    pronunciation: 'ráawi',
     thaiName: 'ร้อย',
   },
   {
@@ -245,7 +245,7 @@ export const numbers: ThaiNumber[] = [
     thaiChar: '๑,๐๐๐',
     arabicEquivalent: '1,000',
     english: 'thousand',
-    pronunciation: 'pan',
+    pronunciation: 'phan',
     thaiName: 'พัน',
   },
   {
@@ -253,7 +253,7 @@ export const numbers: ThaiNumber[] = [
     thaiChar: '๑๐,๐๐๐',
     arabicEquivalent: '10,000',
     english: 'ten thousand',
-    pronunciation: 'mùen',
+    pronunciation: 'mèuun',
     thaiName: 'หมื่น',
   },
   {
@@ -261,7 +261,7 @@ export const numbers: ThaiNumber[] = [
     thaiChar: '๑๐๐,๐๐๐',
     arabicEquivalent: '100,000',
     english: 'hundred thousand',
-    pronunciation: 'sǎen',
+    pronunciation: 'sǎaen',
     thaiName: 'แสน',
   },
   {
@@ -277,7 +277,7 @@ export const numbers: ThaiNumber[] = [
     thaiChar: '๑,๐๐๐,๐๐๐,๐๐๐',
     arabicEquivalent: '1,000,000,000',
     english: 'billion',
-    pronunciation: 'pan-láan',
+    pronunciation: 'phan-láan',
     thaiName: 'พันล้าน',
   },
 ];
