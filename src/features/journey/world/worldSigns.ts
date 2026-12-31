@@ -57,9 +57,16 @@ export function drawSign(
     return reading.glyphs.reduce((sum, glyph) => sum + ctx.measureText(glyph.text).width, 0);
   };
   let width = measure();
-  while ((width > SIGN_WIDTH - 70 || size > boardHeight * 0.62) && size > 24) {
-    size -= 4;
+  const room = SIGN_WIDTH - 70;
+  const tallest = boardHeight * 0.62;
+  if (width > room || size > tallest) {
+    const fit = Math.min((room / width) * size, tallest);
+    size = Math.max(24, size - 4 * Math.ceil((size - fit) / 4));
     width = measure();
+    while (width > room && size > 24) {
+      size -= 4;
+      width = measure();
+    }
   }
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';

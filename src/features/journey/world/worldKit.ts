@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const scratchColor = new THREE.Color();
 
@@ -15,15 +14,34 @@ function triangle(): THREE.BufferGeometry {
 }
 
 export class Kit {
-  private parts: THREE.BufferGeometry[] = [];
+  private positions = new Float32Array(3 * 4096);
+  private normals = new Float32Array(3 * 4096);
+  private colors = new Float32Array(3 * 4096);
+  private count = 0;
   private bases = new Map<string, THREE.BufferGeometry>();
   private frame = new THREE.Matrix4();
   private stack: THREE.Matrix4[] = [];
   private local = new THREE.Matrix4();
+  private normalMatrix = new THREE.Matrix3();
   private rotation = new THREE.Quaternion();
   private euler = new THREE.Euler();
   private scale = new THREE.Vector3();
   private offset = new THREE.Vector3();
+
+  private reserve(vertices: number) {
+    const needed = (this.count + vertices) * 3;
+    if (needed <= this.positions.length) return;
+    let size = this.positions.length * 2;
+    while (size < needed) size *= 2;
+    const grow = (from: Float32Array) => {
+      const next = new Float32Array(size);
+      next.set(from.subarray(0, this.count * 3));
+      return next;
+    };
+    this.positions = grow(this.positions);
+    this.normals = grow(this.normals);
+    this.colors = grow(this.colors);
+  }
 
   private base(key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry {
     const found = this.bases.get(key);
@@ -61,20 +79,43 @@ export class Kit {
     ry = 0,
     rz = 0,
   ) {
-    const part = geometry.clone();
     this.rotation.setFromEuler(this.euler.set(rx, ry, rz));
-    this.local.compose(this.offset.set(x, y, z), this.rotation, this.scale.set(sx, sy, sz));
-    part.applyMatrix4(this.local.premultiply(this.frame));
+    this.local.compose(this.offset.set(x, y, z), this.rotation, this.scale.set(sx, sy, sz)).premultiply(this.frame);
+    this.normalMatrix.getNormalMatrix(this.local);
+    const m = this.local.elements;
+    const n = this.normalMatrix.elements;
+    const source = geometry.getAttribute('position').array;
+    const sourceNormals = geometry.getAttribute('normal').array;
+    const vertices = source.length / 3;
+    this.reserve(vertices);
     scratchColor.setHex(color);
-    const count = part.getAttribute('position').count;
-    const colors = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      colors[i * 3] = scratchColor.r;
-      colors[i * 3 + 1] = scratchColor.g;
-      colors[i * 3 + 2] = scratchColor.b;
+    const { r, g, b } = scratchColor;
+    const positions = this.positions;
+    const normals = this.normals;
+    const colors = this.colors;
+    let at = this.count * 3;
+    for (let i = 0; i < source.length; i += 3, at += 3) {
+      const px = source[i];
+      const py = source[i + 1];
+      const pz = source[i + 2];
+      positions[at] = m[0] * px + m[4] * py + m[8] * pz + m[12];
+      positions[at + 1] = m[1] * px + m[5] * py + m[9] * pz + m[13];
+      positions[at + 2] = m[2] * px + m[6] * py + m[10] * pz + m[14];
+      const nx = sourceNormals[i];
+      const ny = sourceNormals[i + 1];
+      const nz = sourceNormals[i + 2];
+      const ox = n[0] * nx + n[3] * ny + n[6] * nz;
+      const oy = n[1] * nx + n[4] * ny + n[7] * nz;
+      const oz = n[2] * nx + n[5] * ny + n[8] * nz;
+      const length = Math.hypot(ox, oy, oz) || 1;
+      normals[at] = ox / length;
+      normals[at + 1] = oy / length;
+      normals[at + 2] = oz / length;
+      colors[at] = r;
+      colors[at + 1] = g;
+      colors[at + 2] = b;
     }
-    part.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    this.parts.push(part);
+    this.count += vertices;
   }
 
   box(w: number, h: number, d: number, x: number, y: number, z: number, color: number, ry = 0, rx = 0, rz = 0) {
@@ -102,20 +143,18 @@ export class Kit {
   }
 
   build(): THREE.BufferGeometry | null {
-    if (this.parts.length === 0) return null;
-    const merged = mergeGeometries(this.parts, false);
-    this.parts.forEach(part => {
-      part.dispose();
-    });
-    this.parts = [];
-    return merged;
+    if (this.count === 0) return null;
+    const size = this.count * 3;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(this.positions.slice(0, size), 3));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(this.normals.slice(0, size), 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(this.colors.slice(0, size), 3));
+    this.count = 0;
+    return geometry;
   }
 
   dispose() {
-    this.parts.forEach(part => {
-      part.dispose();
-    });
-    this.parts = [];
+    this.count = 0;
     this.bases.forEach(base => {
       base.dispose();
     });

@@ -1,5 +1,5 @@
 import { Check, Lock } from 'lucide-react';
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { startTransition, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import type { ChoreStatus } from '../journeyLogic';
 import type { PlaceId } from '../journeyTypes';
 import { cn } from '@/lib/utils';
@@ -70,6 +70,7 @@ export function JourneyWorld({
   useLayoutEffect(() => {
     let cancelled = false;
     let stallTimer = 0;
+    const alive = () => !cancelled;
     const unavailable = () => {
       controller.current?.dispose();
       controller.current = null;
@@ -92,8 +93,12 @@ export function JourneyWorld({
       retry();
     };
     void import('./worldScene')
-      .then(({ mountWorld }) => {
-        if (cancelled || !host.current || !root.current || !prompt.current) return;
+      .then(async ({ mountWorld, prepareWorld }) => {
+        await breathe();
+        if (!alive()) return;
+        prepareWorld(layout);
+        await breathe();
+        if (!alive() || !host.current || !root.current || !prompt.current) return;
         controller.current = mountWorld(host.current, {
           layout,
           start: latest.current.place,
@@ -121,10 +126,13 @@ export function JourneyWorld({
             }, 2500);
           },
           onReady: () => {
-            if (!cancelled) setStatus('ready');
+            if (cancelled) return;
+            startTransition(() => {
+              setStatus('ready');
+              latest.current.onLive(true);
+            });
           },
         });
-        latest.current.onLive(true);
       })
       .catch(unavailable);
     return () => {
@@ -259,4 +267,10 @@ function backdrop(fog: number): string {
     return encode(from + (to - from) * amount);
   };
   return `rgb(${String(channel(16))} ${String(channel(8))} ${String(channel(0))})`;
+}
+
+function breathe(): Promise<void> {
+  return new Promise(resolve => {
+    window.setTimeout(resolve, 0);
+  });
 }

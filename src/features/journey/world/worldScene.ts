@@ -20,7 +20,7 @@ import {
   zoneOf,
 } from './worldLogic';
 import { restaurantDoor } from './worldCityProps';
-import { buildStatic } from './worldProps';
+import { buildStatic, type Ambient } from './worldProps';
 import { drawBadge, drawRideBoard, drawSign, SIGN_FONT, SIGN_HEIGHT, SIGN_WIDTH, type Badge } from './worldSigns';
 import type { Interactable, Point, WorldLayout, WorldTarget } from './worldTypes';
 
@@ -31,6 +31,33 @@ export interface SignView {
 }
 
 export type ReunionState = 'locked' | 'open';
+
+interface PreparedWorld {
+  solid: THREE.BufferGeometry | null;
+  glow: THREE.BufferGeometry | null;
+  ambient: Ambient;
+}
+
+const preparedWorlds = new WeakMap<WorldLayout, PreparedWorld>();
+
+export function prepareWorld(layout: WorldLayout): PreparedWorld {
+  const found = preparedWorlds.get(layout);
+  if (found) return found;
+  const solidKit = new Kit();
+  const glowKit = new Kit();
+  const ambient = buildStatic(solidKit, glowKit, layout);
+  const prepared = { solid: solidKit.build(), glow: glowKit.build(), ambient };
+  solidKit.dispose();
+  glowKit.dispose();
+  preparedWorlds.set(layout, prepared);
+  return prepared;
+}
+
+function shared(source: THREE.BufferGeometry): THREE.BufferGeometry {
+  const geometry = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'color']) geometry.setAttribute(name, source.getAttribute(name));
+  return geometry;
+}
 
 export interface WorldOptions {
   layout: WorldLayout;
@@ -90,7 +117,6 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
   const scene = new THREE.Scene();
   const kit = new Kit();
-  const glowKit = new Kit();
   const textures = new Set<THREE.Texture>();
   const sun = new THREE.DirectionalLight(0xffd9a8, 1.8);
   const cleanups: (() => void)[] = [];
@@ -128,7 +154,6 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
       texture.dispose();
     });
     kit.dispose();
-    glowKit.dispose();
     sun.shadow.dispose();
     if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
     renderer.dispose();
@@ -151,6 +176,7 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
+    renderer.debug.checkShaderErrors = import.meta.env.DEV;
     const element = renderer.domElement;
     element.style.width = '100%';
     element.style.height = '100%';
@@ -190,19 +216,20 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
 
     const surface = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
     const glow = new THREE.MeshBasicMaterial({ vertexColors: true });
-    const ambient = buildStatic(kit, glowKit, layout);
-    const staticGeometry = kit.build();
-    if (staticGeometry) {
-      const world = new THREE.Mesh(staticGeometry, surface);
+    const prepared = prepareWorld(layout);
+    const ambient = prepared.ambient;
+    if (prepared.solid) {
+      const world = new THREE.Mesh(shared(prepared.solid), surface);
       world.castShadow = true;
       world.receiveShadow = true;
       world.matrixAutoUpdate = false;
+      world.frustumCulled = false;
       scene.add(world);
     }
-    const glowGeometry = glowKit.build();
-    if (glowGeometry) {
-      const lit = new THREE.Mesh(glowGeometry, glow);
+    if (prepared.glow) {
+      const lit = new THREE.Mesh(shared(prepared.glow), glow);
       lit.matrixAutoUpdate = false;
+      lit.frustumCulled = false;
       scene.add(lit);
     }
 
@@ -844,7 +871,7 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
       const name = movementKey(event.key);
       const arrow = event.key.startsWith('Arrow');
       if (name) {
-        if (!keysAllowed(event, arrow)) return;
+        if (!compiled || !keysAllowed(event, arrow)) return;
         event.preventDefault();
         keys.add(name);
         walk = null;
@@ -853,7 +880,7 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
       }
       const key = event.key.toLowerCase();
       if (key === 'e' || key === 'enter' || key === ' ') {
-        if (!keysAllowed(event, key !== 'e') || !focus || event.repeat) return;
+        if (!compiled || !keysAllowed(event, key !== 'e') || !focus || event.repeat) return;
         event.preventDefault();
         keys.clear();
         if (document.activeElement !== keyRoot) keyRoot.focus({ preventScroll: true });
@@ -876,6 +903,7 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
       keyRoot.focus({ preventScroll: true });
     };
     const onClick = (event: MouseEvent) => {
+      if (!compiled) return;
       const rect = element.getBoundingClientRect();
       pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(pointer, camera);
@@ -937,7 +965,13 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
       wake();
       options.onReady();
     };
-    renderer.compileAsync(scene, camera).then(start, start);
+    const compileTimer = window.setTimeout(() => {
+      if (disposed) return;
+      renderer.compileAsync(scene, camera).then(start, start);
+    }, 0);
+    cleanups.push(() => {
+      window.clearTimeout(compileTimer);
+    });
 
     return {
       dispose,
