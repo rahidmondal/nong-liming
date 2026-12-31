@@ -4,7 +4,7 @@ import type { ComponentType } from 'react';
 import { Link } from 'react-router-dom';
 import { ThaiFlameIcon, ThaiManuscriptIcon, ThaiScriptIcon } from '@/components/ThaiIcons';
 import { Page, PageHeader } from '@/components/Page';
-import { tile, tileLink } from '@/lib/ui';
+import { iconButton, tile, tileLink } from '@/lib/ui';
 import { db } from '@/lib/db';
 import { getLearnerName } from '@/lib/onboarding';
 import { getStudyStreak } from '@/lib/study-streak';
@@ -86,7 +86,15 @@ export function MePage() {
 
   return (
     <Page>
-      <PageHeader title={name || 'Me'} description="Your progress, all in one place." />
+      <PageHeader
+        title={name || 'Me'}
+        description="Your progress, all in one place."
+        actions={
+          <Link to="/settings" className={iconButton} aria-label="Settings" title="Settings">
+            <Settings className="h-5 w-5" />
+          </Link>
+        }
+      />
       <main className="space-y-8">
         {data?.error && (
           <p role="alert" className="rounded-2xl border border-destructive/30 p-4 text-sm text-destructive">
