@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { bundledAudioUrl } from '@/lib/bundled-audio';
 
 interface Playback {
   owner: object;
-  synthesis: SpeechSynthesis;
+  halt?: () => void;
   finish: () => void;
 }
 
@@ -15,9 +16,11 @@ function getSynthesis(): SpeechSynthesis | null {
     : null;
 }
 
-function cancelPlayback(synthesis: SpeechSynthesis) {
-  activePlayback?.finish();
-  synthesis.cancel();
+function cancelPlayback() {
+  const playback = activePlayback;
+  playback?.finish();
+  playback?.halt?.();
+  getSynthesis()?.cancel();
 }
 
 function normalizedLanguage(lang: string): string {
@@ -56,16 +59,14 @@ export function useTTS(lang = 'th-TH', rate = 0.8) {
   useEffect(() => {
     const currentOwner = owner.current;
     return () => {
-      if (activePlayback?.owner === currentOwner) cancelPlayback(activePlayback.synthesis);
+      if (activePlayback?.owner === currentOwner) cancelPlayback();
     };
   }, [lang]);
 
-  const speak = useCallback(
+  const speakWithSynthesis = useCallback(
     (text: string) => {
       const synthesis = getSynthesis();
       if (!synthesis) return;
-      cancelPlayback(synthesis);
-      if (!text.trim()) return;
 
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = lang.replaceAll('_', '-');
@@ -75,7 +76,6 @@ export function useTTS(lang = 'th-TH', rate = 0.8) {
 
       const playback: Playback = {
         owner: owner.current,
-        synthesis,
         finish: () => {
           if (activePlayback !== playback) return;
           activePlayback = null;
@@ -100,9 +100,51 @@ export function useTTS(lang = 'th-TH', rate = 0.8) {
     [lang, voice, rate],
   );
 
+  const speak = useCallback(
+    (text: string) => {
+      const url = bundledAudioUrl(text);
+      if (!url && !getSynthesis()) return;
+      cancelPlayback();
+      if (!text.trim()) return;
+      if (!url) {
+        speakWithSynthesis(text);
+        return;
+      }
+
+      const audio = new Audio(url);
+      audio.playbackRate = rate;
+      const playback: Playback = {
+        owner: owner.current,
+        halt: () => {
+          audio.pause();
+        },
+        finish: () => {
+          if (activePlayback !== playback) return;
+          activePlayback = null;
+          audio.onplaying = null;
+          audio.onended = null;
+          audio.onerror = null;
+          setIsSpeaking(false);
+        },
+      };
+      const fallBack = () => {
+        if (activePlayback !== playback) return;
+        playback.finish();
+        speakWithSynthesis(text);
+      };
+      activePlayback = playback;
+      audio.onplaying = () => {
+        if (activePlayback === playback) setIsSpeaking(true);
+      };
+      audio.onended = playback.finish;
+      audio.onerror = fallBack;
+      audio.play().catch(fallBack);
+    },
+    [rate, speakWithSynthesis],
+  );
+
   const stop = useCallback(() => {
-    const synthesis = getSynthesis();
-    if (synthesis) cancelPlayback(synthesis);
+    cancelPlayback();
   }, []);
 
   return { speak, stop, isSpeaking, isAvailable: voice !== null };

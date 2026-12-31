@@ -10,6 +10,7 @@ import { db, getOrCreateUserStats } from '@/lib/db';
 import { BackButton } from '@/components/BackButton';
 import { PaceChoice } from '@/features/guidedStudy/PaceChoice';
 import type { CourseDuration } from '@/features/guidedStudy/coursePlan';
+import { hasBundledAudio } from '@/lib/bundled-audio';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { usePWAInstall, usePWAUpdate } from '@/lib/usePWA';
 import { motion } from 'framer-motion';
@@ -578,6 +579,9 @@ export function SettingsPage() {
               <div className="flex-1">
                 <p className="text-sm font-medium text-foreground">Nong LiMing</p>
                 <p className="text-xs text-muted-foreground">Version {APP_VERSION}</p>
+                {hasBundledAudio() && (
+                  <p className="text-xs text-muted-foreground">Thai audio voiced with ElevenLabs (elevenlabs.io)</p>
+                )}
               </div>
             </div>
             <a
