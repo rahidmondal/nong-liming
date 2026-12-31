@@ -19,6 +19,21 @@ export interface DialogProps {
   className?: string;
 }
 
+const scrollLock = { count: 0, overflow: '' };
+
+function lockScroll() {
+  if (scrollLock.count === 0) {
+    scrollLock.overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+  scrollLock.count++;
+}
+
+function unlockScroll() {
+  scrollLock.count = Math.max(0, scrollLock.count - 1);
+  if (scrollLock.count === 0) document.body.style.overflow = scrollLock.overflow;
+}
+
 export function Dialog(props: DialogProps) {
   if (!props.open) return null;
   return createPortal(<DialogPanel {...props} />, document.body);
@@ -48,11 +63,10 @@ function DialogPanel({
     const root = panel.current;
     const target = focusRefs.current.initialFocusRef?.current ?? (root ? focusables(root)[0] : null) ?? root;
     target?.focus();
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    lockScroll();
     const returnTo = focusRefs.current.returnFocusRef;
     return () => {
-      document.body.style.overflow = overflow;
+      unlockScroll();
       const back = returnTo?.current ?? previous;
       if (back?.isConnected) back.focus();
     };

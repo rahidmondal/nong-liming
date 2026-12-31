@@ -49,4 +49,23 @@ describe('Dialog', () => {
     fireEvent.keyDown(close, { key: 'Tab' });
     expect(screen.getByRole('textbox', { name: 'Deck name' })).toHaveFocus();
   });
+  it('keeps the page locked until the last of two dialogs closes, in any order', () => {
+    const noop = () => undefined;
+    const view = (outer: boolean, inner: boolean) => (
+      <>
+        <Dialog open={outer} onClose={noop} title="Outer">
+          <p>outer</p>
+        </Dialog>
+        <Dialog open={inner} onClose={noop} title="Inner">
+          <p>inner</p>
+        </Dialog>
+      </>
+    );
+    const { rerender } = render(view(true, true));
+    expect(document.body.style.overflow).toBe('hidden');
+    rerender(view(false, true));
+    expect(document.body.style.overflow).toBe('hidden');
+    rerender(view(false, false));
+    expect(document.body.style.overflow).toBe('');
+  });
 });
