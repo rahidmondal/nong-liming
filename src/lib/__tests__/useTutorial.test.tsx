@@ -6,8 +6,9 @@ import type { Config, DriveStep, DriverHook } from 'driver.js';
 import { replayTutorial, useTutorial } from '../useTutorial';
 import { TUTORIAL_STEPS } from '../tutorialSteps';
 
-const view = vi.hoisted(() => ({ config: {} as Config, active: -1, highlights: [] as DriveStep[], drives: [] as number[] }));
+const view = vi.hoisted(() => ({ config: {} as Config, active: -1, highlights: [] as DriveStep[], drives: [] as number[], loaded: false }));
 vi.mock('driver.js', () => ({
+  ...(view.loaded = true, {}),
   driver: (config: Config) => {
     view.config = config;
     return {
@@ -53,10 +54,11 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('cross-route tutorial lifecycle', () => {
-  it('does not start on a first visit', () => {
+  it('does not start or load driver.js on a first visit', () => {
     mount('/');
     expect(screen.getByTestId('route')).toHaveTextContent('/');
     expect(view.drives).toEqual([]);
+    expect(view.loaded).toBe(false);
   });
 
   it('navigates to the next route and waits for its target before highlighting', async () => {
