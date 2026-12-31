@@ -37,11 +37,11 @@ export function seedOf(text: string): number {
   return seed;
 }
 
-function shuffled<T>(items: T[], key: (item: T) => string, seed: string): T[] {
+export function shuffled<T>(items: T[], key: (item: T) => string, seed: string): T[] {
   return [...items].sort((a, b) => seedOf(seed + key(a)) - seedOf(seed + key(b)));
 }
 
-function shortMeaning(english: string): string {
+export function shortMeaning(english: string): string {
   const parts = english
     .replace(/\s*\([^)]*\)/g, '')
     .split(' / ')
@@ -70,7 +70,7 @@ function senses(english: string): string[] {
     .filter(Boolean);
 }
 
-function clashes(a: Phrase, b: Phrase): boolean {
+export function clashes(a: Phrase, b: Phrase): boolean {
   if (a.rom.includes(b.rom) || b.rom.includes(a.rom)) return true;
   const other = senses(b.en);
   return senses(a.en).some(sense => other.includes(sense));
