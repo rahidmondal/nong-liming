@@ -11,6 +11,7 @@ import { dayStatus, lessonAction } from '@/features/guidedStudy/courseProgress';
 import { dueItemsFrom, summarizeItems } from '@/features/guidedStudy/itemMemory';
 import { reviewLabel } from '@/features/guidedStudy/reviewMission';
 import { TempleArtifact } from '@/features/guidedStudy/TempleArtifact';
+import { StreetIcon } from '@/features/street/StreetIcon';
 import { planToday, type TodayStep } from './todayPlan';
 
 const primaryButton =
@@ -105,6 +106,17 @@ function TodayCard({ step, duration }: { step: TodayStep; duration: number }) {
         </ul>
       )}
       <MoreDue count={step.moreDue} />
+      <Link
+        to="/street"
+        className="mt-5 flex items-center gap-3 rounded-2xl bg-feature-foreground/10 p-3 hover:bg-feature-foreground/15"
+      >
+        <StreetIcon className="h-8 w-8 shrink-0" />
+        <span className="min-w-0 flex-1 text-sm">
+          <span className="block font-semibold">Explore the street</span>
+          <span className="block text-feature-muted">See which Thai signs you can read now.</span>
+        </span>
+        <ArrowRight className="h-4 w-4 shrink-0" />
+      </Link>
       {step.tomorrow ? (
         <>
           <p className="mt-5 text-sm text-feature-muted">Tomorrow</p>

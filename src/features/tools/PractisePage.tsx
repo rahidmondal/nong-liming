@@ -1,9 +1,10 @@
 import type { ComponentType } from 'react';
-import { Puzzle } from 'lucide-react';
+import { ArrowRight, Puzzle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Page, PageHeader } from '@/components/Page';
 import { tileLink } from '@/lib/ui';
 import { ThaiBellIcon, ThaiManuscriptIcon, ThaiPavilionIcon, ThaiScriptIcon } from '@/components/ThaiIcons';
+import { StreetIcon } from '@/features/street/StreetIcon';
 
 interface Tool {
   id: string;
@@ -68,6 +69,21 @@ export function PractisePage() {
     <Page>
       <PageHeader title="Practise" description="Extra practice for what your lessons teach." />
       <main className="space-y-8">
+        <Link
+          id="nav-street"
+          to="/street"
+          className="flex items-center gap-4 rounded-3xl bg-feature p-5 text-feature-foreground shadow-lg transition hover:brightness-105 sm:p-6"
+        >
+          <StreetIcon className="h-14 w-14 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold tracking-wide text-feature-muted">NEW</span>
+            <span className="block text-xl font-bold">Thai street</span>
+            <span className="mt-1 block text-sm text-feature-muted">
+              Every sign is real Thai. Read them as you learn the letters, and stamp the ones you can read.
+            </span>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0" />
+        </Link>
         {GROUPS.map(group => (
           <section key={group.title} aria-label={group.title} className="space-y-3">
             <div>
