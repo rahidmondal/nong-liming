@@ -48,9 +48,9 @@ describe('grading one item', () => {
     expect(good.due).toBe(now.getTime() + DAY);
     expect(hard).toMatchObject({ status: 'learning', interval: 0, lastResult: 'hard' });
     expect(hard.due).toBeGreaterThan(now.getTime());
-    expect(hard.due).toBeLessThan(now.getTime() + DAY);
+    expect(hard.due).toBeLessThanOrEqual(now.getTime() + DAY);
     expect(again).toMatchObject({ status: 'learning', lastResult: 'again' });
-    expect(again.due).toBe(now.getTime() + 10 * 60 * 1000);
+    expect(again.due).toBe(now.getTime() + DAY);
   });
 
   it('grows a known item with SM-2 and drops it back after a miss', () => {
@@ -88,7 +88,7 @@ describe('due items and summary', () => {
     const rows = [
       row('sym:ก', { status: 'review', interval: 8, due: now.getTime() + 8 * DAY }),
       row('sym:ม', { status: 'review', interval: 3, due: now.getTime() - DAY }),
-      row('phr:ใช่', { status: 'learning' }),
+      row('phr:ใช่', { status: 'learning', due: now.getTime() }),
     ];
     const summary = summarizeItems(rows, now);
     expect(summary.consonant).toEqual({ total: 44, introduced: 2, learning: 1, known: 1, due: 1 });

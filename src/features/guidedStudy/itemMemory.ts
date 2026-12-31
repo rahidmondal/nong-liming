@@ -8,8 +8,8 @@ import { ITEM_KINDS, type ItemGrade, type ItemKind, type ItemMemory, type Missio
 
 export const ITEM_SCHEDULING_CONFIG: SchedulingConfig = {
   ...DEFAULT_SCHEDULING_CONFIG,
-  learningSteps: [10],
-  relearningSteps: [10],
+  learningSteps: [1440],
+  relearningSteps: [1440],
   intervalFuzzRange: 0,
 };
 
@@ -24,6 +24,13 @@ export function isItemDue(memory: ItemMemory, now: Date): boolean {
   return localDateKey(new Date(memory.due)) <= localDateKey(now);
 }
 
+function startOfTomorrow(now: Date): number {
+  const next = new Date(now);
+  next.setDate(next.getDate() + 1);
+  next.setHours(0, 0, 0, 0);
+  return next.getTime();
+}
+
 export function newItemMemory(item: CourseItem, now: Date): ItemMemory {
   return {
     id: item.id,
@@ -35,7 +42,7 @@ export function newItemMemory(item: CourseItem, now: Date): ItemMemory {
     repetitions: 0,
     lapses: 0,
     learningStep: 0,
-    due: now.getTime(),
+    due: startOfTomorrow(now),
   };
 }
 
