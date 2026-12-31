@@ -1,3 +1,5 @@
+import type { CardStatus } from '@/types/flashcard';
+
 export interface Phrase {
   thai: string;
   rom: string;
@@ -42,6 +44,7 @@ export interface Exercise {
   hint: string;
   explanation: string;
   skill: string;
+  items?: string[];
 }
 
 export interface Mission {
@@ -86,4 +89,24 @@ export interface MissionProgress {
   bestIndependent: number;
   lastCompletedAt?: number;
   lastIndependent?: number;
+}
+
+export const ITEM_KINDS = ['consonant', 'vowel', 'tone', 'digit', 'sign', 'phrase', 'rule'] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+export const ITEM_GRADES = ['again', 'hard', 'good'] as const;
+export type ItemGrade = (typeof ITEM_GRADES)[number];
+
+export interface ItemMemory {
+  id: string;
+  kind: ItemKind;
+  introducedDay: number;
+  status: CardStatus;
+  easeFactor: number;
+  interval: number;
+  repetitions: number;
+  lapses: number;
+  learningStep: number;
+  due: number;
+  lastSeen?: number;
+  lastResult?: ItemGrade;
 }
