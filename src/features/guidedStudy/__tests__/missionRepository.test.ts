@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { saveMissionAction, transitionProgress } from '../missionRepository';
+import { earnsOffering, saveMissionAction, transitionProgress } from '../missionRepository';
+import { getDayMission } from '../courseMissions';
+import { COURSE_DAYS } from '../coursePlan';
 import { createRun } from '../missionEngine';
 import { MISSIONS } from '../missionData';
 import type { MissionProgress } from '../missionTypes';
@@ -77,5 +79,27 @@ describe('saved lesson progress', () => {
     const reopened = transitionProgress(mission, restored, { type: 'open' });
     expect(reopened.run.feedback).toMatchObject({ correct: true, usedHint: true });
     expect(reopened.completedRuns).toBe(0);
+  });
+});
+
+describe('offerings from the course', () => {
+  const row = (completedRuns: number): MissionProgress => ({
+    id: 'day',
+    missionId: 'day',
+    run: createRun(MISSIONS[0]),
+    updatedAt: 0,
+    completedRuns,
+    bestIndependent: 0,
+  });
+
+  it('earns one on the first pass of a review or checkpoint day only', () => {
+    const review = getDayMission(COURSE_DAYS[4]);
+    const checkpoint = getDayMission(COURSE_DAYS[29]);
+    const lesson = getDayMission(COURSE_DAYS[3]);
+    expect(earnsOffering(review, row(0), row(1))).toBe(true);
+    expect(earnsOffering(checkpoint, row(0), row(1))).toBe(true);
+    expect(earnsOffering(review, row(1), row(2))).toBe(false);
+    expect(earnsOffering(checkpoint, row(0), row(0))).toBe(false);
+    expect(earnsOffering(lesson, row(0), row(1))).toBe(false);
   });
 });

@@ -8,6 +8,8 @@ import {
   revealHint,
   summarizeRun,
 } from './missionEngine';
+import { addOffering } from '@/features/waikru/useWaiKru';
+import { COURSE_DAYS } from './coursePlan';
 import { gradeOf, introduceDayItems, recordItemGrades } from './itemMemory';
 import type { Mission, MissionProgress } from './missionTypes';
 
@@ -64,6 +66,11 @@ async function rememberItems(mission: Mission, before: MissionProgress, after: M
     await introduceDayItems(mission.course.day, now);
 }
 
+export function earnsOffering(mission: Mission, before: MissionProgress, after: MissionProgress): boolean {
+  if (!mission.course || before.completedRuns > 0 || after.completedRuns === 0) return false;
+  return COURSE_DAYS.at(mission.course.day - 1)?.kind !== 'lesson';
+}
+
 export interface SavedAction {
   progress: MissionProgress;
   stale: boolean;
@@ -75,7 +82,7 @@ export async function saveMissionAction(
   action: MissionAction,
   shownAt?: number,
 ): Promise<SavedAction> {
-  return db.transaction('rw', [db.missionProgress, db.itemMemory], async () => {
+  return db.transaction('rw', [db.missionProgress, db.itemMemory, db.userStats], async () => {
     const existing = await db.missionProgress.get(id);
     const saved: MissionProgress = existing ?? {
       id,
@@ -90,6 +97,7 @@ export async function saveMissionAction(
     const progress = stale ? current : transitionProgress(mission, current, action);
     await db.missionProgress.put(progress);
     if (!stale) await rememberItems(mission, current, progress);
+    if (!stale && earnsOffering(mission, current, progress)) await addOffering('khaoTok');
     return { progress, stale };
   });
 }

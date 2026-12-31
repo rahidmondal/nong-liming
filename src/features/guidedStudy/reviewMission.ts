@@ -1,4 +1,3 @@
-import { localDateKey } from '@/lib/local-date';
 import {
   meaningQuestion,
   readQuestion,
@@ -10,13 +9,12 @@ import {
 } from './courseMissions';
 import { COURSE_ITEMS, type CourseItem } from './courseItems';
 import { getDueItems } from './itemMemory';
+import { reviewMissionId } from './itemIds';
 import type { Exercise, ItemMemory, Mission } from './missionTypes';
 
-export const REVIEW_LIMIT = 20;
+export { reviewMissionId };
 
-export function reviewMissionId(now = new Date()): string {
-  return `review-${localDateKey(now)}`;
-}
+export const REVIEW_LIMIT = 20;
 
 function reviewExercise(item: CourseItem, today: number): Exercise[] {
   const id = `rv-${item.id}`;

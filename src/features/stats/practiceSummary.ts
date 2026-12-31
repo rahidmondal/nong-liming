@@ -1,6 +1,7 @@
+import { isReviewRun } from '@/features/guidedStudy/itemIds';
 import type { PracticeActivity, PracticeKind } from '@/types/practice';
 
-export type ActivityKind = PracticeKind | 'course' | 'dialogue' | 'writing' | 'flashcard';
+export type ActivityKind = PracticeKind | 'course' | 'review' | 'dialogue' | 'writing' | 'flashcard';
 export interface RecentPractice {
   id: string;
   kind: ActivityKind;
@@ -19,9 +20,13 @@ interface PracticeSources {
 }
 
 export function summarizePractice(sources: PracticeSources) {
+  const completions = (rows: PracticeSources['course']) => rows.reduce((total, row) => total + row.completedRuns, 0);
+  const reviews = sources.course.filter(row => isReviewRun(row.id));
+  const lessons = sources.course.filter(row => !isReviewRun(row.id));
   const counts: Record<ActivityKind, number> = {
     ...sources.activityCounts,
-    course: sources.course.reduce((total, row) => total + row.completedRuns, 0),
+    course: completions(lessons),
+    review: completions(reviews),
     dialogue: sources.dialogues.filter(row => row.completed).length,
     writing: sources.writing.reduce((total, row) => total + row.attempts, 0),
     flashcard: sources.reviewCount,
@@ -32,7 +37,7 @@ export function summarizePractice(sources: PracticeSources) {
       .filter(row => row.completedRuns > 0 && row.lastCompletedAt)
       .map(row => ({
         id: `course-${row.id}`,
-        kind: 'course' as const,
+        kind: isReviewRun(row.id) ? ('review' as const) : ('course' as const),
         label: row.missionId,
         occurredAt: row.lastCompletedAt ?? 0,
       })),
