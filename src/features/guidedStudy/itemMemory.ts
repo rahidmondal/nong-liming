@@ -2,9 +2,8 @@ import { db } from '@/lib/db';
 import { localDateKey } from '@/lib/local-date';
 import { calculateNextReview, DEFAULT_SCHEDULING_CONFIG, RATING_MAP, type SchedulingConfig } from '@/lib/sm2';
 import { DEFAULT_EASE_FACTOR } from '@/types/flashcard';
-import { buildCoursePlan, type CourseDay } from './coursePlan';
 import { COURSE_ITEMS, itemsIntroducedOn, type CourseItem } from './courseItems';
-import { ITEM_KINDS, type ItemGrade, type ItemKind, type ItemMemory, type MissionProgress } from './missionTypes';
+import { ITEM_KINDS, type ItemGrade, type ItemKind, type ItemMemory } from './missionTypes';
 
 export const ITEM_SCHEDULING_CONFIG: SchedulingConfig = {
   ...DEFAULT_SCHEDULING_CONFIG,
@@ -109,33 +108,6 @@ export function summarizeItems(rows: ItemMemory[], now: Date): Record<ItemKind, 
   return summary;
 }
 
-export function nextCourseDay(days: CourseDay[], progress: MissionProgress[]): CourseDay | null {
-  return days.find(day => !progress.some(row => row.id === day.id && row.lastCompletedAt)) ?? null;
-}
-
 export async function getDueItems(now = new Date(), limit = Infinity): Promise<ItemMemory[]> {
   return dueItemsFrom(await db.itemMemory.toArray(), now, limit);
-}
-
-export async function getItemSummary(now = new Date()): Promise<Record<ItemKind, ItemKindSummary>> {
-  return summarizeItems(await db.itemMemory.toArray(), now);
-}
-
-export interface TodayPlan {
-  date: string;
-  dueCount: number;
-  nextCourseDay: CourseDay | null;
-}
-
-export async function getTodayPlan(now = new Date()): Promise<TodayPlan> {
-  const [rows, progress, stats] = await Promise.all([
-    db.itemMemory.toArray(),
-    db.missionProgress.toArray(),
-    db.userStats.get(1),
-  ]);
-  return {
-    date: localDateKey(now),
-    dueCount: dueItemsFrom(rows, now).length,
-    nextCourseDay: nextCourseDay(buildCoursePlan(stats?.courseDuration ?? 45), progress),
-  };
 }

@@ -1,17 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { COURSE_DAYS } from '../coursePlan';
+import { describe, expect, it, vi } from 'vitest';
 import { COURSE_ITEMS } from '../courseItems';
-import { dueItemsFrom, getTodayPlan, gradeItem, gradeOf, newItemMemory, summarizeItems } from '../itemMemory';
-import type { ItemMemory, MissionProgress } from '../missionTypes';
+import { dueItemsFrom, gradeItem, gradeOf, newItemMemory, summarizeItems } from '../itemMemory';
+import type { ItemMemory } from '../missionTypes';
 
-const store = vi.hoisted(() => ({ items: [] as unknown[], progress: [] as unknown[], stats: undefined as unknown }));
-vi.mock('@/lib/db', () => ({
-  db: {
-    itemMemory: { toArray: () => Promise.resolve(store.items) },
-    missionProgress: { toArray: () => Promise.resolve(store.progress) },
-    userStats: { get: () => Promise.resolve(store.stats) },
-  },
-}));
+vi.mock('@/lib/db', () => ({ db: {} }));
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = new Date(2026, 11, 31, 9, 0);
@@ -94,25 +86,5 @@ describe('due items and summary', () => {
     expect(summary.consonant).toEqual({ total: 44, introduced: 2, learning: 1, known: 1, due: 1 });
     expect(summary.phrase).toMatchObject({ introduced: 1, learning: 1, known: 0, due: 1 });
     expect(summary.tone).toEqual({ total: 4, introduced: 0, learning: 0, known: 0, due: 0 });
-  });
-});
-
-describe("today's plan", () => {
-  beforeEach(() => {
-    store.items = [];
-    store.progress = [];
-    store.stats = undefined;
-  });
-
-  it('counts due items and points at the first unfinished course day', async () => {
-    store.items = [row('sym:ก', { due: now.getTime() - DAY }), row('sym:ม', { due: now.getTime() + 2 * DAY })];
-    store.progress = [{ id: COURSE_DAYS[0].id, lastCompletedAt: 1 }, { id: COURSE_DAYS[1].id }] as MissionProgress[];
-    expect(await getTodayPlan(now)).toEqual({ date: '2026-12-31', dueCount: 1, nextCourseDay: COURSE_DAYS[1] });
-  });
-
-  it('has no next day once the chosen plan is finished', async () => {
-    store.stats = { courseDuration: 30 };
-    store.progress = COURSE_DAYS.slice(0, 30).map(day => ({ id: day.id, lastCompletedAt: 1 }));
-    expect(await getTodayPlan(now)).toMatchObject({ nextCourseDay: null });
   });
 });
