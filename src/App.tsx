@@ -56,6 +56,7 @@ const SpacedRepetitionGuide = lazy(() =>
 const PractisePage = lazy(() =>
   import('@/features/tools/PractisePage').then(module => ({ default: module.PractisePage })),
 );
+const StreetPage = lazy(() => import('@/features/street/StreetPage').then(module => ({ default: module.StreetPage })));
 const GuidedStudyPage = lazy(() =>
   import('@/features/guidedStudy/GuidedStudyPage').then(module => ({ default: module.GuidedStudyPage })),
 );
@@ -69,6 +70,7 @@ export function AppScreens() {
         <Route path="/course" element={<CoursePage />} />
         <Route path="/learn/:missionId" element={<GuidedStudyPage />} />
         <Route path="/practice" element={<PractisePage />} />
+        <Route path="/street" element={<StreetPage />} />
         <Route path="/review" element={<ReviewPage />} />
         <Route path="/review/today" element={<ReviewSession />} />
         <Route path="/me" element={<MePage />} />

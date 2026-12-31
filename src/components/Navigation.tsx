@@ -18,7 +18,7 @@ export const TABS: Tab[] = [
     to: '/practice',
     label: 'Practise',
     Icon: ThaiPavilionIcon,
-    sections: ['/practice', '/tone-trainer', '/reading', '/lessons', '/builder', '/sentence-practice'],
+    sections: ['/practice', '/tone-trainer', '/reading', '/lessons', '/builder', '/sentence-practice', '/street'],
   },
   { id: 'nav-tab-review', to: '/review', label: 'Review', Icon: ThaiManuscriptIcon, sections: ['/review', '/decks'] },
   {
