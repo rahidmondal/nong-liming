@@ -171,7 +171,11 @@ export function buildQuestions(chore: Chore, completed: ReadonlySet<number>, see
         : spec.kind === 'reply'
           ? replyQuestion(id, spec, pool)
           : numberQuestion(id, spec, completed, used);
-    return question ? [question] : [];
+    const taught = question?.items.every(item => {
+      const day = COURSE_ITEMS.get(item)?.introducedDay;
+      return day !== undefined && completed.has(day);
+    });
+    return question && taught ? [question] : [];
   });
 }
 

@@ -113,6 +113,71 @@ function Market() {
   );
 }
 
+function Station() {
+  return (
+    <g stroke="var(--st-trim)" strokeWidth="2.4" strokeLinejoin="round">
+      <path d="M120 270V150Q400 0 680 150V270Z" fill="var(--st-ivory)" />
+      <path d="M170 270V160Q400 40 630 160V270" fill="var(--st-concrete)" />
+      {[0, 1, 2, 3, 4, 5].map(i => (
+        <path key={i} d={`M${String(220 + i * 72)} 270V${String(i === 0 || i === 5 ? 150 : 110)}`} strokeOpacity=".5" />
+      ))}
+      <circle cx="400" cy="118" r="22" fill="var(--st-ivory)" />
+      <path d="M400 118V104M400 118L410 124" />
+      <rect x="0" y="170" width="120" height="100" fill="var(--st-wall2)" />
+      <rect x="680" y="170" width="120" height="100" fill="var(--st-wall2)" />
+      <g transform="translate(210 218)">
+        {[0, 1, 2, 3].map(i => (
+          <g key={i} transform={`translate(${String(i * 96)} 0)`}>
+            <rect width="90" height="40" rx="6" fill="var(--st-plum)" />
+            <rect x="8" y="8" width="16" height="12" rx="2" fill="var(--st-window)" />
+            <rect x="32" y="8" width="16" height="12" rx="2" fill="var(--st-window)" />
+            <rect x="56" y="8" width="16" height="12" rx="2" fill="var(--st-window)" />
+          </g>
+        ))}
+      </g>
+      <rect y="262" width="800" height="58" fill="var(--st-ground)" />
+      <path d="M0 270H800M0 292H800" />
+    </g>
+  );
+}
+
+function Shophouse({ x, tone }: { x: number; tone: string }) {
+  return (
+    <g transform={`translate(${String(x)} 0)`}>
+      <rect y="90" width="150" height="180" fill={tone} />
+      {[0, 1, 2].map(i => (
+        <rect key={i} x={14 + i * 46} y="106" width="30" height="40" rx="3" fill="var(--st-window)" />
+      ))}
+      <rect x="10" y="160" width="130" height="30" rx="3" fill="var(--st-gold)" />
+      <rect x="20" y="206" width="110" height="64" fill="var(--st-door)" />
+    </g>
+  );
+}
+
+function Yaowarat() {
+  return (
+    <g stroke="var(--st-trim)" strokeWidth="2.4" strokeLinejoin="round">
+      <Shophouse x={10} tone="var(--st-wall1)" />
+      <Shophouse x={170} tone="var(--st-wall2)" />
+      <Shophouse x={460} tone="var(--st-wall2)" />
+      <Shophouse x={630} tone="var(--st-wall1)" />
+      <path d="M330 270V60H440V270" fill="var(--st-red)" />
+      <path d="M318 60H452L440 40H330Z" fill="var(--st-gold)" />
+      <path d="M0 30Q200 80 400 30Q600 80 800 30" fill="none" strokeWidth="1.6" />
+      {[40, 120, 200, 280, 360, 440, 520, 600, 680, 760].map((x, i) => (
+        <g key={x} transform={`translate(${String(x)} ${String(i % 2 === 0 ? 50 : 56)})`}>
+          <ellipse rx="12" ry="14" fill="var(--st-red)" />
+          <rect x="-6" y="-17" width="12" height="4" fill="var(--st-gold)" />
+          <rect x="-6" y="13" width="12" height="4" fill="var(--st-gold)" />
+        </g>
+      ))}
+      <rect y="270" width="800" height="50" fill="var(--st-road)" />
+      <path d="M0 270H800" />
+      <path d="M560 250q-6-16 0-26q6 10 0 26zM574 250q-6-20 2-30q4 14-2 30z" fill="var(--st-steam)" strokeWidth="1.4" />
+    </g>
+  );
+}
+
 function PlaceArt({ place }: { place: PlaceId }) {
   return (
     <svg viewBox="0 0 800 320" aria-hidden="true" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice">
@@ -120,6 +185,8 @@ function PlaceArt({ place }: { place: PlaceId }) {
       {place === 'airport' && <Airport />}
       {place === 'old-town' && <OldTown />}
       {place === 'market' && <Market />}
+      {place === 'station' && <Station />}
+      {place === 'yaowarat' && <Yaowarat />}
     </svg>
   );
 }
