@@ -38,4 +38,4 @@ export const answerWrong = 'border-destructive bg-destructive/10';
 
 export const feedbackRight = 'border-success/30 bg-success/10';
 
-export const feedbackWrong = 'border-warning/30 bg-warning/10';
+export const feedbackWrong = 'border-destructive/30 bg-destructive/10';
