@@ -80,8 +80,114 @@ function TrainArt({ scene }: { scene: PanelScene }) {
   );
 }
 
+function Bus({ x }: { x: number }) {
+  return (
+    <g transform={`translate(${String(x)} 92)`} stroke="#49305e" strokeWidth="1.6" strokeLinejoin="round">
+      <rect width="150" height="46" rx="8" fill="#2f6fae" />
+      <rect y="30" width="150" height="5" fill="#fffbed" />
+      {[0, 1, 2, 3, 4].map(w => (
+        <rect key={w} x={8 + w * 24} y="8" width="18" height="16" rx="2" fill="#cde6f0" />
+      ))}
+      <rect x="128" y="8" width="16" height="22" rx="2" fill="#cde6f0" />
+      <circle cx="30" cy="48" r="7" fill="#2c2240" />
+      <circle cx="120" cy="48" r="7" fill="#2c2240" />
+    </g>
+  );
+}
+
+function Palm({ x }: { x: number }) {
+  return (
+    <g transform={`translate(${String(x)} 140)`}>
+      <path d="M0 0Q4 -30 2 -60" stroke="#8a6a43" strokeWidth="5" fill="none" />
+      <g transform="translate(2 -60)" fill="#2f7d6d">
+        <path d="M0 0Q-16 -10 -32 4Q-16 -4 0 0Z" />
+        <path d="M0 0Q16 -10 32 4Q16 -4 0 0Z" />
+        <path d="M0 0Q-8 -18 -22 -22Q-8 -10 0 0Z" />
+        <path d="M0 0Q8 -18 22 -22Q8 -10 0 0Z" />
+      </g>
+    </g>
+  );
+}
+
+function BusArt({ scene }: { scene: PanelScene }) {
+  return (
+    <svg viewBox="0 0 320 180" aria-hidden="true" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice">
+      <rect width="320" height="180" fill={scene === 'bus-board' ? '#f6d7b0' : '#cde6f0'} />
+      <circle cx="252" cy="42" r="20" fill="#ffd98a" />
+      {scene === 'bus-board' && (
+        <path
+          d="M0 140V84H22V60H40V92H64V40H80V92H104V70H128V96H156V52H170V96H196V76H222V100H250V64H268V100H292V82H320V140Z"
+          fill="#8aa0b8"
+        />
+      )}
+      {scene === 'bus-road' && (
+        <>
+          <path d="M0 140Q80 96 160 124Q240 92 320 120V140H0Z" fill="#2f7d6d" />
+          <Palm x={40} />
+          <Palm x={270} />
+        </>
+      )}
+      {scene === 'bus-arrive' && (
+        <>
+          <rect y="104" width="320" height="36" fill="#3f8fbf" />
+          <path d="M20 118q10 -4 20 0M120 126q10 -4 20 0M230 116q10 -4 20 0" stroke="#fffbed" fill="none" />
+          <Palm x={30} />
+          <Palm x={292} />
+        </>
+      )}
+      <rect y="140" width="320" height="40" fill="#6b5f73" />
+      <path d="M10 160h30M80 160h30M150 160h30M220 160h30M290 160h30" stroke="#f7e7b5" strokeWidth="3" />
+      <Bus x={scene === 'bus-road' ? 86 : scene === 'bus-board' ? 30 : 140} />
+    </svg>
+  );
+}
+
+function RestaurantArt({ scene }: { scene: PanelScene }) {
+  const inside = scene === 'reunion-table' || scene === 'reunion-menu';
+  return (
+    <svg viewBox="0 0 320 180" aria-hidden="true" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice">
+      <rect width="320" height="180" fill={inside ? '#fde7c8' : '#f6b98a'} />
+      {inside ? (
+        <>
+          <rect y="0" width="320" height="22" fill="#a8673c" />
+          <rect x="20" y="40" width="80" height="54" rx="4" fill="#fffbed" stroke="#49305e" strokeWidth="1.6" />
+          <path d="M30 56h60M30 68h44M30 80h52" stroke="#c8453b" strokeWidth="3" />
+          <rect y="130" width="320" height="50" fill="#a8673c" />
+          <ellipse cx="160" cy="132" rx="140" ry="14" fill="#c99a5b" />
+          {[70, 120, 200, 250].map((x, i) => (
+            <g key={x} transform={`translate(${String(x)} 126)`}>
+              <ellipse rx="18" ry="6" fill="#fffbed" stroke="#49305e" strokeWidth="1.2" />
+              <ellipse cy="-3" rx="11" ry="4" fill={['#c8453b', '#2f7d6d', '#e8b84a', '#d63a2f'][i]} />
+            </g>
+          ))}
+        </>
+      ) : (
+        <>
+          <rect x="40" y="40" width="240" height="120" fill="#fff1dc" stroke="#49305e" strokeWidth="1.6" />
+          <path d="M30 40H290L276 22H44Z" fill="#c8453b" stroke="#49305e" strokeWidth="1.6" />
+          <rect x="130" y="80" width="60" height="80" fill="#d7ecf3" stroke="#49305e" strokeWidth="1.6" />
+          <rect x="60" y="76" width="48" height="36" rx="3" fill="#f7e2a8" stroke="#49305e" strokeWidth="1.2" />
+          <rect x="212" y="76" width="48" height="36" rx="3" fill="#f7e2a8" stroke="#49305e" strokeWidth="1.2" />
+          {[100, 220].map(x => (
+            <g key={x} transform={`translate(${String(x)} 56)`}>
+              <ellipse rx="8" ry="10" fill="#d63a2f" />
+              <rect x="-4" y="-12" width="8" height="3" fill="#e8b84a" />
+              <rect x="-4" y="9" width="8" height="3" fill="#e8b84a" />
+            </g>
+          ))}
+          <rect y="160" width="320" height="20" fill="#eadfcf" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+const HOST = new Set<PanelScene>(['reunion-meet', 'reunion-family', 'reunion-table', 'reunion-menu']);
+
 function SceneArt({ scene }: { scene: PanelScene }) {
   if (scene.startsWith('train-')) return <TrainArt scene={scene} />;
+  if (scene.startsWith('bus-')) return <BusArt scene={scene} />;
+  if (scene.startsWith('reunion-')) return <RestaurantArt scene={scene} />;
   if (NIGHT.has(scene))
     return (
       <svg viewBox="0 0 320 180" aria-hidden="true" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice">
@@ -143,6 +249,16 @@ function PanelPicture({ scene }: { scene: PanelScene }) {
           outfit="festival"
           label="Nong LiMing in a red festival jacket"
           className="absolute bottom-0 left-1/2 h-[82%] -translate-x-1/2"
+        />
+      )}
+      {HOST.has(scene) && (
+        <NongLiMing
+          outfit="host"
+          label="Nong LiMing in his cook’s apron"
+          className={cn(
+            'absolute bottom-0 h-[70%]',
+            scene === 'reunion-table' || scene === 'reunion-menu' ? 'right-[6%]' : 'left-1/2 -translate-x-1/2',
+          )}
         />
       )}
       {scene === 'landing' && (

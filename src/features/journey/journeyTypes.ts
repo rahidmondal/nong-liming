@@ -1,6 +1,16 @@
 export const JOURNEY_ID = 'journey';
 
-export const PLACE_IDS = ['airport', 'old-town', 'market', 'station', 'yaowarat', 'street'] as const;
+export const PLACE_IDS = [
+  'airport',
+  'old-town',
+  'market',
+  'station',
+  'yaowarat',
+  'street',
+  'bus-stop',
+  'hotel',
+  'beach-road',
+] as const;
 export type PlaceId = (typeof PLACE_IDS)[number];
 
 export const CITY_IDS = ['chiang-mai', 'bangkok', 'pattaya'] as const;
@@ -13,6 +23,9 @@ export const PLACE_CITY: Record<PlaceId, CityId> = {
   station: 'bangkok',
   yaowarat: 'bangkok',
   street: 'bangkok',
+  'bus-stop': 'pattaya',
+  hotel: 'pattaya',
+  'beach-road': 'pattaya',
 };
 
 export interface JourneyState {
@@ -25,6 +38,7 @@ export interface JourneyState {
   chores: Record<string, string>;
   prologueSeen: boolean;
   ticketBought: boolean;
+  finishedAt?: number;
   updatedAt: number;
 }
 
@@ -67,6 +81,7 @@ export function isJourneyState(row: Record<string, unknown>): boolean {
     Object.values(chores).every(dateKey) &&
     typeof row.prologueSeen === 'boolean' &&
     typeof row.ticketBought === 'boolean' &&
+    (row.finishedAt === undefined || count(row.finishedAt)) &&
     count(row.updatedAt)
   );
 }
