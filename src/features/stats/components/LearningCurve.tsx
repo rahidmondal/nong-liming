@@ -15,7 +15,7 @@ export function LearningCurve() {
 
   return (
     <div className="bg-card border border-border shadow-sm rounded-xl p-5 mb-6">
-      <h3 className="text-sm font-semibold text-foreground mb-1">Retention over Time</h3>
+      <h3 className="text-sm font-semibold text-foreground mb-1">Retention over time</h3>
       <p className="text-xs text-muted-foreground mb-6">Daily average success rate (%)</p>
       <div className="w-full h-48">
         <ResponsiveContainer width="100%" height="100%">

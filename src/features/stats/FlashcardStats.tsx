@@ -194,7 +194,7 @@ export function FlashcardStats() {
                 </span>
               </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span>Avg Ease: {ds.averageEase.toFixed(2)}</span>
+                <span>Avg ease: {(ds.averageEase / 100).toFixed(2)}</span>
                 {ds.totalCards > 0 && (
                   <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
                     <div
