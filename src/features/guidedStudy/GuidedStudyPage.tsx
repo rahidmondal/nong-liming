@@ -578,7 +578,7 @@ export function GuidedStudyPage() {
       mission={mission}
       progressId={day?.id ?? `practice-${mission.id}`}
       dayLabel={day ? `Day ${String(day.day)}` : undefined}
-      nextDay={day && day.day !== (userStats?.courseDuration ?? 45) ? COURSE_DAYS[day.day] : undefined}
+      nextDay={day && day.day < (userStats?.courseDuration ?? 45) ? COURSE_DAYS[day.day] : undefined}
       isReview={Boolean(day && day.kind !== 'lesson')}
     />
   );
