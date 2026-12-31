@@ -9,7 +9,7 @@ export const consonants: ThaiConsonant[] = [
     hindiEquiv: 'क',
     sanskritRoot: 'ka',
     class: 'mid',
-    startSound: 'k',
+    startSound: 'g',
     finalSound: 'k',
   },
   {
@@ -19,7 +19,7 @@ export const consonants: ThaiConsonant[] = [
     hindiEquiv: 'च (approx.)',
     sanskritRoot: 'ca',
     class: 'mid',
-    startSound: 'ch',
+    startSound: 'j',
     finalSound: 't',
   },
   {
@@ -39,7 +39,7 @@ export const consonants: ThaiConsonant[] = [
     hindiEquiv: 'ट',
     sanskritRoot: 'ṭa',
     class: 'mid',
-    startSound: 't',
+    startSound: 'dt',
     finalSound: 't',
   },
   {
@@ -59,7 +59,7 @@ export const consonants: ThaiConsonant[] = [
     hindiEquiv: 'त',
     sanskritRoot: 'ta',
     class: 'mid',
-    startSound: 't',
+    startSound: 'dt',
     finalSound: 't',
   },
   {
@@ -79,7 +79,7 @@ export const consonants: ThaiConsonant[] = [
     hindiEquiv: 'प',
     sanskritRoot: 'pa',
     class: 'mid',
-    startSound: 'p',
+    startSound: 'bp',
     finalSound: 'p',
   },
   {
@@ -89,7 +89,7 @@ export const consonants: ThaiConsonant[] = [
     hindiEquiv: 'अ',
     sanskritRoot: 'a',
     class: 'mid',
-    startSound: 'ʔ',
+    startSound: 'silent',
     finalSound: '-',
   },
 
@@ -276,8 +276,8 @@ export const consonants: ThaiConsonant[] = [
     id: 'tho-montho',
     thaiChar: 'ฑ',
     thaiName: 'ฑ มณโฑ',
-    hindiEquiv: 'ढ',
-    sanskritRoot: 'ḍha',
+    hindiEquiv: 'ड',
+    sanskritRoot: 'ḍa',
     class: 'low',
     startSound: 'th',
     finalSound: 't',
@@ -305,8 +305,8 @@ export const consonants: ThaiConsonant[] = [
     id: 'tho-thahan',
     thaiChar: 'ท',
     thaiName: 'ท ทหาร',
-    hindiEquiv: 'ध',
-    sanskritRoot: 'dha',
+    hindiEquiv: 'थ',
+    sanskritRoot: 'da',
     class: 'low',
     startSound: 'th',
     finalSound: 't',
@@ -378,7 +378,7 @@ export const consonants: ThaiConsonant[] = [
     sanskritRoot: 'ya',
     class: 'low',
     startSound: 'y',
-    finalSound: 'y',
+    finalSound: 'i',
   },
   {
     id: 'ro-ruea',
@@ -408,7 +408,7 @@ export const consonants: ThaiConsonant[] = [
     sanskritRoot: 'va',
     class: 'low',
     startSound: 'w',
-    finalSound: 'w',
+    finalSound: 'o',
   },
   {
     id: 'ho-nokhuk',

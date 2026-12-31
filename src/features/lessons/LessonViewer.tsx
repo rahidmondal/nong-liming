@@ -225,7 +225,7 @@ export function LessonViewer() {
                   </p>
                   {bubble.transliteration && (
                     <p
-                      className={`text-[10px] uppercase tracking-wider mt-1.5 ${bubble.sender === 'user' ? 'opacity-70' : 'text-muted-foreground/60'}`}
+                      className={`text-xs mt-1.5 ${bubble.sender === 'user' ? 'opacity-70' : 'text-muted-foreground/60'}`}
                     >
                       {bubble.transliteration}
                     </p>
