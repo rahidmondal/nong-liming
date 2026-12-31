@@ -34,4 +34,8 @@ describe('main navigation', () => {
   ])('marks the parent tab of %s', (path, tab) => {
     expect(navAt(path).getByRole('link', { current: 'page' })).toHaveTextContent(tab);
   });
+
+  it('marks no tab on a page outside the tabs', () => {
+    expect(navAt('/no-such-page').queryByRole('link', { current: 'page' })).toBeNull();
+  });
 });

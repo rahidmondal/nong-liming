@@ -11,7 +11,7 @@ interface Tab {
 }
 
 export const TABS: Tab[] = [
-  { id: 'nav-tab-today', to: '/', label: 'Today', Icon: ThaiFlameIcon, sections: [] },
+  { id: 'nav-tab-today', to: '/', label: 'Today', Icon: ThaiFlameIcon, sections: ['/'] },
   { id: 'nav-tab-course', to: '/course', label: 'Course', Icon: ThaiTempleIcon, sections: ['/course', '/learn'] },
   {
     id: 'nav-tab-practice',
@@ -30,11 +30,8 @@ export const TABS: Tab[] = [
   },
 ];
 
-export function activeTab(pathname: string): Tab {
-  return (
-    TABS.find(tab => tab.sections.some(section => pathname === section || pathname.startsWith(`${section}/`))) ??
-    TABS[0]
-  );
+export function activeTab(pathname: string): Tab | undefined {
+  return TABS.find(tab => tab.sections.some(section => pathname === section || pathname.startsWith(`${section}/`)));
 }
 
 export function Navigation() {
@@ -47,7 +44,7 @@ export function Navigation() {
     >
       <div className="max-w-md mx-auto flex justify-around p-2 md:flex-col md:space-y-6 md:p-4">
         {TABS.map(({ id, to, label, Icon }) => {
-          const isActive = active.id === id;
+          const isActive = active?.id === id;
           return (
             <Link
               key={id}
