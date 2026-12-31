@@ -22,11 +22,11 @@ export function ConsonantChart({ consonants }: ConsonantChartProps) {
     <div className="space-y-8">
       {(['mid', 'high', 'low'] as const).map(cls => (
         <section key={cls}>
-          <h3 className="text-lg font-semibold text-foreground mb-3 flex items-center gap-2">
+          <h2 className="text-xl font-bold text-foreground mb-3 flex items-center gap-2">
             <span className="inline-block w-3 h-3 rounded-full" style={{ backgroundColor: CLASS_CONFIG[cls].color }} />
-            {CLASS_CONFIG[cls].label} Class
+            {CLASS_CONFIG[cls].label} class
             <span className="text-sm font-normal text-muted-foreground">({groups[cls].length})</span>
-          </h3>
+          </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
             {groups[cls].map(c => (
               <ThaiCard
