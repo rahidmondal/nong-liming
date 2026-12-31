@@ -408,7 +408,7 @@ export const consonants: ThaiConsonant[] = [
     sanskritRoot: 'va',
     class: 'low',
     startSound: 'w',
-    finalSound: 'o',
+    finalSound: 'o/u',
   },
   {
     id: 'ho-nokhuk',
