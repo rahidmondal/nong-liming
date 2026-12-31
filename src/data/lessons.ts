@@ -334,7 +334,7 @@ export const lessons: ConversationLesson[] = [
   {
     id: 'lesson-4',
     title: 'Shopping at Night Market',
-    description: 'Ask for prices and practice bartering.',
+    description: 'Ask for prices and practise bartering.',
     difficulty: 2,
     startNodeId: 'start',
     nodes: {
