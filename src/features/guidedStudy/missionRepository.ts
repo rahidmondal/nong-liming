@@ -8,6 +8,7 @@ import {
   revealHint,
   summarizeRun,
 } from './missionEngine';
+import { gradeOf, introduceDayItems, recordItemGrades } from './itemMemory';
 import type { Mission, MissionProgress } from './missionTypes';
 
 export type MissionAction =
@@ -50,6 +51,17 @@ export function transitionProgress(mission: Mission, current: MissionProgress, a
   };
 }
 
+async function rememberItems(mission: Mission, before: MissionProgress, after: MissionProgress): Promise<void> {
+  const now = new Date();
+  const attempt = after.run.attempts.at(-1);
+  if (attempt && after.run.attempts.length > before.run.attempts.length) {
+    const first = !before.run.attempts.some(earlier => earlier.exerciseId === attempt.exerciseId);
+    const items = mission.exercises.find(exercise => exercise.id === attempt.exerciseId)?.items ?? [];
+    if (first && items.length > 0) await recordItemGrades(items, gradeOf(attempt.correct, attempt.usedHint), now);
+  }
+  if (mission.course && !before.run.completed && after.run.completed) await introduceDayItems(mission.course.day, now);
+}
+
 export interface SavedAction {
   progress: MissionProgress;
   stale: boolean;
@@ -61,7 +73,7 @@ export async function saveMissionAction(
   action: MissionAction,
   shownAt?: number,
 ): Promise<SavedAction> {
-  return db.transaction('rw', db.missionProgress, async () => {
+  return db.transaction('rw', [db.missionProgress, db.itemMemory], async () => {
     const existing = await db.missionProgress.get(id);
     const saved: MissionProgress = existing ?? {
       id,
@@ -75,6 +87,7 @@ export async function saveMissionAction(
     const stale = shownAt !== undefined && shownAt !== current.updatedAt;
     const progress = stale ? current : transitionProgress(mission, current, action);
     await db.missionProgress.put(progress);
+    if (!stale) await rememberItems(mission, current, progress);
     return { progress, stale };
   });
 }
