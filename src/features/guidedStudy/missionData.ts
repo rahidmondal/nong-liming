@@ -35,7 +35,7 @@ const outcomes: Record<string, string> = {
   'high-rare': 'Recognize the remaining high-class letters, including obsolete ฃ.',
   'low-rare-a': 'Recognize less common low-class letters and the final n sound of ญ.',
   prices: 'Read common prices and assemble 250 baht from number chunks.',
-  'tone-marks': 'Apply mai ek and mai tho rules and use vowel length in low-class dead syllables.',
+  'tone-marks': 'Apply máai èek and máai thoo rules and use vowel length in low-class dead syllables.',
   'low-rare-b': 'Complete the consonant inventory and recognize final ฬ as n.',
   'vowel-special': 'Distinguish am and ao and choose familiar words using the two ai spellings.',
   market: 'Read a quoted price and choose a discount request or polite refusal.',
@@ -214,7 +214,7 @@ const firstWords = mission(
     note('อา', 'aa · long vowel', 'In มา, the า follows ม. The อ is only the reference carrier.'),
     note('มา', 'come · maa'),
     note('นา', 'rice field · naa'),
-    note('กา', 'crow · kaa'),
+    note('กา', 'crow · gaa'),
   ],
   [
     {
@@ -318,8 +318,8 @@ const toneClues = mission(
   [
     note('มา', 'come · mid tone', 'Low-class ม, long vowel, live ending, no mark.'),
     note('ขา', 'leg · rising tone', 'High-class ข, long vowel, live ending, no mark.'),
-    note('ข่า', 'galangal · low tone', 'High-class ข plus mai ek ่ gives low tone.'),
-    note('ข้า', 'servant / I (historical) · falling tone', 'High-class ข plus mai tho ้ gives falling tone.'),
+    note('ข่า', 'galangal · low tone', 'High-class ข plus máai èek ่ gives low tone.'),
+    note('ข้า', 'servant / I (historical) · falling tone', 'High-class ข plus máai thoo ้ gives falling tone.'),
   ],
   [
     choice(
@@ -340,18 +340,18 @@ const toneClues = mission(
     ),
     choice(
       'high-ek',
-      'High-class ข with mai ek ่ produces which tone in ข่า?',
+      'High-class ข with máai èek ่ produces which tone in ข่า?',
       'Low',
       ['Falling', 'High'],
-      'High- and mid-class initials with mai ek have low tone.',
+      'High- and mid-class initials with máai èek have low tone.',
       'tone-rule',
     ),
     choice(
       'high-tho',
-      'High-class ข with mai tho ้ produces which tone in ข้า?',
+      'High-class ข with máai thoo ้ produces which tone in ข้า?',
       'Falling',
       ['High', 'Rising'],
-      'High- and mid-class initials with mai tho have falling tone.',
+      'High- and mid-class initials with máai thoo have falling tone.',
       'tone-rule',
     ),
     choice(
@@ -584,7 +584,7 @@ const vowelLessons: Mission[] = [
     ['เอะ', 'เอ', 'แอะ', 'แอ'],
     'The signs เ and แ are written before the initial consonant but pronounced after it. The final ะ in these open reference forms makes the vowel short. The aa-like sound ae differs from the e sound; listen to model audio when available.',
     [
-      note('แม่', 'mother · mâe', 'แ is the vowel; ่ is a tone mark. Learn this as a whole word.'),
+      note('แม่', 'mother · mâae', 'แ is the vowel; ่ is a tone mark. Learn this as a whole word.'),
       note('แอะ', 'short ae', 'The vowel surrounds the carrier in this open form.'),
     ],
     [
@@ -634,7 +634,7 @@ const vowelLessons: Mission[] = [
     'Round and central vowel pairs',
     ['อึ', 'อือ', 'โอะ', 'โอ', 'เอาะ', 'ออ', 'เออะ', 'เออ'],
     'Expand your vowel map with ue, o, aw, and oe pairs. Ue is made without rounded lips, unlike u. Reference forms show open syllables; some spellings change before a final consonant. For now, recognize the full forms and these explicitly taught words.',
-    [note('มือ', 'hand · mue'), note('ขอ', 'ask for · khǎw'), note('โต', 'big / grow · too')],
+    [note('มือ', 'hand · meuu'), note('ขอ', 'ask for · khǎaw'), note('โต', 'big / grow · dtoo')],
     [
       choice(
         'long-ue',
@@ -676,7 +676,7 @@ const vowelLessons: Mission[] = [
     'Vowels that glide',
     ['เอียะ', 'เอีย', 'เอือะ', 'เอือ', 'อัวะ', 'อัว'],
     'A diphthong moves between vowel qualities within one syllable. Learn ia, uea, and ua as complete spelling patterns. Their short open forms are rare; prioritize recognizing them, then practice the common long forms in real words.',
-    [note('เสีย', 'lose / damaged · sǐa'), note('เรือ', 'boat · ruea'), note('ตัว', 'body / classifier · tua')],
+    [note('เสีย', 'lose / damaged · sǐa'), note('เรือ', 'boat · reua'), note('ตัว', 'body / classifier · dtua')],
     [
       choice(
         'ia',
@@ -719,7 +719,7 @@ const vowelLessons: Mission[] = [
     ['อำ', 'ไอ', 'ใอ', 'เอา'],
     'These special vowel spellings include an ending sound. ไ and ใ both sound ai; choose their spelling by learning the word. Never infer that one is a different vowel sound. Use whole words ไป, ใจ, ทำ, and เอา as anchors.',
     [
-      note('ไป', 'go · pai'),
+      note('ไป', 'go · bpai'),
       note('ใจ', 'heart / mind · jai'),
       note('ทำ', 'do / make · tham'),
       note('เอา', 'take / want · ao'),
@@ -759,13 +759,13 @@ const vowelLessons: Mission[] = [
     ['ฤ', 'ฤๅ', 'ฦ', 'ฦๅ'],
     'Finish all 32 traditional vowel representations. These four symbols come from the Indic tradition and are not productive patterns for inventing Thai words. ฤ survives in particular words with word-dependent pronunciation; the other forms are rare or obsolete.',
     [
-      note('ฤดู', 'season · rue-duu', 'A real word containing ฤ, read rue here.'),
-      note('ฤๅษี', 'hermit · rue-sii', 'A traditional spelling containing the rare long symbol ฤๅ.'),
+      note('ฤดู', 'season · réu-duu', 'A real word containing ฤ, read réu here.'),
+      note('ฤๅษี', 'hermit · reuu-sǐi', 'A traditional spelling containing the rare long symbol ฤๅ.'),
     ],
     [
       choice(
         'long-rue',
-        'Which symbol is the traditional long rue form?',
+        'Which symbol is the traditional long reu form?',
         'ฤๅ',
         ['ฤ', 'ฦ'],
         'ฤๅ includes the length sign ๅ.',
@@ -773,15 +773,15 @@ const vowelLessons: Mission[] = [
       ),
       choice(
         'lue',
-        'Which symbol is the traditional short lue form?',
+        'Which symbol is the traditional short leu form?',
         'ฦ',
         ['ฤ', 'ฤๅ'],
-        'ฦ is the obsolete lue symbol; ฤ is the r-series symbol.',
+        'ฦ is the obsolete leu symbol; ฤ is the r-series symbol.',
         'vowel-recognition',
       ),
       choice(
         'long-lue',
-        'Which symbol is the traditional long lue form?',
+        'Which symbol is the traditional long leu form?',
         'ฦๅ',
         ['ฦ', 'ฤ'],
         'ฦๅ is the long member of the l-series.',
@@ -792,7 +792,7 @@ const vowelLessons: Mission[] = [
         'What does ฤดู mean?',
         'season',
         ['boat', 'mother'],
-        'ฤดู means season; here ฤ is pronounced rue.',
+        'ฤดู means season; here ฤ is pronounced réu.',
       ),
       choice(
         'priority',
@@ -973,39 +973,39 @@ const toneLive = mission(
 const toneMarks = mission(
   'tone-marks',
   'Use class, marks, and vowel length',
-  'Apply a small rule table to known words. Mai ek gives low tone with high/mid initials and falling with low initials. Mai tho gives falling with high/mid initials and high with low initials. Unmarked low-class dead syllables also depend on vowel length.',
+  'Apply a small rule table to known words. Máai èek gives low tone with high/mid initials and falling with low initials. Máai thoo gives falling with high/mid initials and high with low initials. Unmarked low-class dead syllables also depend on vowel length.',
   [
-    note('ข่า', 'galangal · low', 'High-class + mai ek.'),
-    note('ค่า', 'value / fee · falling', 'Low-class + mai ek.'),
-    note('ข้า', 'servant / historical I · falling', 'High-class + mai tho.'),
-    note('ค้า', 'trade · high', 'Low-class + mai tho.'),
+    note('ข่า', 'galangal · low', 'High-class + máai èek.'),
+    note('ค่า', 'value / fee · falling', 'Low-class + máai èek.'),
+    note('ข้า', 'servant / historical I · falling', 'High-class + máai thoo.'),
+    note('ค้า', 'trade · high', 'Low-class + máai thoo.'),
     note('รัก', 'love · high', 'Low-class, no mark, dead syllable, short vowel.'),
     note('มาก', 'much / very · falling', 'Low-class, no mark, dead syllable, long vowel.'),
-    note('จ๊ะ', 'friendly particle · high', 'Mid-class with mai tri ๊.'),
-    note('จ๋า', 'affectionate response/call · rising', 'Mid-class with mai chattawa ๋.'),
+    note('จ๊ะ', 'friendly particle · high', 'Mid-class with máai dtrii ๊.'),
+    note('จ๋า', 'affectionate response/call · rising', 'Mid-class with máai jàt-dtà-waa ๋.'),
   ],
   [
     choice(
       'low-ek',
-      'What tone does ค่า have (low-class ค + mai ek)?',
+      'What tone does ค่า have (low-class ค + máai èek)?',
       'Falling',
       ['Low', 'High'],
-      'Mai ek gives falling tone with low-class initials.',
+      'Máai èek gives falling tone with low-class initials.',
       'tone-rule',
     ),
     choice(
       'low-tho',
-      'What tone does ค้า have (low-class ค + mai tho)?',
+      'What tone does ค้า have (low-class ค + máai thoo)?',
       'High',
       ['Falling', 'Rising'],
-      'Mai tho gives high tone with low-class initials.',
+      'Máai thoo gives high tone with low-class initials.',
       'tone-rule',
     ),
     choice(
       'short-dead',
       'Why does รัก have high tone?',
       'Low-class, unmarked, short dead syllable',
-      ['Every ร word is high', 'A hidden mai tho is present'],
+      ['Every ร word is high', 'A hidden máai thoo is present'],
       'Low-class unmarked dead syllables are high with short vowels.',
       'tone-rule',
     ),
@@ -1019,17 +1019,17 @@ const toneMarks = mission(
     ),
     choice(
       'chattawa',
-      'Which tone does mai chattawa give the mid-class syllable จ๋า?',
+      'Which tone does máai jàt-dtà-waa give the mid-class syllable จ๋า?',
       'Rising',
       ['High', 'Low'],
-      'Mai chattawa ๋ gives rising tone in this mid-class pattern.',
+      'Máai jàt-dtà-waa ๋ gives rising tone in this mid-class pattern.',
       'tone-rule',
     ),
     choice(
       'high-ek-again',
       'Which rule explains ข่า?',
-      'High-class + mai ek gives low tone',
-      ['High-class + mai ek gives falling tone', 'All high-class initials have high tone'],
+      'High-class + máai èek gives low tone',
+      ['High-class + máai èek gives falling tone', 'All high-class initials have high tone'],
       'Consonant class is a rule input, not the resulting pitch.',
       'tone-rule',
     ),
@@ -1141,12 +1141,12 @@ const finals = mission(
   'Read endings and changed vowel spellings',
   'An initial sound and a final sound can differ for the same letter. Final stops are unreleased: do not add an extra vowel. Some short vowels change their written form in closed syllables; learn these real examples instead of appending a final to the open reference form.',
   [
-    note('กิน', 'eat · kin', 'Short i with final n; live.'),
-    note('กับ', 'with · kap', 'Short a is written ั before final บ, pronounced p.'),
+    note('กิน', 'eat · gin', 'Short i with final n; live.'),
+    note('กับ', 'with · gàp', 'Short a is written ั before final บ, pronounced p.'),
     note('คน', 'person · khon', 'The short o vowel is unwritten between ค and น.'),
-    note('รถ', 'vehicle · rot', 'The short o vowel is unwritten; final ถ is t.'),
-    note('เด็ก', 'child · dek', 'Short e in this closed spelling uses เ and ็; final ก is k.'),
-    note('นอน', 'sleep · nawn', 'Long aw in a closed syllable; น closes with n.'),
+    note('รถ', 'vehicle · rót', 'The short o vowel is unwritten; final ถ is t.'),
+    note('เด็ก', 'child · dèk', 'Short e in this closed spelling uses เ and ็; final ก is k.'),
+    note('นอน', 'sleep · naawn', 'Long aaw in a closed syllable; น closes with n.'),
   ],
   [
     choice(
@@ -1190,14 +1190,14 @@ const clusters = mission(
   'Read clusters and a leading ห',
   'Two written consonants do not always mean two spoken syllables. In true clusters such as ปลา, both initial sounds are spoken. A leading ห before certain low-class sonorants is silent but gives the syllable high-class tone behavior. Learn the whole examples first.',
   [
-    note('ปลา', 'fish · plaa', 'ป and ล form an initial cluster.'),
+    note('ปลา', 'fish · bplaa', 'ป and ล form an initial cluster.'),
     note('ครู', 'teacher · khruu', 'ค and ร form an initial cluster.'),
     note(
       'หมา',
       'dog · mǎa',
       'Silent leading ห makes ม follow high-class tone behavior; live and unmarked gives rising.',
     ),
-    note('ม้า', 'horse · máa', 'Low-class ม with mai tho gives high tone.'),
+    note('ม้า', 'horse · máa', 'Low-class ม with máai thoo gives high tone.'),
     note('หนู', 'mouse · nǔu', 'Leading ห + น; long live unmarked syllable gives rising tone.'),
   ],
   [
@@ -1429,10 +1429,10 @@ const checkpoint = mission(
     ),
     choice(
       'tone-transfer',
-      'What tone is high-class ข with mai tho in ข้า?',
+      'What tone is high-class ข with máai thoo in ข้า?',
       'Falling',
       ['High', 'Low'],
-      'High-class + mai tho gives falling tone.',
+      'High-class + máai thoo gives falling tone.',
       'tone-rule',
     ),
     choice(

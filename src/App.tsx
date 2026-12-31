@@ -1,4 +1,5 @@
 import { ThemeProvider } from '@/components/theme-provider';
+import { PlaybackSpeedProvider } from '@/components/playback-speed-provider';
 import { ToastProvider } from '@/components/toast-provider';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
 import { Navigation } from '@/components/Navigation';
@@ -120,7 +121,9 @@ function App() {
           <TutorialController />
           <div className="flex flex-col min-h-dvh relative z-0">
             <div className="grow relative z-10 pb-20 md:pb-0 md:pl-24">
-              <AppScreens />
+              <PlaybackSpeedProvider>
+                <AppScreens />
+              </PlaybackSpeedProvider>
             </div>
             <Navigation />
           </div>

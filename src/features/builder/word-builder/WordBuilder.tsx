@@ -9,7 +9,7 @@ import { Check, ChevronDown, ChevronUp, RotateCcw, Volume2, X } from 'lucide-rea
 import { useCallback, useMemo, useState } from 'react';
 import { PracticeSaveButton } from '@/components/PracticeSaveButton';
 
-const FINAL_CONSONANT_SOUNDS = new Set(['k', 't', 'p', 'n', 'm', 'ng', 'y', 'w']);
+const FINAL_CONSONANT_SOUNDS = new Set(['k', 't', 'p', 'n', 'm', 'ng', 'i', 'o/u']);
 
 const finalConsonants = consonants.filter(c => FINAL_CONSONANT_SOUNDS.has(c.finalSound));
 

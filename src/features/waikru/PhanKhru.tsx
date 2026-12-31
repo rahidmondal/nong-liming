@@ -10,13 +10,13 @@ export function PhanKhru() {
   const offerings = [
     {
       id: 'dokKem',
-      label: 'Dok Kem (Ixora)',
+      label: 'Dàawk khěm (Ixora)',
       desc: 'Sharp wit & intelligence',
       earn: 'Earned by right answers in your flashcards',
       icon: (
         <img
           src={`${basePath}icons/dok_kem.jpg`}
-          alt="Dok Kem"
+          alt="Dàawk khěm"
           className="w-10 h-10 rounded-full shadow-sm object-cover"
         />
       ),
@@ -26,13 +26,13 @@ export function PhanKhru() {
     },
     {
       id: 'yaPraek',
-      label: 'Ya Praek (Grass)',
+      label: 'Yâa phrâaek (Grass)',
       desc: 'Patience & perseverance',
       earn: 'Earned on each day you study flashcards',
       icon: (
         <img
           src={`${basePath}icons/ya_praek.jpg`}
-          alt="Ya Praek"
+          alt="Yâa phrâaek"
           className="w-10 h-10 rounded-full shadow-sm object-cover"
         />
       ),
@@ -42,13 +42,13 @@ export function PhanKhru() {
     },
     {
       id: 'khaoTok',
-      label: 'Khao Tok (Rice)',
+      label: 'Khâao dtàawk (Rice)',
       desc: 'Discipline to bloom',
       earn: 'Earned by finishing a recap or checkpoint day in the course',
       icon: (
         <img
           src={`${basePath}icons/khao_tok.jpg`}
-          alt="Khao Tok"
+          alt="Khâao dtàawk"
           className="w-10 h-10 rounded-full shadow-sm object-cover"
         />
       ),
@@ -58,13 +58,13 @@ export function PhanKhru() {
     },
     {
       id: 'dokMaKhue',
-      label: 'Dok Ma Khue',
+      label: 'Dàawk má-khěua',
       desc: 'Humility & respect',
       earn: 'Earned by clear handwriting on the writing pad',
       icon: (
         <img
           src={`${basePath}icons/dok_ma_khue.jpg`}
-          alt="Dok Ma Khue"
+          alt="Dàawk má-khěua"
           className="w-10 h-10 rounded-full shadow-sm object-cover"
         />
       ),

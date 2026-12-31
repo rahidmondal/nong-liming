@@ -1,22 +1,25 @@
 import { Volume2 } from 'lucide-react';
 import { useTTS } from '@/hooks/useTTS';
+import { usePlaybackSpeed } from '@/hooks/usePlaybackSpeed';
+import { bundledAudioUrl } from '@/lib/bundled-audio';
 import { speechVariants } from './speech';
 
 export function ListenButton({ text, name = text, label = 'Listen' }: { text: string; name?: string; label?: string }) {
-  const { speak, isSpeaking, isAvailable } = useTTS('th-TH', 0.8);
+  const { speak, isSpeaking, isAvailable } = useTTS('th-TH', usePlaybackSpeed());
+  const canPlay = isAvailable || bundledAudioUrl(text) !== null;
   return (
     <button
       type="button"
       onClick={() => {
         speak(text);
       }}
-      disabled={!isAvailable || isSpeaking}
+      disabled={!canPlay || isSpeaking}
       className="inline-flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-sm disabled:opacity-60"
       aria-label={`Listen to ${name}`}
-      title={isAvailable ? 'Listen in Thai' : 'A Thai speech voice is not available on this device'}
+      title={canPlay ? 'Listen in Thai' : 'A Thai speech voice is not available on this device'}
     >
       <Volume2 className="w-4 h-4" />
-      {!isAvailable ? 'Thai audio unavailable' : isSpeaking ? 'Playing…' : label}
+      {!canPlay ? 'Thai audio unavailable' : isSpeaking ? 'Playing…' : label}
     </button>
   );
 }
@@ -25,7 +28,7 @@ export function PhraseAudio({ thai, romanization }: { thai: string; romanization
   const names = romanization.split(' / ');
   const { isAvailable } = useTTS('th-TH', 0.8);
   const variants = speechVariants(thai);
-  if (!isAvailable || variants.length === 0) return null;
+  if (variants.length === 0 || (!isAvailable && !variants.some(text => bundledAudioUrl(text) !== null))) return null;
   return (
     <div className="flex flex-wrap gap-2">
       {variants.map((text, i) => (
@@ -48,7 +51,11 @@ export function ListeningCue({ text, romanization }: { text: string; romanizatio
       {!isAvailable && (
         <>
           <p className="text-2xl font-semibold">{romanization}</p>
-          <p className="text-xs text-muted-foreground">No Thai voice on this device, so read the sound instead.</p>
+          <p className="text-xs text-muted-foreground">
+            {bundledAudioUrl(text) === null
+              ? 'No Thai voice on this device, so read the sound instead.'
+              : 'Play the sound, or read it here.'}
+          </p>
         </>
       )}
     </div>
