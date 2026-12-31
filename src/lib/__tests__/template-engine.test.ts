@@ -187,14 +187,20 @@ describe('sanitizeCardHtml', () => {
 
   it('keeps formatting and media from stored blobs', () => {
     const html =
-      '<span style="color: red" class="thai">ไทย</span><audio controls="" src="blob:mock/a.mp3" class="card-audio"></audio><img src="blob:mock/b.png" alt="pic">';
-    expect(sanitizeCardHtml(html)).toBe(html);
+      '<span style="color: red" class="deck-thai">ไทย</span><audio controls="" src="blob:mock/a.mp3" class="card-audio"></audio><img src="blob:mock/b.png" alt="pic">';
+    expect(sanitizeCardHtml(html.replace('deck-thai', 'thai'))).toBe(html);
   });
 
   it('keeps only allowed inline declarations', () => {
     expect(
       sanitizeCardHtml('<span style="color: rgb(1, 2, 3); position: absolute; top: 0; font-size: 20px">x</span>'),
     ).toBe('<span style="color: rgb(1, 2, 3); font-size: 20px">x</span>');
+  });
+
+  it('prefixes deck classes so they cannot reach app utilities', async () => {
+    const result = await renderCardSide('{{Front}}', { Front: '<div class="fixed inset-0 z-50">x</div>' });
+    expect(result).toContain('<div class="deck-fixed deck-inset-0 deck-z-50">x</div>');
+    expect(result).toMatch(/\.anki-card \{[^}]*contain: paint;[^}]*overflow: hidden;[^}]*isolation: isolate;/);
   });
 
   it('opens safe links in a new tab', () => {
@@ -218,8 +224,8 @@ describe('sanitizeCardHtml', () => {
     expect(result).not.toMatch(/import|font-face|url|evil|position|z-index|inset|\\/i);
     expect(result).toContain('.anki-card { font-size: 24px; color: red; }');
     expect(result).toContain('.anki-card body { background-color: black; }');
-    expect(result).toContain('.anki-card .hint { color: blue; }');
-    expect(result).toContain('.anki-card .front { text-align: left; }');
+    expect(result).toContain('.anki-card .deck-hint { color: blue; }');
+    expect(result).toContain('.anki-card .deck-front { text-align: left; }');
     expect(result).not.toContain('.overlay');
   });
 

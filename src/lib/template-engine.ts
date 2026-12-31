@@ -62,6 +62,40 @@ export async function parseMedia(html: string): Promise<string> {
   return result;
 }
 
+const CARD_BASE_CSS = `.anki-card {
+  color: var(--foreground) !important;
+  background-color: transparent !important;
+  position: relative;
+  contain: paint;
+  overflow: hidden;
+  isolation: isolate;
+}
+.anki-card img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  display: block;
+  margin: 0.5rem auto;
+}
+.anki-card audio,
+.anki-card .card-audio {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  margin: 0.75rem auto;
+  border-radius: 0.5rem;
+}
+.card-media-missing {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  background: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+  margin: 0.25rem 0;
+}
+`;
+
 export async function renderCardSide(
   template: string,
   fields: Record<string, string>,
@@ -73,72 +107,10 @@ export async function renderCardSide(
   let html = renderTemplate(template, fields, options.frontSide);
 
   html = sanitizeCardHtml(await parseMedia(html));
-
-  if (options.css) {
-    const scopedCss = sanitizeDeckCss(options.css);
-
-    html = `<style>
-${scopedCss}
-/* Theme-adaptive overrides — inherit app colors */
-.anki-card {
-  color: var(--foreground) !important;
-  background-color: transparent !important;
-}
-.anki-card img {
-  max-width: 100%;
-  height: auto;
-  border-radius: 0.5rem;
-  display: block;
-  margin: 0.5rem auto;
-}
-.anki-card audio,
-.anki-card .card-audio {
-  display: block;
-  width: 100%;
-  max-width: 280px;
-  margin: 0.75rem auto;
-  border-radius: 0.5rem;
-}
-.card-media-missing {
-  display: inline-block;
-  padding: 0.25rem 0.5rem;
-  background: hsl(var(--muted));
-  color: hsl(var(--muted-foreground));
-  border-radius: 0.375rem;
-  font-size: 0.75rem;
-  margin: 0.25rem 0;
-}
-</style><div class="anki-card">${html}</div>`;
-  } else {
-    html = `<style>
-.anki-card img {
-  max-width: 100%;
-  height: auto;
-  border-radius: 0.5rem;
-  display: block;
-  margin: 0.5rem auto;
-}
-.anki-card audio,
-.anki-card .card-audio {
-  display: block;
-  width: 100%;
-  max-width: 280px;
-  margin: 0.75rem auto;
-  border-radius: 0.5rem;
-}
-.card-media-missing {
-  display: inline-block;
-  padding: 0.25rem 0.5rem;
-  background: hsl(var(--muted));
-  color: hsl(var(--muted-foreground));
-  border-radius: 0.375rem;
-  font-size: 0.75rem;
-  margin: 0.25rem 0;
-}
-</style><div class="anki-card">${html}</div>`;
-  }
-
-  return html;
+  const deckCss = options.css ? sanitizeDeckCss(options.css) : '';
+  return `<style>
+${deckCss}
+${CARD_BASE_CSS}</style><div class="anki-card">${html}</div>`;
 }
 
 export function extractMediaReferences(fields: Record<string, string>): string[] {
@@ -298,6 +270,12 @@ function safeDeclarations(style: CSSStyleDeclaration): string[] {
   return kept;
 }
 
+const INTERNAL_CLASSES = new Set(['anki-card', 'card-audio', 'card-media-missing']);
+
+function deckClass(name: string): string {
+  return INTERNAL_CLASSES.has(name) ? name : `deck-${name}`;
+}
+
 function scopeSelector(selectorText: string): string | null {
   if (/[\\<>]/.test(selectorText)) return null;
   const scoped = selectorText
@@ -305,7 +283,9 @@ function scopeSelector(selectorText: string): string | null {
     .map(part => part.trim())
     .filter(Boolean)
     .map(part => {
-      const mapped = part.replace(/\.card(?![\w-])/g, '.anki-card');
+      const mapped = part.replace(/\.(-?[_a-zA-Z][\w-]*)/g, (_match, name: string) =>
+        name === 'card' ? '.anki-card' : `.${deckClass(name)}`,
+      );
       return mapped.startsWith('.anki-card') ? mapped : `.anki-card ${mapped}`;
     });
   return scoped.length > 0 ? scoped.join(', ') : null;
@@ -382,6 +362,12 @@ function cleanChildren(parent: Node): void {
     }
     for (const attr of Array.from(element.attributes)) {
       if (!isAllowedAttr(tag, attr.name.toLowerCase(), attr.value)) element.removeAttribute(attr.name);
+    }
+    const classes = element.getAttribute('class');
+    if (classes !== null) {
+      const prefixed = classes.split(/\s+/).filter(Boolean).map(deckClass);
+      if (prefixed.length > 0) element.setAttribute('class', prefixed.join(' '));
+      else element.removeAttribute('class');
     }
     if (element instanceof HTMLElement) sanitizeInlineStyle(element);
     if (tag === 'a' && element.hasAttribute('href')) {
