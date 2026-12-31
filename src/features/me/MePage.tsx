@@ -10,6 +10,11 @@ import { getLearnerName } from '@/lib/onboarding';
 import { getStudyStreak } from '@/lib/study-streak';
 import { buildCoursePlan } from '@/features/guidedStudy/coursePlan';
 import { dayStatus } from '@/features/guidedStudy/courseProgress';
+import { completedDays } from '@/features/journey/journeyLogic';
+import { JOURNEY_ID } from '@/features/journey/journeyTypes';
+import { NongLiMing } from '@/features/journey/NongLiMing';
+import { tripSummary } from '@/features/liming/tripSummary';
+import { useLocalDateKey } from '@/hooks/useLocalDateKey';
 import { summarizeItems } from '@/features/guidedStudy/itemMemory';
 import type { ItemKind } from '@/features/guidedStudy/missionTypes';
 import { FlashcardStats } from '@/features/stats/FlashcardStats';
@@ -52,21 +57,24 @@ const LOOK_UP: {
 
 export function MePage() {
   const name = getLearnerName();
+  const today = useLocalDateKey();
   const data = useLiveQuery(async () => {
     try {
-      const [items, progress, stats, streak] = await Promise.all([
+      const [items, progress, stats, streak, journey] = await Promise.all([
         db.itemMemory.toArray(),
         db.missionProgress.toArray(),
         db.userStats.get(1),
         getStudyStreak(),
+        db.journey.get(JOURNEY_ID),
       ]);
-      return { items, progress, duration: stats?.courseDuration ?? 45, streak, error: false };
+      return { items, progress, duration: stats?.courseDuration ?? 45, streak, journey, error: false };
     } catch {
       return {
         items: [],
         progress: [],
         duration: 45 as const,
         streak: { current: 0, longest: 0, today: false },
+        journey: undefined,
         error: true,
       };
     }
@@ -74,6 +82,7 @@ export function MePage() {
   const days = buildCoursePlan(data?.duration ?? 45);
   const completed = days.filter(day => dayStatus(day, data?.progress ?? []) === 'done');
   const summary = summarizeItems(data?.items ?? [], new Date());
+  const trip = tripSummary(data?.journey, completedDays(data?.progress ?? []), today);
 
   return (
     <Page>
@@ -109,6 +118,38 @@ export function MePage() {
             </p>
           </section>
         </div>
+
+        {data && !data.error && (
+          <section aria-label="Your trip" className={`${tile} p-5 flex items-center gap-4`}>
+            <NongLiMing outfit="guide" className="h-14 w-14 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-semibold">Your trip</h2>
+              {trip.started ? (
+                <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
+                  <div>
+                    <dt className="text-xs text-muted-foreground">City</dt>
+                    <dd className="font-bold">{trip.city}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Baht</dt>
+                    <dd className="font-bold">{trip.baht}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Different jobs done</dt>
+                    <dd className="font-bold">{trip.jobsDone}</dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="text-sm text-muted-foreground mt-1">
+                  Travel across Thailand to meet Nong LiMing in Pattaya.
+                </p>
+              )}
+              <Link to="/journey" className="inline-block text-sm font-semibold text-primary mt-3">
+                {trip.started ? 'Continue your journey →' : 'Start your journey →'}
+              </Link>
+            </div>
+          </section>
+        )}
 
         <section aria-label="Look up and settings" className="space-y-3">
           <h2 className="text-xl font-bold">Look up and settings</h2>

@@ -5,7 +5,9 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ThaiManuscriptIcon as BookOpen } from '@/components/ThaiIcons';
 import { ArrowRight, Check, Lightbulb, RotateCcw, X } from 'lucide-react';
 import { BackButton } from '@/components/BackButton';
-import { feedbackRight, feedbackWrong } from '@/lib/ui';
+import { callout, feedbackRight, feedbackWrong } from '@/lib/ui';
+import { LiMingNote } from '@/features/liming/LiMingNote';
+import { lessonCheer } from '@/features/liming/liMingLines';
 import { COURSE_DAYS, courseDayUrl, type CourseDay } from './coursePlan';
 import { PracticeLinks } from './PracticeLinks';
 import { getDayMission } from './courseMissions';
@@ -239,6 +241,11 @@ export function GuidedLesson({
                 : mission.outcome}
             </p>
           </div>
+          {mode === 'course' && passed && mission.course && (
+            <div className={`${callout} p-3`}>
+              <LiMingNote>{lessonCheer(mission.course.day)}</LiMingNote>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-card border border-border rounded-2xl p-5">
               <p className="text-3xl font-bold text-primary">

@@ -4,6 +4,7 @@ import { setLearnerName, setOnboardingComplete } from '@/lib/onboarding';
 import { seedDatabaseForBeginner } from '@/lib/seedDatabase';
 import { db, getOrCreateUserStats } from '@/lib/db';
 import { PaceChoice } from '@/features/guidedStudy/PaceChoice';
+import { NongLiMing } from '@/features/journey/NongLiMing';
 import type { CourseDuration } from '@/features/guidedStudy/coursePlan';
 import { ThaiLotusIcon as User } from '@/components/ThaiIcons';
 import { ThaiFlameIcon as Sparkles } from '@/components/ThaiIcons';
@@ -65,7 +66,11 @@ export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
       <div className="hidden md:flex md:w-1/2 bg-primary/5 items-center justify-center border-r border-border p-12">
         <div className="text-center space-y-6 max-w-md">
           <div className="w-48 h-48 mx-auto rounded-full flex items-center justify-center shadow-2xl overflow-hidden mb-8">
-            <img src={`${import.meta.env.BASE_URL}logo-purple.svg`} alt="" className="w-full h-full" />
+            {step === 1 ? (
+              <NongLiMing outfit="guide" className="w-full h-full" />
+            ) : (
+              <img src={`${import.meta.env.BASE_URL}logo-purple.svg`} alt="" className="w-full h-full" />
+            )}
           </div>
           <h1 className="text-4xl font-bold font-sarabun text-primary">Nong LiMing</h1>
           <p className="text-xl text-muted-foreground">Your guided path to mastering the Thai language.</p>
@@ -76,7 +81,11 @@ export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
         <div className="max-w-md w-full relative z-10">
           <div className="flex justify-center mb-8 md:hidden">
             <div className="w-24 h-24 rounded-full flex items-center justify-center shadow-lg overflow-hidden">
-              <img src={`${import.meta.env.BASE_URL}logo-purple.svg`} alt="" className="w-full h-full" />
+              {step === 1 ? (
+                <NongLiMing outfit="guide" className="w-full h-full" />
+              ) : (
+                <img src={`${import.meta.env.BASE_URL}logo-purple.svg`} alt="" className="w-full h-full" />
+              )}
             </div>
           </div>
 

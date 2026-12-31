@@ -3,6 +3,7 @@ import { ArrowRight, Check, Play, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ThaiFlameIcon } from '@/components/ThaiIcons';
 import { db } from '@/lib/db';
+import { callout } from '@/lib/ui';
 import { getLearnerName } from '@/lib/onboarding';
 import { getStudyStreak } from '@/lib/study-streak';
 import { useLocalDateKey } from '@/hooks/useLocalDateKey';
@@ -11,9 +12,13 @@ import { dayStatus, lessonAction } from '@/features/guidedStudy/courseProgress';
 import { dueItemsFrom, summarizeItems } from '@/features/guidedStudy/itemMemory';
 import { reviewLabel } from '@/features/guidedStudy/reviewMission';
 import { TempleArtifact } from '@/features/guidedStudy/TempleArtifact';
+import { completedDays } from '@/features/journey/journeyLogic';
+import { JOURNEY_ID } from '@/features/journey/journeyTypes';
 import { NongLiMing } from '@/features/journey/NongLiMing';
+import { LiMingNote } from '@/features/liming/LiMingNote';
+import { tripSummary } from '@/features/liming/tripSummary';
 import { StreetIcon } from '@/features/street/StreetIcon';
-import { planToday, type TodayStep } from './todayPlan';
+import { milestoneToday, pickTodayMessage, planToday, type TodayStep } from './todayPlan';
 
 const primaryButton =
   'mt-6 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-feature-action text-feature-action-foreground px-5 py-4 font-bold hover:brightness-105 transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-feature-foreground';
@@ -172,15 +177,16 @@ export function TodayPage() {
   const dateKey = useLocalDateKey();
   const data = useLiveQuery(async () => {
     try {
-      const [items, progress, stats, streak] = await Promise.all([
+      const [items, progress, stats, streak, journey] = await Promise.all([
         db.itemMemory.toArray(),
         db.missionProgress.toArray(),
         db.userStats.get(1),
         getStudyStreak(),
+        db.journey.get(JOURNEY_ID),
       ]);
-      return { items, progress, duration: stats?.courseDuration ?? 45, streak, error: false };
+      return { items, progress, duration: stats?.courseDuration ?? 45, streak, journey, error: false };
     } catch {
-      return { items: [], progress: [], duration: 45 as const, streak: null, error: true };
+      return { items: [], progress: [], duration: 45 as const, streak: null, journey: undefined, error: true };
     }
   }, [dateKey]);
 
@@ -190,6 +196,15 @@ export function TodayPage() {
   const step = planToday({ days, progress, dueCount: dueItemsFrom(data?.items ?? [], now).length, now });
   const summary = summarizeItems(data?.items ?? [], now);
   const completed = days.filter(day => dayStatus(day, progress) === 'done').length;
+  const trip = tripSummary(data?.journey, completedDays(progress), dateKey);
+  const message = pickTodayMessage({
+    step,
+    streak: data?.streak ?? null,
+    milestone: milestoneToday(days, progress, now),
+    tripStarted: trip.started,
+    jobs: trip.jobsReady,
+    baht: trip.baht,
+  });
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 pb-10">
@@ -221,6 +236,11 @@ export function TodayPage() {
           <p role="alert" className="rounded-2xl border border-destructive/30 p-4 text-sm text-destructive">
             Your progress could not be loaded. Reload the page to try again.
           </p>
+        )}
+        {data && !data.error && (
+          <section className={`${callout} p-3`}>
+            <LiMingNote>{message.text}</LiMingNote>
+          </section>
         )}
         {data ? (
           <section
