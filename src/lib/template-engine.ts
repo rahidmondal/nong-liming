@@ -161,7 +161,6 @@ const DROPPED_TAGS = new Set([
   'template',
   'textarea',
   'title',
-  'video',
 ]);
 
 const ALLOWED_TAGS = new Set([
@@ -257,6 +256,7 @@ function isSafeDeclaration(property: string, value: string): boolean {
   for (const match of value.matchAll(/([a-z-]+)\s*\(/gi)) {
     if (!SAFE_FUNCTIONS.has(match[1].toLowerCase())) return false;
   }
+  if (name.startsWith('margin') && /(^|[\s(,])-\.?\d/.test(value)) return false;
   if (name === 'display') return DISPLAY_VALUES.has(value.trim().toLowerCase());
   if (/(width|height)$/.test(name) && !name.startsWith('border')) return !VIEWPORT_UNIT.test(value);
   return true;
@@ -275,21 +275,64 @@ function safeDeclarations(style: CSSStyleDeclaration): string[] {
 const INTERNAL_CLASSES = new Set(['anki-card', 'card-audio', 'card-media-missing']);
 
 function deckClass(name: string): string {
-  return INTERNAL_CLASSES.has(name) ? name : `deck-${name}`;
+  return INTERNAL_CLASSES.has(name) || name.startsWith('deck-') ? name : `deck-${name}`;
+}
+
+function splitSelectorList(selectorText: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let quote = '';
+  let current = '';
+  for (const char of selectorText) {
+    if (quote) {
+      if (char === quote) quote = '';
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === '(' || char === '[') {
+      depth++;
+    } else if (char === ')' || char === ']') {
+      depth--;
+    } else if (char === ',' && depth === 0) {
+      parts.push(current);
+      current = '';
+      continue;
+    }
+    current += char;
+  }
+  parts.push(current);
+  return parts.map(part => part.trim()).filter(Boolean);
+}
+
+function leavesContainer(selector: string): boolean {
+  let depth = 0;
+  let quote = '';
+  for (let i = 0; i < selector.length; i++) {
+    const char = selector[i];
+    if (quote) {
+      if (char === quote) quote = '';
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === '(' || char === '[') {
+      depth++;
+    } else if (char === ')' || char === ']') {
+      depth--;
+    } else if (depth === 0 && /[\s>+~|]/.test(char)) {
+      return /^\s*[+~|]/.test(selector.slice(i));
+    }
+  }
+  return false;
 }
 
 function scopeSelector(selectorText: string): string | null {
   if (/[\\<>]/.test(selectorText)) return null;
-  const scoped = selectorText
-    .split(',')
-    .map(part => part.trim())
-    .filter(Boolean)
+  const scoped = splitSelectorList(selectorText)
     .map(part => {
       const mapped = part.replace(/\.(-?[_a-zA-Z][\w-]*)/g, (_match, name: string) =>
         name === 'card' ? '.anki-card' : `.${deckClass(name)}`,
       );
       return mapped.startsWith('.anki-card') ? mapped : `.anki-card ${mapped}`;
-    });
+    })
+    .filter(part => !leavesContainer(part));
   return scoped.length > 0 ? scoped.join(', ') : null;
 }
 
@@ -344,6 +387,16 @@ function isAllowedAttr(tag: string, name: string, value: string): boolean {
   return true;
 }
 
+function missingVideoMarker(video: Element): HTMLElement {
+  const source = video.getAttribute('src') ?? video.querySelector('source')?.getAttribute('src') ?? '';
+  const name = source && !/^[a-z][a-z0-9+.-]*:/i.test(source) ? source : 'Video';
+  const marker = video.ownerDocument.createElement('span');
+  marker.className = 'card-media-missing';
+  marker.title = `Video: ${name}`;
+  marker.textContent = `🎞️ ${name}`;
+  return marker;
+}
+
 function cleanChildren(parent: Node): void {
   for (const child of Array.from(parent.childNodes)) {
     if (child.nodeType === Node.TEXT_NODE) continue;
@@ -353,6 +406,10 @@ function cleanChildren(parent: Node): void {
     }
     const element = child as Element;
     const tag = element.tagName.toLowerCase();
+    if (tag === 'video') {
+      element.replaceWith(missingVideoMarker(element));
+      continue;
+    }
     if (DROPPED_TAGS.has(tag)) {
       element.remove();
       continue;

@@ -125,6 +125,18 @@ describe('renderCardSide', () => {
     expect(result).toContain('World');
   });
 
+  it('prefixes FrontSide classes once on the answer side', async () => {
+    const front = await renderCardSide('{{Front}}', { Front: '<span class="thai">ไทย</span>' });
+    const answer = await renderCardSide(
+      '{{FrontSide}}<hr id=answer>{{Back}}',
+      { Back: '<span class="meaning">Thai</span>' },
+      { frontSide: front, css: '.thai { color: red; }' },
+    );
+    expect(answer).toContain('class="deck-thai"');
+    expect(answer).toContain('class="deck-meaning"');
+    expect(answer).not.toContain('deck-deck-');
+  });
+
   it('processes media tags in rendered output', async () => {
     const result = await renderCardSide('{{Audio}}', { Audio: '[sound:test.mp3]' });
     expect(result).toContain('<audio');
@@ -227,6 +239,33 @@ describe('sanitizeCardHtml', () => {
     expect(result).toContain('.anki-card .deck-hint { color: blue; }');
     expect(result).toContain('.anki-card .deck-front { text-align: left; }');
     expect(result).not.toContain('.overlay');
+  });
+
+  it('keeps deck selectors inside the card container', () => {
+    const css = [
+      '.card ~ * { display: none; }',
+      '.card + div { display: none; }',
+      '.card.night~p { color: red; }',
+      '.card:not(.a, .b) ~ * { display: none; }',
+      '.card:not(.a ~ .b) .c { color: red; }',
+      '.card .a ~ .b { color: blue; }',
+      '.card ~ *, .hint { color: green; }',
+    ].join('\n');
+    expect(sanitizeDeckCss(css).split('\n')).toEqual([
+      '.anki-card:not(.deck-a ~ .deck-b) .deck-c { color: red; }',
+      '.anki-card .deck-a ~ .deck-b { color: blue; }',
+      '.anki-card .deck-hint { color: green; }',
+    ]);
+  });
+
+  it('drops negative margins', () => {
+    expect(sanitizeDeckCss('.card { margin-top: -500px; margin-left: 4px; }')).toBe('.anki-card { margin-left: 4px; }');
+    expect(sanitizeCardHtml('<div style="margin: 0 -2em; padding: 4px">x</div>')).not.toContain('-2em');
+  });
+
+  it('marks a dropped video as missing media', () => {
+    const result = sanitizeCardHtml('<video><source src="clip.mp4"></video>');
+    expect(result).toBe('<span class="card-media-missing" title="Video: clip.mp4">🎞️ clip.mp4</span>');
   });
 
   it('sanitizes a rendered card while keeping blob audio', async () => {
