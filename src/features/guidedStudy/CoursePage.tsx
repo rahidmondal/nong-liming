@@ -3,6 +3,8 @@ import { ArrowRight, Check, Play, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Page, PageHeader } from '@/components/Page';
 import { db } from '@/lib/db';
+import { LiMingNote } from '@/features/liming/LiMingNote';
+import { milestoneLine } from '@/features/liming/liMingLines';
 import { COURSE_STAGES, buildCoursePlan, courseDayUrl, type CourseDayKind } from './coursePlan';
 import { courseRows, dayStatus, lessonAction, nextDayOf } from './courseProgress';
 
@@ -128,6 +130,7 @@ export function CoursePage() {
               {days.slice(stage.firstDay - 1, stage.lastDay).map(day => {
                 const status = dayStatus(day, progress);
                 const active = day.id === next?.id;
+                const note = status === 'done' ? milestoneLine(day.day) : null;
                 return (
                   <li key={day.id}>
                     <Link
@@ -150,6 +153,11 @@ export function CoursePage() {
                       </span>
                       <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
                     </Link>
+                    {note && (
+                      <LiMingNote size="h-10 w-10" className="px-2.5 pb-1 text-muted-foreground">
+                        {note}
+                      </LiMingNote>
+                    )}
                   </li>
                 );
               })}
