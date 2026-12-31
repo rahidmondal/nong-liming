@@ -22,6 +22,7 @@ import { CardDetailsPanel } from './CardDetailsPanel';
 import { ReviewPreview } from './ReviewPreview';
 import { addOffering } from '@/features/waikru/useWaiKru';
 import { incrementChallengeProgress } from '@/features/dailyChallenges/challengeGenerator';
+import { localPracticeDate } from '@/types/practice';
 
 type StudyPhase = 'loading' | 'front' | 'back' | 'done';
 
@@ -212,7 +213,7 @@ export function StudyPage() {
 
       // Update daily goal stats
       const stats = await getOrCreateUserStats();
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localPracticeDate();
       let newCount = stats.cardsReviewedToday + 1;
 
       if (stats.lastStudyDate !== today) {
@@ -369,11 +370,11 @@ export function StudyPage() {
 
   const sessionTimeMs = Date.now() - sessionStats.startTime;
 
-  if (isLoading) {
   if (deck === null) {
     return <NotFound title="Deck not found" to="/decks" linkLabel="Back to decks" />;
   }
 
+  if (isLoading) {
     return (
       <div className="min-h-full flex items-center justify-center">
         <motion.div

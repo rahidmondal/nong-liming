@@ -1,4 +1,5 @@
 import { db, getOrCreateUserStats } from '@/lib/db';
+import { localPracticeDate } from '@/types/practice';
 
 function getDaysBetween(date1Str: string, date2Str: string): number {
   const d1 = new Date(date1Str);
@@ -10,7 +11,7 @@ function getDaysBetween(date1Str: string, date2Str: string): number {
 
 export async function checkAndApplyStreakRollover(): Promise<void> {
   const stats = await getOrCreateUserStats();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localPracticeDate();
 
   if (!stats.lastStudyDate || stats.lastStudyDate === today) {
     return; // No rollover needed

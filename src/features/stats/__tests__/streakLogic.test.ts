@@ -2,6 +2,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { checkAndApplyStreakRollover } from '../lib/streakLogic';
 import { db } from '@/lib/db';
+import { localPracticeDate } from '@/types/practice';
 
 // Mock Dexie
 vi.mock('@/lib/db', () => {
@@ -33,8 +34,8 @@ describe('streakLogic', () => {
   });
 
   it('consumes a freeze token if a day is missed and goal was not met', async () => {
-    const today = new Date().toISOString().slice(0, 10);
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const today = localPracticeDate();
+    const yesterday = localPracticeDate(new Date(Date.now() - 86400000));
 
     // Mock user stats: missed yesterday, had 2 tokens
     vi.mocked(getOrCreateUserStats).mockResolvedValue({
@@ -65,8 +66,8 @@ describe('streakLogic', () => {
   });
 
   it('does NOT consume a token if the goal was met on the last study date', async () => {
-    const today = new Date().toISOString().slice(0, 10);
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const today = localPracticeDate();
+    const yesterday = localPracticeDate(new Date(Date.now() - 86400000));
 
     vi.mocked(getOrCreateUserStats).mockResolvedValue({
       id: 1,
@@ -96,8 +97,8 @@ describe('streakLogic', () => {
   });
 
   it('consumes multiple tokens for multiple missed days', async () => {
-    const today = new Date().toISOString().slice(0, 10);
-    const threeDaysAgo = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
+    const today = localPracticeDate();
+    const threeDaysAgo = localPracticeDate(new Date(Date.now() - 3 * 86400000));
 
     vi.mocked(getOrCreateUserStats).mockResolvedValue({
       id: 1,
@@ -128,8 +129,8 @@ describe('streakLogic', () => {
   });
 
   it('bottoms out at 0 tokens if not enough are available', async () => {
-    const today = new Date().toISOString().slice(0, 10);
-    const fiveDaysAgo = new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10);
+    const today = localPracticeDate();
+    const fiveDaysAgo = localPracticeDate(new Date(Date.now() - 5 * 86400000));
 
     vi.mocked(getOrCreateUserStats).mockResolvedValue({
       id: 1,
