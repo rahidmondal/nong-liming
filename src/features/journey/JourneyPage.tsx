@@ -1,9 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BookOpenText, Coins, Footprints, Truck } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '@/components/Dialog';
 import { Page, PageHeader } from '@/components/Page';
+import { SignDialog } from '@/features/street/SignDialog';
 import { STREET_SIGNS } from '@/features/street/streetContent';
+import { ThaiGlyphs } from '@/features/street/ThaiGlyphs';
 import { knownItemIds, readText, type Reading } from '@/features/street/thaiReading';
 import { useLocalDateKey } from '@/hooks/useLocalDateKey';
 import { db } from '@/lib/db';
@@ -41,12 +43,24 @@ import { PlaceScene } from './PlaceScene';
 import { Prologue } from './Prologue';
 import { Reunion } from './Reunion';
 import { StreetStop } from './StreetStop';
+import { useSignStamps } from './useSignStamps';
+import { JourneyWorld, type JourneyWorldHandle, type PromptInfo } from './world/JourneyWorld';
+import { WORLD_LAYOUTS } from './world/worldLayouts';
+import type { SignView } from './world/worldScene';
+import type { WorldTarget } from './world/worldTypes';
 
 const SIGNS: SignText[] = [
   ...new Map<string, SignText>(
     [...STREET_SIGNS, ...PLACES.flatMap(place => place.signs.map(entry => entry.sign))].map(sign => [sign.id, sign]),
   ).values(),
 ];
+
+const CHORE_ACTIONS: Record<Chore['type'], string> = {
+  talk: 'Talk',
+  read: 'Read',
+  pay: 'Pay',
+  directions: 'Help',
+};
 
 interface ActiveChore {
   chore: Chore;
@@ -85,13 +99,21 @@ export function JourneyPage() {
   const [saveError, setSaveError] = useState(false);
   const [boarding, setBoarding] = useState(false);
   const [reunion, setReunion] = useState(false);
+  const [riding, setRiding] = useState(false);
+  const [worldLive, setWorldLive] = useState(false);
+  const world = useRef<JourneyWorldHandle>(null);
+  const signs = useSignStamps();
   const lock = useRef(false);
   const choresHeading = useRef<HTMLHeadingElement>(null);
   const placeHeading = useRef<HTMLHeadingElement>(null);
+  const savedPlace = useRef<PlaceId>(stored.place);
 
   const city = cityOf(state.city);
   const places = cityPlaces(city.id);
   const place = places.find(entry => entry.id === state.place) ?? places[0];
+  useLayoutEffect(() => {
+    savedPlace.current = place.id;
+  });
   const placeChores = cityChores(city.id).filter(chore => chore.place === place.id);
   const statuses = new Map<string, ChoreStatus>(
     placeChores.map(chore => [chore.id, choreStatus(chore, state, completed, today)]),
@@ -102,6 +124,83 @@ export function JourneyPage() {
   const messages = unlockedMessages(state, completed);
   const destination = places.find(entry => entry.id === travelTo) ?? null;
   const ride = city.ride;
+  const worldLayout = place.id === 'street' ? undefined : WORLD_LAYOUTS[city.id];
+  const cityId = city.id;
+  const allStatuses = useMemo(
+    () =>
+      new Map<string, ChoreStatus>(cityChores(cityId).map(chore => [chore.id, choreStatus(chore, state, completed, today)])),
+    [cityId, state, completed, today],
+  );
+  const signViews = useMemo(
+    () =>
+      new Map<string, SignView>(
+        cityPlaces(cityId).flatMap(entry =>
+          entry.signs.flatMap(({ sign }) => {
+            const reading = readings.get(sign.id);
+            return reading ? [[sign.id, { reading, tone: sign.tone, english: sign.en }] as const] : [];
+          }),
+        ),
+      ),
+    [cityId, readings],
+  );
+  const placeSigns = place.signs.flatMap(({ sign }) => {
+    const full = STREET_SIGNS.find(entry => entry.id === sign.id);
+    const reading = readings.get(sign.id);
+    return full && reading ? [{ sign: full, reading }] : [];
+  });
+
+  const describe = (target: WorldTarget): PromptInfo | null => {
+    if (target.kind === 'chore') {
+      const chore = cityChores(city.id).find(entry => entry.id === target.id);
+      if (!chore) return null;
+      const status = allStatuses.get(chore.id) ?? 'locked';
+      if (status === 'locked')
+        return { title: chore.title, detail: `Unlocks after Day ${String(chore.requiresDay)}`, state: 'locked', action: '' };
+      if (status === 'done') return { title: chore.title, detail: 'Done today. Come back tomorrow.', state: 'done', action: '' };
+      return { title: chore.title, detail: `${String(chore.pay)} baht`, state: 'ready', action: CHORE_ACTIONS[chore.type] };
+    }
+    if (target.kind === 'sign') {
+      const reading = readings.get(target.id);
+      const sign = STREET_SIGNS.find(entry => entry.id === target.id);
+      if (!reading || !sign) return null;
+      return reading.readable
+        ? { title: sign.en.charAt(0).toUpperCase() + sign.en.slice(1), detail: 'You can read this', state: 'ready', action: 'Read' }
+        : {
+            title: `${String(reading.known)} of ${String(reading.total)} letters known`,
+            detail: 'See which letters you need',
+            state: 'ready',
+            action: 'Look',
+          };
+    }
+    if (!ride) return null;
+    return { title: `Take a ${ride.name}`, detail: `${String(ride.fare)} baht a ride`, state: 'ready', action: 'Ride' };
+  };
+
+  const enterZone = useCallback((next: PlaceId) => {
+    void changeJourney(current => moveTo(current, next, false))
+      .then(saved => {
+        if (saved) setLatest(saved);
+        setSaveError(false);
+      })
+      .catch(() => {
+        setSaveError(true);
+        world.current?.restoreZone(next, savedPlace.current);
+      });
+  }, []);
+
+  const interact = (target: WorldTarget) => {
+    if (target.kind === 'ride') {
+      if (ride) setRiding(true);
+      return;
+    }
+    if (target.kind === 'sign') {
+      const sign = STREET_SIGNS.find(entry => entry.id === target.id);
+      if (sign) signs.setOpen(sign);
+      return;
+    }
+    const chore = cityChores(city.id).find(entry => entry.id === target.id);
+    if (chore && allStatuses.get(chore.id) === 'ready') setActive({ chore, questions: buildQuestions(chore, completed, today) });
+  };
 
   const save = async (change: Parameters<typeof changeJourney>[0]) => {
     setSaveError(false);
@@ -124,7 +223,23 @@ export function JourneyPage() {
     if (!travelTo || lock.current) return;
     lock.current = true;
     try {
-      if (await save(current => moveTo(current, travelTo, ride))) setTravelTo(null);
+      if (await save(current => moveTo(current, travelTo, ride))) {
+        world.current?.teleport(travelTo);
+        setTravelTo(null);
+      }
+    } finally {
+      lock.current = false;
+    }
+  };
+
+  const rideTo = async (to: PlaceId) => {
+    if (lock.current) return;
+    lock.current = true;
+    try {
+      if (await save(current => moveTo(current, to, true))) {
+        world.current?.teleport(to);
+        setRiding(false);
+      }
     } finally {
       lock.current = false;
     }
@@ -277,6 +392,20 @@ export function JourneyPage() {
                   </h2>
                   {place.id === 'street' ? (
                     <StreetStop readings={readings} introduced={introduced} />
+                  ) : worldLayout ? (
+                    <JourneyWorld
+                      key={city.id}
+                      ref={world}
+                      layout={worldLayout}
+                      place={place.id}
+                      statuses={allStatuses}
+                      signs={signViews}
+                      describe={describe}
+                      onZone={enterZone}
+                      onInteract={interact}
+                      onLive={setWorldLive}
+                      fallback={<PlaceScene place={place} readings={readings} />}
+                    />
                   ) : (
                     <PlaceScene place={place} readings={readings} />
                   )}
@@ -307,6 +436,48 @@ export function JourneyPage() {
                     }}
                   />
                 </section>
+                {worldLive && worldLayout && placeSigns.length > 0 && (
+                  <section aria-labelledby="journey-signs" className="space-y-3">
+                    <div>
+                      <h2 id="journey-signs" className="text-xl font-bold">
+                        Signs here
+                      </h2>
+                      <p className="text-sm text-muted-foreground">Letters you know come into focus.</p>
+                    </div>
+                    <ul className="grid gap-2 sm:grid-cols-2">
+                      {placeSigns.map(({ sign, reading }) => (
+                        <li key={sign.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              signs.setOpen(sign);
+                            }}
+                            className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left hover:border-primary"
+                          >
+                            <span className="grid min-h-10 min-w-14 shrink-0 place-items-center rounded-xl bg-primary/10 px-2 text-lg font-bold text-primary">
+                              <ThaiGlyphs glyphs={reading.glyphs} />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="sr-only" lang="th">
+                                {sign.thai}
+                              </span>
+                              <span className="block text-sm font-semibold">
+                                {reading.readable ? sign.en.charAt(0).toUpperCase() + sign.en.slice(1) : 'Not readable yet'}
+                              </span>
+                              <span className="block text-xs text-muted-foreground">
+                                {reading.readable
+                                  ? signs.stamped.has(sign.id)
+                                    ? 'Stamped'
+                                    : 'You can read every letter'
+                                  : `${String(reading.known)} of ${String(reading.total)} letters known`}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
               </div>
               <div className="space-y-6">
                 {gate && city.gate && (
@@ -364,6 +535,48 @@ export function JourneyPage() {
             });
           }}
         />
+      )}
+      {worldLive && (
+        <SignDialog
+          sign={signs.open}
+          reading={signs.open ? (readings.get(signs.open.id) ?? null) : null}
+          stamped={signs.open ? signs.stamped.has(signs.open.id) : false}
+          introduced={introduced}
+          stamping={signs.stamping}
+          stampError={signs.stampError}
+          onStamp={() => void signs.stamp()}
+          onClose={() => {
+            signs.setOpen(null);
+          }}
+        />
+      )}
+      {riding && ride && (
+        <Dialog
+          open
+          onClose={() => {
+            setRiding(false);
+          }}
+          title={`Take a ${ride.name}`}
+          description={`Hop on for ${String(ride.fare)} baht and ride to another part of ${city.name}.`}
+        >
+          <div className="grid gap-2">
+            {places
+              .filter(entry => entry.id !== state.place)
+              .map(entry => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  className={buttonPrimary}
+                  disabled={state.baht < ride.fare}
+                  onClick={() => void rideTo(entry.id)}
+                >
+                  <Truck className="h-4 w-4" />
+                  {entry.name} ({ride.fare} baht)
+                </button>
+              ))}
+            {state.baht < ride.fare && <p className="text-xs text-muted-foreground">Do a job first to earn the fare.</p>}
+          </div>
+        </Dialog>
       )}
       {destination && (
         <Dialog

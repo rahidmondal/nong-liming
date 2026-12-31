@@ -13,7 +13,8 @@ const graph = (key, seen = new Set()) => {
 };
 const files = keys => [...keys].map(key => manifest[key].file);
 const startup = files(graph('index.html'));
-const forbidden = /LearningCurve|WritingPad|apkg-parser|backup-utils|templeScene|jszip/;
+const forbidden = /LearningCurve|WritingPad|apkg-parser|backup-utils|templeScene|worldScene|\/three-|jszip/;
+const optional3d = new Set(['templeScene', 'worldScene', 'three']);
 assert(!startup.some(file => forbidden.test(file)), 'Heavy tools leaked into the startup dependency graph');
 const rawBytes = startup.reduce((sum, file) => sum + readFileSync(`dist/${file}`).length, 0);
 const gzipBytes = startup.reduce((sum, file) => sum + gzipSync(readFileSync(`dist/${file}`)).length, 0);
@@ -28,7 +29,7 @@ for (const [page, feature] of [['MePage', 'LearningCurve'], ['BuilderPage', 'Wri
 const sw = readFileSync('dist/sw.js', 'utf8');
 for (const entry of Object.values(manifest)) {
   if (!entry.file.endsWith('.js')) continue;
-  if (entry.name === 'templeScene') assert(!sw.includes(entry.file), 'Optional 3D should not download during app installation');
+  if (optional3d.has(entry.name)) assert(!sw.includes(entry.file), 'Optional 3D should not download during app installation');
   else assert(sw.includes(entry.file), `Study code missing from offline precache: ${entry.file}`);
 }
 const result = { startupFiles: startup, startupBytes: rawBytes, startupGzipBytes: gzipBytes, previousStartupBytes: baseline.entryBytes, reductionPercent: Math.round((1 - rawBytes / baseline.entryBytes) * 100), note: 'Build artifact sizes, not measured device loading times. Study chunks precache after window load; optional 3D caches after use.' };

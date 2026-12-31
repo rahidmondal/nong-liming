@@ -110,7 +110,7 @@ export default defineConfig({
       },
       workbox: {
         // Core screens stay precached. Optional 3D is cached only after it is opened.
-        globIgnores: ['**/templeScene-*.js'],
+        globIgnores: ['**/templeScene-*.js', '**/worldScene-*.js', '**/three-*.js'],
         runtimeCaching: [
           {
             urlPattern: ({ request }) => request.mode === 'navigate',
@@ -163,7 +163,16 @@ export default defineConfig({
       '@': resolve(__dirname, 'src'),
     },
   },
-  build: { manifest: true },
+  build: {
+    manifest: true,
+    rolldownOptions: {
+      output: {
+        advancedChunks: {
+          groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]build[\\/]/ }],
+        },
+      },
+    },
+  },
   define: {
     'import.meta.env.PACKAGE_VERSION': JSON.stringify(packageJson.version),
   },
