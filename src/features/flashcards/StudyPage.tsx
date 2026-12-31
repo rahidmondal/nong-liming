@@ -25,10 +25,10 @@ import { addOffering } from '@/features/waikru/useWaiKru';
 type StudyPhase = 'loading' | 'front' | 'back' | 'done';
 
 const QUALITY_BUTTONS: { label: string; key: QualityLabel; color: string }[] = [
-  { label: 'Again', key: 'again', color: 'bg-red-500 hover:bg-red-600' },
-  { label: 'Hard', key: 'hard', color: 'bg-fuchsia-500 hover:bg-fuchsia-600' },
-  { label: 'Good', key: 'good', color: 'bg-purple-500 hover:bg-purple-600' },
-  { label: 'Easy', key: 'easy', color: 'bg-violet-500 hover:bg-violet-600' },
+  { label: 'Again', key: 'again', color: 'bg-destructive text-destructive-foreground' },
+  { label: 'Hard', key: 'hard', color: 'bg-secondary text-secondary-foreground' },
+  { label: 'Good', key: 'good', color: 'bg-success text-background' },
+  { label: 'Easy', key: 'easy', color: 'bg-primary text-primary-foreground' },
 ];
 
 interface CardWithNote {
@@ -354,7 +354,7 @@ export function StudyPage() {
           <h1 className="text-xl font-bold text-foreground truncate">{deck.name}</h1>
           {!isEmpty && phase !== 'done' && (
             <p className="text-xs text-muted-foreground">
-              {currentIndex + 1} / {queue.length} cards
+              {currentIndex + 1} / {queue.length} {queue.length === 1 ? 'card' : 'cards'}
             </p>
           )}
         </div>
@@ -441,7 +441,7 @@ export function StudyPage() {
                       {phase === 'front' ? 'Question' : 'Answer'}
                     </p>
                     <div
-                      className="text-lg font-medium text-foreground leading-relaxed card-content overflow-auto max-h-96 w-full wrap-break-word"
+                      className={`${phase === 'front' ? 'text-[clamp(2.25rem,9vw,3.5rem)] leading-snug' : 'text-[clamp(1.25rem,5vw,1.75rem)] leading-relaxed'} font-medium text-foreground card-content overflow-auto max-h-96 w-full wrap-break-word`}
                       dangerouslySetInnerHTML={{
                         __html: phase === 'front' ? renderedContent.question : renderedContent.answer,
                       }}
@@ -479,7 +479,7 @@ export function StudyPage() {
                     key={btn.key}
                     onClick={() => void handleRate(btn.key)}
                     disabled={isProcessing}
-                    className={`px-3 py-3 ${btn.color} text-white rounded-xl font-medium text-sm shadow-md hover:shadow-lg transition-all disabled:opacity-50 flex flex-col items-center gap-0.5`}
+                    className={`px-3 py-3 ${btn.color} rounded-xl font-medium text-sm shadow-md hover:shadow-lg hover:brightness-110 transition-all disabled:opacity-50 flex flex-col items-center gap-0.5`}
                   >
                     <span>{btn.label}</span>
                     {intervalPreviews && <span className="text-[10px] opacity-80">{intervalPreviews[btn.key]}</span>}

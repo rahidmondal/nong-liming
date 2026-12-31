@@ -302,7 +302,7 @@ export function DecksPage() {
                           <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                             <span className="flex items-center gap-1">
                               <Layers className="w-3 h-3" />
-                              {counts?.total ?? '...'} cards
+                              {counts ? `${String(counts.total)} ${counts.total === 1 ? 'card' : 'cards'}` : '... cards'}
                             </span>
                             {counts && counts.newCount + counts.learningCount + counts.reviewCount > 0 && (
                               <span className="flex items-center gap-1 font-medium">

@@ -65,6 +65,8 @@ export async function parseMedia(html: string): Promise<string> {
 const CARD_BASE_CSS = `.anki-card {
   color: var(--foreground) !important;
   background-color: transparent !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
   position: relative;
   contain: paint;
   overflow: hidden;
@@ -88,8 +90,8 @@ const CARD_BASE_CSS = `.anki-card {
 .card-media-missing {
   display: inline-block;
   padding: 0.25rem 0.5rem;
-  background: hsl(var(--muted));
-  color: hsl(var(--muted-foreground));
+  background: var(--muted);
+  color: var(--muted-foreground);
   border-radius: 0.375rem;
   font-size: 0.75rem;
   margin: 0.25rem 0;
