@@ -1,9 +1,9 @@
+import { BackButton } from '@/components/BackButton';
 import { ModeToggle } from '@/components/mode-toggle';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Blocks, PenLine } from 'lucide-react';
+import { Blocks, PenLine } from 'lucide-react';
 import { lazy, useState } from 'react';
 import { PageBoundary } from '@/components/PageBoundary';
-import { Link } from 'react-router-dom';
 import { WordBuilder } from './word-builder/WordBuilder';
 const WritingPad = lazy(() => import('./writing-pad/WritingPad').then(module => ({ default: module.WritingPad })));
 
@@ -29,10 +29,7 @@ export function BuilderPage() {
     <div className="min-h-full flex flex-col p-4 sm:p-6 max-w-5xl mx-auto">
       {/* Header */}
       <header className="w-full flex justify-between items-center py-4">
-        <Link to="/" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
-          <ArrowLeft className="w-5 h-5" />
-          <span className="text-sm font-medium">Back</span>
-        </Link>
+        <BackButton fallback="/practice" />
         <h1 className="text-xl font-bold text-foreground">Builder</h1>
         <ModeToggle />
       </header>

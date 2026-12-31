@@ -7,7 +7,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { motion } from 'framer-motion';
 import { ThaiManuscriptIcon as Layers, ThaiManuscriptIcon as Library } from '@/components/ThaiIcons';
 import { ThaiFlameIcon as Sparkles } from '@/components/ThaiIcons';
-import { ArrowLeft, BarChart3, Clock, Download, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { BarChart3, Clock, Download, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { BackButton } from '@/components/BackButton';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AddCardDialog } from './AddCardDialog';
@@ -151,18 +152,16 @@ export function DecksPage() {
       {/* Header */}
       <header className="w-full flex justify-between items-center py-6">
         <div className="flex items-center gap-3">
-          <Link to="/" className="p-2 -ml-2 rounded-lg hover:bg-card transition-colors" aria-label="Back to home">
-            <ArrowLeft className="w-5 h-5 text-muted-foreground" />
-          </Link>
+          <BackButton fallback="/review" />
           <h1 className="text-2xl font-bold text-primary font-sarabun flex items-center gap-2">
             <Library className="w-6 h-6" />
-            My Decks
+            Flashcards
           </h1>
         </div>
         <Link
-          to="/stats"
+          to="/me"
           className="p-2 rounded-lg hover:bg-card transition-colors text-muted-foreground hover:text-primary"
-          aria-label="View statistics"
+          aria-label="Your progress"
         >
           <BarChart3 className="w-5 h-5" />
         </Link>

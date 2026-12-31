@@ -21,17 +21,17 @@ vi.mock('driver.js', () => ({
 function call(hook: DriverHook | undefined) {
   if (hook) Reflect.apply(hook, undefined, [undefined, {}, {}]);
 }
-function Page({ hideReference = false }: { hideReference?: boolean }) {
+function Page({ hideReview = false }: { hideReview?: boolean }) {
   useTutorial();
   const location = useLocation();
   return <>
     <output data-testid="route">{location.pathname}</output>
     <button onClick={replayTutorial}>Replay</button>
-    {TUTORIAL_STEPS.filter((step) => step.route === location.pathname && !(hideReference && step.route === '/reference')).map((step) => <div key={step.element} id={step.element.slice(1)}>{step.title}</div>)}
+    {TUTORIAL_STEPS.filter((step) => step.route === location.pathname && !(hideReview && step.route === '/review')).map((step) => <div key={step.element} id={step.element.slice(1)}>{step.title}</div>)}
   </>;
 }
-function mount(route = '/', hideReference = false, strict = false) {
-  const app = <MemoryRouter initialEntries={[route]}><Page hideReference={hideReference} /></MemoryRouter>;
+function mount(route = '/', hideReview = false, strict = false) {
+  const app = <MemoryRouter initialEntries={[route]}><Page hideReview={hideReview} /></MemoryRouter>;
   return render(strict ? <StrictMode>{app}</StrictMode> : app);
 }
 function replay() {
@@ -66,7 +66,7 @@ describe('cross-route tutorial lifecycle', () => {
     await next();
     await next();
     act(() => { call(view.config.onNextClick); });
-    await waitFor(() => { expect(screen.getByTestId('route')).toHaveTextContent('/reference'); });
+    await waitFor(() => { expect(screen.getByTestId('route')).toHaveTextContent('/review'); });
     expect(view.drives).toEqual([0, 1, 2]);
     app.rerender(<MemoryRouter initialEntries={['/']}><Page /></MemoryRouter>);
     await waitFor(() => { expect(view.drives).toEqual([0, 1, 2, 3]); });

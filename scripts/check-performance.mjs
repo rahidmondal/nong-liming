@@ -19,7 +19,7 @@ const rawBytes = startup.reduce((sum, file) => sum + readFileSync(`dist/${file}`
 const gzipBytes = startup.reduce((sum, file) => sum + gzipSync(readFileSync(`dist/${file}`)).length, 0);
 assert(rawBytes < 700_000, `Startup JavaScript exceeded the 700 KB budget: ${rawBytes}`);
 
-for (const [page, feature] of [['StatsPage', 'LearningCurve'], ['BuilderPage', 'WritingPad'], ['DecksPage', 'apkg-parser'], ['SettingsPage', 'backup-utils']]) {
+for (const [page, feature] of [['MePage', 'LearningCurve'], ['BuilderPage', 'WritingPad'], ['DecksPage', 'apkg-parser'], ['SettingsPage', 'backup-utils']]) {
   const key = Object.keys(manifest).find(key => manifest[key].name === page);
   assert(key, `Missing route chunk: ${page}`);
   assert(!files(graph(key)).some(file => file.includes(feature)), `${feature} loads before the user opens it`);
