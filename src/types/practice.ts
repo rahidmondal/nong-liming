@@ -1,4 +1,4 @@
-export const PRACTICE_KINDS = ['tone', 'reading', 'sentence', 'word'] as const;
+export const PRACTICE_KINDS = ['tone', 'reading', 'sentence', 'word', 'street'] as const;
 export type PracticeKind = (typeof PRACTICE_KINDS)[number];
 
 export interface PracticeActivity {

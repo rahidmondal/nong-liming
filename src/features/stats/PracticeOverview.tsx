@@ -14,6 +14,7 @@ const activities: { kind: ActivityKind; title: string; unit: string; path: strin
   { kind: 'word', title: 'Word builder', unit: 'patterns practised', path: '/builder' },
   { kind: 'reading', title: 'Reading', unit: 'passage practice entries', path: '/reading' },
   { kind: 'sentence', title: 'Sentence practice', unit: 'sentence practice entries', path: '/sentence-practice' },
+  { kind: 'street', title: 'Thai street', unit: 'signs read and stamped', path: '/street' },
 ];
 
 export function PracticeOverview() {
@@ -30,6 +31,7 @@ export function PracticeOverview() {
         reading,
         sentence,
         word,
+        street,
         correctTones,
       ] = await Promise.all([
         db.missionProgress.toArray(),
@@ -42,6 +44,7 @@ export function PracticeOverview() {
         db.practiceActivities.where('kind').equals('reading').count(),
         db.practiceActivities.where('kind').equals('sentence').count(),
         db.practiceActivities.where('kind').equals('word').count(),
+        db.practiceActivities.where('kind').equals('street').count(),
         db.practiceActivities.where('[kind+outcome]').equals(['tone', 'correct']).count(),
       ]);
       return {
@@ -52,7 +55,7 @@ export function PracticeOverview() {
           reviewCount,
           recentReviews,
           recentActivities,
-          activityCounts: { tone, reading, sentence, word },
+          activityCounts: { tone, reading, sentence, word, street },
           correctTones,
         }),
         error: false,

@@ -12,7 +12,7 @@ describe('unified practice summary', () => {
       writing: [{ character: 'ก', attempts: 3, lastAttempt: 80 }],
       reviewCount: 12,
       recentReviews: [{ id: 1, reviewedAt: new Date(70) }],
-      activityCounts: { tone: 4, reading: 1, sentence: 2, word: 3 },
+      activityCounts: { tone: 4, reading: 1, sentence: 2, word: 3, street: 0 },
       correctTones: 2,
       recentActivities: [{ id: 'read-1', kind: 'reading', label: 'Nick’s story', occurredAt: 110 }],
     });
@@ -38,7 +38,7 @@ describe('unified practice summary', () => {
       writing: [],
       reviewCount: 0,
       recentReviews: [],
-      activityCounts: { tone: 0, reading: 0, sentence: 0, word: 0 },
+      activityCounts: { tone: 0, reading: 0, sentence: 0, word: 0, street: 0 },
       correctTones: 0,
       recentActivities: [],
     });
@@ -56,7 +56,7 @@ describe('unified practice summary', () => {
       writing: [],
       reviewCount: 0,
       recentReviews: [],
-      activityCounts: { tone: 0, reading: 0, sentence: 0, word: 0 },
+      activityCounts: { tone: 0, reading: 0, sentence: 0, word: 0, street: 0 },
       correctTones: 0,
       recentActivities: [],
     });
