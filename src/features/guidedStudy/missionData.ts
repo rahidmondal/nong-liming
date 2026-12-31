@@ -675,7 +675,7 @@ const vowelLessons: Mission[] = [
     'vowel-diphthongs',
     'Vowels that glide',
     ['เอียะ', 'เอีย', 'เอือะ', 'เอือ', 'อัวะ', 'อัว'],
-    'A diphthong moves between vowel qualities within one syllable. Learn ia, uea, and ua as complete spelling patterns. Their short open forms are rare; prioritize recognizing them, then practice the common long forms in real words.',
+    'A diphthong moves between vowel qualities within one syllable. Learn ia, uea, and ua as complete spelling patterns. Their short open forms are rare; prioritize recognizing them, then practise the common long forms in real words.',
     [note('เสีย', 'lose / damaged · sǐa'), note('เรือ', 'boat · reua'), note('ตัว', 'body / classifier · dtua')],
     [
       choice(
@@ -1239,7 +1239,7 @@ const clusters = mission(
 const recovery = mission(
   'recovery',
   'Keep a conversation going',
-  'You do not need to understand every word to keep talking. Practice saying that you did not understand, asking for repetition, and asking for slower speech. These are useful responses in their own right. The model uses ครับ; polite forms can vary by speaker.',
+  'You do not need to understand every word to keep talking. Practise saying that you did not understand, asking for repetition, and asking for slower speech. These are useful responses in their own right. The model uses ครับ; polite forms can vary by speaker.',
   [
     note('ไม่เข้าใจครับ', 'I do not understand.'),
     note('พูดอีกครั้งได้ไหมครับ?', 'Could you say that again?'),
@@ -1410,7 +1410,7 @@ const reading = mission(
 const checkpoint = mission(
   'checkpoint',
   'Put your first Thai course together',
-  'This final checkpoint combines reading, written tone reasoning, price understanding, and a practical response. It is a sample of the skills you have practiced, not a fluency certificate. Try the questions before opening help; the notes are here whenever you need a refresher.',
+  'This final checkpoint combines reading, written tone reasoning, price understanding, and a practical response. It is a sample of the skills you have practised, not a fluency certificate. Try the questions before opening help; the notes are here whenever you need a refresher.',
   [
     note('มา / หมา / ม้า', 'come / dog / horse', 'The written initial pattern and tone mark distinguish these words.'),
     note('สองร้อยห้าสิบบาท', '250 baht'),

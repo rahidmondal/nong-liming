@@ -1,7 +1,7 @@
-import { BackButton } from '@/components/BackButton';
-import { ThaiManuscriptIcon as BookOpenText } from '@/components/ThaiIcons';
+import { Page, PageHeader } from '@/components/Page';
 import { SmartText } from '@/components/SmartText';
 import { PracticeSaveButton } from '@/components/PracticeSaveButton';
+import { card } from '@/lib/ui';
 
 const SAMPLE_STORY = `กาลครั้งหนึ่งนานมาแล้ว มีเด็กผู้ชายคนหนึ่งชื่อ นิก เขาชอบไปโรงเรียนมาก
 ทุกวันนิกจะตื่นเช้า กินข้าว แล้วเดินไปโรงเรียน
@@ -9,28 +9,22 @@ const SAMPLE_STORY = `กาลครั้งหนึ่งนานมาแ�
 
 export function ReadingPage() {
   return (
-    <div className="min-h-full flex flex-col p-6 max-w-2xl mx-auto">
-      <header className="flex items-center gap-3 py-4 mb-2">
-        <BackButton fallback="/practice" />
-        <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <BookOpenText className="w-6 h-6 text-primary" />
-          Smart Reading
-        </h1>
-      </header>
+    <Page>
+      <PageHeader
+        back="/practice"
+        title="Reading"
+        description="Read a short story. Tap an underlined word to see what it means."
+      />
 
-      <main className="flex-1 flex flex-col gap-4">
-        <div className="p-6 bg-card rounded-2xl border border-border shadow-sm">
-          <h2 className="text-xl font-bold text-primary font-sarabun mb-4">เรื่องของนิก (Nick's Story)</h2>
+      <main>
+        <section className={`${card} p-6`}>
+          <h2 className="text-xl font-bold font-sarabun mb-4">เรื่องของนิก (Nick's Story)</h2>
           <SmartText text={SAMPLE_STORY} className="text-2xl font-sarabun whitespace-pre-wrap" />
           <div className="mt-6">
             <PracticeSaveButton kind="reading" contentKey="nicks-story" label="Nick’s story" />
           </div>
-        </div>
-
-        <p className="text-sm text-muted-foreground mt-4 text-center">
-          Tap on any highlighted word to view its meaning and add it to your flashcards.
-        </p>
+        </section>
       </main>
-    </div>
+    </Page>
   );
 }

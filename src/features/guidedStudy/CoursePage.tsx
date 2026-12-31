@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowRight, Check, Play, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Page, PageHeader } from '@/components/Page';
 import { db } from '@/lib/db';
 import { COURSE_STAGES, buildCoursePlan, courseDayUrl, type CourseDayKind } from './coursePlan';
 import { courseRows, dayStatus, lessonAction, nextDayOf } from './courseProgress';
@@ -22,18 +23,21 @@ export function CoursePage() {
     .filter(row => row.lastCompletedAt)
     .sort((a, b) => (b.lastCompletedAt ?? 0) - (a.lastCompletedAt ?? 0))
     .at(0);
+  const latestAnswers = latest ? (latest.lastIndependent ?? latest.bestIndependent) : 0;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 pb-10">
-      <header className="py-6">
-        <h1 className="text-3xl font-bold tracking-tight">Course</h1>
-        <p className="text-muted-foreground mt-1">
-          {duration} days: script, everyday Thai, and time to practise.{' '}
-          <Link to="/settings" className="text-primary font-semibold">
-            Change pace
-          </Link>
-        </p>
-      </header>
+    <Page>
+      <PageHeader
+        title="Course"
+        description={
+          <>
+            {duration} days: script, everyday Thai, and time to practise.{' '}
+            <Link to="/settings" className="text-primary font-semibold">
+              Change pace
+            </Link>
+          </>
+        }
+      />
       <main className="space-y-6">
         <section
           id="nav-course"
@@ -66,7 +70,7 @@ export function CoursePage() {
               <Link
                 id="nav-daily-session"
                 to={courseDayUrl(next)}
-                className="mt-5 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-feature-action text-feature-action-foreground px-5 py-4 font-bold hover:bg-white transition-colors"
+                className="mt-5 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-feature-action text-feature-action-foreground px-5 py-4 font-bold hover:brightness-105 transition"
               >
                 {dayStatus(next, progress) === 'retry' ? (
                   <RotateCcw className="w-5 h-5" />
@@ -108,8 +112,8 @@ export function CoursePage() {
             <div>
               <p className="font-semibold text-sm">Your latest step forward</p>
               <p className="text-sm text-muted-foreground mt-1">
-                {latest.lastIndependent ?? latest.bestIndependent} answers on the first try without hints in your latest
-                completed lesson.
+                {latestAnswers} {latestAnswers === 1 ? 'answer' : 'answers'} on the first try without hints in your
+                latest completed lesson.
               </p>
             </div>
           </div>
@@ -153,6 +157,6 @@ export function CoursePage() {
           </section>
         ))}
       </main>
-    </div>
+    </Page>
   );
 }

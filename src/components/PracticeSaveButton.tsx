@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { recordPractice } from '@/lib/practice-activity';
 import { localDateKey } from '@/lib/local-date';
 import type { PracticeKind } from '@/types/practice';
+import { buttonSoft } from '@/lib/ui';
 
 export function PracticeSaveButton({
   kind,
@@ -49,7 +50,7 @@ export function PracticeSaveButton({
         type="button"
         onClick={() => void save()}
         disabled={disabled || saving || isSaved || !saved}
-        className="rounded-xl px-4 py-2.5 border border-primary/30 bg-primary/10 text-primary font-semibold text-sm disabled:opacity-50 hover:bg-primary/15"
+        className={buttonSoft}
       >
         {isSaved ? 'Saved to your progress today' : saving ? 'Saving practice…' : 'I practised this'}
       </button>
@@ -59,7 +60,7 @@ export function PracticeSaveButton({
         </p>
       )}
       <p className="text-xs text-muted-foreground">
-        One entry per item per day. This records practice, not a correctness score.
+        Counts once a day in your progress. It isn’t a score.
       </p>
     </div>
   );

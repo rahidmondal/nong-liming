@@ -24,17 +24,25 @@ export function ThemeProvider({
 
   useEffect(() => {
     const root = window.document.documentElement;
+    const apply = (next: 'light' | 'dark') => {
+      root.classList.remove('light', 'dark');
+      root.classList.add(next);
+    };
 
-    root.classList.remove('light', 'dark');
-
-    if (theme === 'system') {
-      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-
-      root.classList.add(systemTheme);
-      return;
+    if (theme !== 'system') {
+      apply(theme);
+      return undefined;
     }
 
-    root.classList.add(theme);
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const sync = () => {
+      apply(query.matches ? 'dark' : 'light');
+    };
+    sync();
+    query.addEventListener('change', sync);
+    return () => {
+      query.removeEventListener('change', sync);
+    };
   }, [theme]);
 
   const value = {

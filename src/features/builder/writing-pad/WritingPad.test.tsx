@@ -98,7 +98,7 @@ describe('WritingPad responsive drawing', () => {
     const { canvas, bounds } = setupCanvas();
     drawStroke(canvas);
     context.fillRect.mockClear();
-    fireEvent.click(screen.getByRole('radio', { name: 'Lvl 2' }));
+    fireEvent.click(screen.getByRole('radio', { name: '2 letters' }));
     expect(canvas.width).toBe(600);
     expect(canvas.height).toBe(240);
     expect(context.fillRect).toHaveBeenCalledWith(0, 0, 600, 240);

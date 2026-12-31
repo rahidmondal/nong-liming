@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { ThaiLotusIcon as Flower } from '@/components/ThaiIcons';
 import { useWaiKru } from './useWaiKru';
 
@@ -17,12 +16,10 @@ export function PhanKhru() {
         <img
           src={`${basePath}icons/dok_kem.jpg`}
           alt="Dàawk khěm"
-          className="w-10 h-10 rounded-full shadow-sm object-cover"
+          className="w-10 h-10 rounded-full object-cover"
         />
       ),
       count: inventory.dokKem,
-      bg: 'bg-red-500/10 dark:bg-red-400/20',
-      border: 'border-red-500/20 dark:border-red-400/30',
     },
     {
       id: 'yaPraek',
@@ -33,12 +30,10 @@ export function PhanKhru() {
         <img
           src={`${basePath}icons/ya_praek.jpg`}
           alt="Yâa phrâaek"
-          className="w-10 h-10 rounded-full shadow-sm object-cover"
+          className="w-10 h-10 rounded-full object-cover"
         />
       ),
       count: inventory.yaPraek,
-      bg: 'bg-purple-500/10 dark:bg-purple-400/20',
-      border: 'border-purple-500/20 dark:border-purple-400/30',
     },
     {
       id: 'khaoTok',
@@ -49,12 +44,10 @@ export function PhanKhru() {
         <img
           src={`${basePath}icons/khao_tok.jpg`}
           alt="Khâao dtàawk"
-          className="w-10 h-10 rounded-full shadow-sm object-cover"
+          className="w-10 h-10 rounded-full object-cover"
         />
       ),
       count: inventory.khaoTok,
-      bg: 'bg-purple-500/10 dark:bg-purple-400/20',
-      border: 'border-purple-500/20 dark:border-purple-400/30',
     },
     {
       id: 'dokMaKhue',
@@ -65,46 +58,43 @@ export function PhanKhru() {
         <img
           src={`${basePath}icons/dok_ma_khue.jpg`}
           alt="Dàawk má-khěua"
-          className="w-10 h-10 rounded-full shadow-sm object-cover"
+          className="w-10 h-10 rounded-full object-cover"
         />
       ),
       count: inventory.dokMaKhue,
-      bg: 'bg-purple-500/10 dark:bg-purple-400/20',
-      border: 'border-purple-500/20 dark:border-purple-400/30',
     },
   ];
 
   return (
-    <section aria-label="Phan Khru offerings" className="p-6 bg-card rounded-2xl border border-border shadow-sm">
+    <section aria-label="Phan Khru offerings" className="p-6 bg-card rounded-3xl border border-border">
       <div className="flex items-center gap-3 mb-6">
         <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
           <Flower className="w-5 h-5 text-primary" />
         </div>
         <div>
-          <h2 className="text-xl font-bold text-foreground">Phan Khru Offerings</h2>
+          <h2 className="text-xl font-bold text-foreground">Phan Khru offerings</h2>
           <p className="text-sm text-muted-foreground">Traditional symbols of a student's readiness to learn</p>
         </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {offerings.map(offering => (
-          <motion.div
+          <div
             key={offering.id}
-            whileHover={{ y: -2 }}
-            className={`p-4 rounded-xl border ${offering.border} ${offering.bg} flex flex-col items-center text-center gap-2 relative overflow-hidden`}
+            className="p-4 rounded-2xl border border-primary/20 bg-primary/5 flex flex-col items-center text-center gap-2"
           >
-            <div className="relative z-10 p-2 bg-background/50 rounded-full shadow-sm border border-border">
+            <div className="p-1.5 bg-background rounded-full border border-border">
               {offering.icon}
             </div>
-            <div className="relative z-10 mt-1">
+            <div className="mt-1">
               <p className="text-sm font-bold text-foreground">{offering.label}</p>
-              <p className="text-[10px] text-muted-foreground leading-tight px-1">{offering.desc}</p>
-              <p className="text-[10px] text-muted-foreground mt-1 mb-2 leading-tight px-1">{offering.earn}</p>
-              <div className="inline-block px-3 py-1 bg-background rounded-full border border-border text-xs font-bold font-mono text-primary">
+              <p className="text-xs text-muted-foreground leading-snug">{offering.desc}</p>
+              <p className="text-xs text-muted-foreground mt-1 mb-2 leading-snug">{offering.earn}</p>
+              <div className="inline-block px-3 py-1 bg-background rounded-full border border-border text-sm font-bold text-primary">
                 {offering.count}
               </div>
             </div>
-          </motion.div>
+          </div>
         ))}
       </div>
     </section>

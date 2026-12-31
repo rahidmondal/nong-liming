@@ -1,5 +1,5 @@
-import { driver, type DriveStep } from 'driver.js';
-import 'driver.js/dist/driver.css';
+import type { Config, DriveStep, Driver } from 'driver.js';
+import { useToast } from '@/components/toast-provider';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { TUTORIAL_STEPS } from './tutorialSteps';
@@ -9,7 +9,11 @@ const DISMISSED_KEY = 'nong-liming-tutorial-dismissed';
 const REPLAY_EVENT = 'nong-liming-replay-tutorial';
 const ROUTE_READY_EVENT = 'nong-liming-tutorial-route-ready';
 
-/** The router-level controller owns navigation and the active tour. */
+async function loadDriver(): Promise<(config: Config) => Driver> {
+  const [module] = await Promise.all([import('driver.js'), import('driver.js/dist/driver.css')]);
+  return module.driver;
+}
+
 export function replayTutorial() {
   localStorage.removeItem(DONE_KEY);
   localStorage.removeItem(DISMISSED_KEY);
@@ -46,6 +50,7 @@ function waitForTarget(selector: string, routeReady: () => boolean, signal: Abor
 export function useTutorial() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { show: showToast } = useToast();
   const navigation = useRef(navigate);
   const pathname = useRef(location.pathname);
   const startRef = useRef<() => void>(() => undefined);
@@ -57,19 +62,20 @@ export function useTutorial() {
   }, [navigate, location.pathname]);
 
   useEffect(() => {
-    let activeDriver: ReturnType<typeof driver> | null = null;
+    let activeDriver: Driver | null = null;
     let pending: AbortController | null = null;
     let currentIndex = -1;
     let transitioning = false;
     let disposed = false;
+    let startToken = 0;
 
     const stop = (reason: 'dismiss' | 'finish' | 'cleanup' | 'restart') => {
+      startToken++;
       pending?.abort();
       pending = null;
       transitioning = false;
       const previous = activeDriver;
       activeDriver = null;
-      // Clear ownership before destroying: cleanup and replay are not dismissals.
       if (reason === 'dismiss') localStorage.setItem(DISMISSED_KEY, 'true');
       if (reason === 'finish') {
         localStorage.setItem(DONE_KEY, 'true');
@@ -107,14 +113,23 @@ export function useTutorial() {
       active.drive(index);
     };
 
-    const start = () => {
+    const start = async () => {
       stop('restart');
       currentIndex = -1;
+      const token = startToken;
+      let createDriver: Awaited<ReturnType<typeof loadDriver>>;
+      try {
+        createDriver = await loadDriver();
+      } catch {
+        if (!disposed && token === startToken) showToast("Couldn't start the tour. Try again.", { type: 'error' });
+        return;
+      }
+      if (disposed || token !== startToken) return;
       const steps: DriveStep[] = TUTORIAL_STEPS.map((step) => ({
         element: step.element,
         popover: { title: step.title, description: step.description, side: 'bottom', align: 'center' },
       }));
-      activeDriver = driver({
+      activeDriver = createDriver({
         steps,
         showProgress: true,
         animate: false,
@@ -132,7 +147,6 @@ export function useTutorial() {
         },
         onCloseClick: () => { stop('dismiss'); },
         onDestroyed: () => {
-          // Escape and overlay dismissal also arrive here through driver.js.
           if (activeDriver) {
             pending?.abort();
             activeDriver = null;
@@ -143,15 +157,18 @@ export function useTutorial() {
       void show(0);
     };
 
-    startRef.current = start;
-    window.addEventListener(REPLAY_EVENT, start);
+    const begin = () => {
+      void start();
+    };
+    startRef.current = begin;
+    window.addEventListener(REPLAY_EVENT, begin);
     return () => {
       disposed = true;
-      window.removeEventListener(REPLAY_EVENT, start);
+      window.removeEventListener(REPLAY_EVENT, begin);
       startRef.current = () => undefined;
       stop('cleanup');
     };
-  }, []);
+  }, [showToast]);
 
   return { start: useCallback(() => { startRef.current(); }, []) };
 }

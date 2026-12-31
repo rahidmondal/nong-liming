@@ -9,7 +9,7 @@ const activities: { kind: ActivityKind; title: string; unit: string; path: strin
   { kind: 'review', title: 'Reviews', unit: 'review sessions finished', path: '/review' },
   { kind: 'flashcard', title: 'Flashcards', unit: 'flashcard reviews', path: '/decks' },
   { kind: 'dialogue', title: 'Conversations', unit: 'different conversations completed', path: '/lessons' },
-  { kind: 'tone', title: 'Tone Trainer', unit: 'tone answers', path: '/tone-trainer' },
+  { kind: 'tone', title: 'Tone trainer', unit: 'tone answers', path: '/tone-trainer' },
   { kind: 'writing', title: 'Writing pad', unit: 'recognized-character attempts', path: '/builder' },
   { kind: 'word', title: 'Word builder', unit: 'patterns practised', path: '/builder' },
   { kind: 'reading', title: 'Reading', unit: 'passage practice entries', path: '/reading' },

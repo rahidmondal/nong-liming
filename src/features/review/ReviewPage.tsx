@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ThaiManuscriptIcon } from '@/components/ThaiIcons';
+import { Page, PageHeader } from '@/components/Page';
+import { tileLink } from '@/lib/ui';
 import { db } from '@/lib/db';
 import { dueItemsFrom } from '@/features/guidedStudy/itemMemory';
 import { reviewLabel } from '@/features/guidedStudy/reviewMission';
@@ -31,11 +33,8 @@ export function ReviewPage() {
   }, [dateKey]);
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 pb-10">
-      <header className="py-6">
-        <h1 className="text-3xl font-bold tracking-tight">Review</h1>
-        <p className="text-muted-foreground mt-1">Bring back what you learned, just before you would forget it.</p>
-      </header>
+    <Page>
+      <PageHeader title="Review" description="Bring back what you learned, just before you would forget it." />
       {!data ? (
         <p role="status" className="text-sm text-muted-foreground">
           Loading your reviews…
@@ -65,7 +64,7 @@ export function ReviewPage() {
                 <Link
                   id="review-start"
                   to="/review/today"
-                  className="mt-6 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-feature-action text-feature-action-foreground px-5 py-4 font-bold hover:bg-white transition-colors"
+                  className="mt-6 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-feature-action text-feature-action-foreground px-5 py-4 font-bold hover:brightness-105 transition"
                 >
                   <RotateCcw className="w-5 h-5" />
                   {reviewLabel(data.due)}
@@ -104,7 +103,7 @@ export function ReviewPage() {
             <Link
               id="nav-flashcards"
               to="/decks"
-              className="flex items-center gap-4 p-5 rounded-2xl border border-border bg-card hover:border-primary transition-colors"
+              className={`flex items-center gap-4 p-5 ${tileLink}`}
             >
               <ThaiManuscriptIcon className="w-9 h-9 text-primary shrink-0" />
               <span className="min-w-0 flex-1">
@@ -120,6 +119,6 @@ export function ReviewPage() {
           </section>
         </main>
       )}
-    </div>
+    </Page>
   );
 }

@@ -1,5 +1,5 @@
 import { fireConfetti } from '@/lib/confetti';
-import { db, getOrCreateUserStats } from '@/lib/db';
+import { db } from '@/lib/db';
 import {
   calculateNextReview,
   DEFAULT_SCHEDULING_CONFIG,
@@ -9,8 +9,8 @@ import {
   type QualityLabel,
   type SchedulingConfig,
 } from '@/lib/sm2';
-import { buildStudyQueue, completeSession, getOrCreateSession, updateSessionProgress } from '@/lib/study-session';
-import { renderCardSide } from '@/lib/template-engine';
+import { buildStudyQueue, getOrCreateSession, recordReview, saveSessionQueue } from '@/lib/study-session';
+import { htmlToText, renderCardSide } from '@/lib/template-engine';
 import type { Card, Deck, Note, NoteType, StudySession } from '@/types/flashcard';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -21,15 +21,14 @@ import { NotFound } from '@/components/NotFound';
 import { CardDetailsPanel } from './CardDetailsPanel';
 import { ReviewPreview } from './ReviewPreview';
 import { addOffering } from '@/features/waikru/useWaiKru';
-import { localDateKey } from '@/lib/local-date';
 
 type StudyPhase = 'loading' | 'front' | 'back' | 'done';
 
 const QUALITY_BUTTONS: { label: string; key: QualityLabel; color: string }[] = [
-  { label: 'Again', key: 'again', color: 'bg-red-500 hover:bg-red-600' },
-  { label: 'Hard', key: 'hard', color: 'bg-fuchsia-500 hover:bg-fuchsia-600' },
-  { label: 'Good', key: 'good', color: 'bg-purple-500 hover:bg-purple-600' },
-  { label: 'Easy', key: 'easy', color: 'bg-violet-500 hover:bg-violet-600' },
+  { label: 'Again', key: 'again', color: 'bg-destructive text-destructive-foreground' },
+  { label: 'Hard', key: 'hard', color: 'bg-secondary text-secondary-foreground' },
+  { label: 'Good', key: 'good', color: 'bg-success text-background' },
+  { label: 'Easy', key: 'easy', color: 'bg-primary text-primary-foreground' },
 ];
 
 interface CardWithNote {
@@ -60,6 +59,7 @@ export function StudyPage() {
     startTime: Date.now(),
   });
   const [isProcessing, setIsProcessing] = useState(false);
+  const [rateError, setRateError] = useState<string | null>(null);
   const cardStartTime = useRef(Date.now());
   const sessionInitialized = useRef(false);
 
@@ -179,108 +179,72 @@ export function StudyPage() {
     async (qualityLabel: QualityLabel) => {
       if (isProcessing || !current || !session?.id) return;
       const { card, note } = current;
-      const cardId = card.id;
-      if (cardId === undefined) return;
+      if (card.id === undefined) return;
 
       setIsProcessing(true);
+      setRateError(null);
       const rating = RATING_MAP[qualityLabel];
       const result = calculateNextReview(card, rating, schedulingConfig);
       const timeTakenMs = Date.now() - cardStartTime.current;
+      const nextIndex = currentIndex + 1;
+      const completesSession = nextIndex >= queue.length;
 
-      await db.cards.update(cardId, {
-        easeFactor: result.easeFactor,
-        interval: result.interval,
-        repetitions: result.repetitions,
-        nextReview: result.nextReview,
-        status: result.status,
-        lapses: result.lapses,
-        learningStep: result.learningStep,
-        updatedAt: new Date(),
-      });
-
-      await db.reviewLogs.add({
-        cardId,
-        noteId: note.id ?? 0,
-        deckId,
-        rating,
-        previousInterval: card.interval,
-        newInterval: result.interval,
-        easeFactor: result.easeFactor,
-        timeTakenMs,
-        reviewedAt: new Date(),
-      });
-
-      // Update daily goal stats
-      const stats = await getOrCreateUserStats();
-      const today = localDateKey();
-      let newCount = stats.cardsReviewedToday + 1;
-
-      if (stats.lastStudyDate !== today) {
-        newCount = 1; // Reset if rollover hasn't been caught yet
-        void addOffering('yaPraek', 1);
-      }
-
-      await db.userStats.update(1, {
-        cardsReviewedToday: newCount,
-        lastStudyDate: today,
-      });
-
-      // Feature 4: Detect Graduation
+      let graduatedWord: { word: string; meaning: string } | undefined;
       if (card.status !== 'review' && result.status === 'review') {
         const fieldNames = Object.keys(note.fields);
-        const frontHtml = note.fields.Front || (fieldNames.length > 0 ? note.fields[fieldNames[0]] : 'Unknown');
+        const frontHtml = note.fields.Front || (fieldNames.length > 0 ? note.fields[fieldNames[0]] : '');
         const backHtml = note.fields.Back || (fieldNames.length > 1 ? note.fields[fieldNames[1]] : '');
-
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = frontHtml;
-        const plainWord = tempDiv.textContent || tempDiv.innerText || 'Unknown';
-
-        tempDiv.innerHTML = backHtml;
-        const plainMeaning = tempDiv.textContent || tempDiv.innerText || '';
-
-        await db.graduatedWords.add({
-          word: plainWord.trim() || 'Unknown',
-          meaning: plainMeaning.trim(),
-          graduatedAt: new Date(),
-        });
+        graduatedWord = {
+          word: htmlToText(frontHtml).trim() || 'Unknown',
+          meaning: htmlToText(backHtml).trim(),
+        };
       }
-
-      const wasNew = card.status === 'new';
-      const wasReview = card.status === 'review';
-      const wasCorrect = rating >= 3;
-
-      if (wasCorrect) {
-        void addOffering('dokKem', 1);
-      }
-
-      setSessionStats(prev => ({
-        ...prev,
-        reviewed: prev.reviewed + 1,
-        correct: wasCorrect ? prev.correct + 1 : prev.correct,
-        newSeen: wasNew ? prev.newSeen + 1 : prev.newSeen,
-        reviewSeen: wasReview ? prev.reviewSeen + 1 : prev.reviewSeen,
-      }));
 
       const remainingQueue = queue
-        .slice(currentIndex + 1)
+        .slice(nextIndex)
         .map(q => q.card.id)
         .filter((id): id is number => id !== undefined);
-      await updateSessionProgress(session.id, {
-        wasNew,
-        wasReview,
-        wasCorrect,
-        remainingQueue,
-      });
 
-      const nextIndex = currentIndex + 1;
-      if (nextIndex >= queue.length) {
-        await completeSession(session.id);
-        setPhase('done');
-      } else {
-        setCurrentIndex(nextIndex);
-        setPhase('front');
+      try {
+        const { firstReviewToday } = await recordReview({
+          card,
+          noteId: note.id ?? 0,
+          deckId,
+          sessionId: session.id,
+          rating,
+          result,
+          timeTakenMs,
+          remainingQueue,
+          completesSession,
+          graduatedWord,
+        });
+
+        const wasNew = card.status === 'new';
+        const wasReview = card.status === 'review';
+        const wasCorrect = rating >= 3;
+        if (firstReviewToday) void addOffering('yaPraek', 1);
+        if (wasCorrect) void addOffering('dokKem', 1);
+
+        setSessionStats(prev => ({
+          ...prev,
+          reviewed: prev.reviewed + 1,
+          correct: wasCorrect ? prev.correct + 1 : prev.correct,
+          newSeen: wasNew ? prev.newSeen + 1 : prev.newSeen,
+          reviewSeen: wasReview ? prev.reviewSeen + 1 : prev.reviewSeen,
+        }));
+
+        if (completesSession) {
+          setPhase('done');
+        } else {
+          setCurrentIndex(nextIndex);
+          setPhase('front');
+        }
+      } catch (e) {
+        console.error(e);
+        setRateError('That rating was not saved. Try again.');
+      } finally {
+        setIsProcessing(false);
       }
-      setIsProcessing(false);
     },
     [current, currentIndex, queue, deckId, isProcessing, schedulingConfig, session],
   );
@@ -353,12 +317,7 @@ export function StudyPage() {
         .slice(currentIndex)
         .map(q => q.card.id)
         .filter((id): id is number => id !== undefined);
-      await updateSessionProgress(session.id, {
-        wasNew: false,
-        wasReview: false,
-        wasCorrect: false,
-        remainingQueue,
-      });
+      await saveSessionQueue(session.id, remainingQueue);
     }
     void navigate('/decks');
   }, [session, queue, currentIndex, navigate]);
@@ -395,7 +354,7 @@ export function StudyPage() {
           <h1 className="text-xl font-bold text-foreground truncate">{deck.name}</h1>
           {!isEmpty && phase !== 'done' && (
             <p className="text-xs text-muted-foreground">
-              {currentIndex + 1} / {queue.length} cards
+              {currentIndex + 1} / {queue.length} {queue.length === 1 ? 'card' : 'cards'}
             </p>
           )}
         </div>
@@ -482,7 +441,7 @@ export function StudyPage() {
                       {phase === 'front' ? 'Question' : 'Answer'}
                     </p>
                     <div
-                      className="text-lg font-medium text-foreground leading-relaxed card-content overflow-auto max-h-96 w-full wrap-break-word"
+                      className={`${phase === 'front' ? 'text-[clamp(2.25rem,9vw,3.5rem)] leading-snug' : 'text-[clamp(1.25rem,5vw,1.75rem)] leading-relaxed'} font-medium text-foreground card-content overflow-auto max-h-96 w-full wrap-break-word`}
                       dangerouslySetInnerHTML={{
                         __html: phase === 'front' ? renderedContent.question : renderedContent.answer,
                       }}
@@ -520,13 +479,18 @@ export function StudyPage() {
                     key={btn.key}
                     onClick={() => void handleRate(btn.key)}
                     disabled={isProcessing}
-                    className={`px-3 py-3 ${btn.color} text-white rounded-xl font-medium text-sm shadow-md hover:shadow-lg transition-all disabled:opacity-50 flex flex-col items-center gap-0.5`}
+                    className={`px-3 py-3 ${btn.color} rounded-xl font-medium text-sm shadow-md hover:shadow-lg hover:brightness-110 transition-all disabled:opacity-50 flex flex-col items-center gap-0.5`}
                   >
                     <span>{btn.label}</span>
                     {intervalPreviews && <span className="text-[10px] opacity-80">{intervalPreviews[btn.key]}</span>}
                   </button>
                 ))}
               </motion.div>
+            )}
+            {phase === 'back' && rateError && (
+              <p role="alert" className="w-full text-center text-sm text-destructive">
+                {rateError}
+              </p>
             )}
 
             {/* Tap to reveal hint */}

@@ -1,45 +1,41 @@
+import { Check, X } from 'lucide-react';
+import { answerRight, answerWrong } from '@/lib/ui';
 import { ToneDiagram } from '../reference/components/ToneDiagram';
+
+export type ToneOptionState = 'idle' | 'right' | 'wrong' | 'dim';
 
 interface ToneOptionProps {
   type: 'mid' | 'low' | 'falling' | 'high' | 'rising';
   label: string;
-  selected: boolean;
-  correct: boolean | null; // null if not yet answered
-  disabled: boolean;
+  state: ToneOptionState;
   onClick: () => void;
 }
 
-export function ToneOption({ type, label, selected, correct, disabled, onClick }: ToneOptionProps) {
-  let bgColorClass = 'bg-card hover:bg-muted';
-  let borderColorClass = 'border-border';
+const STATE_CLASSES: Record<ToneOptionState, string> = {
+  idle: 'border-border bg-card hover:border-primary/50',
+  right: answerRight,
+  wrong: answerWrong,
+  dim: 'border-border bg-card opacity-50',
+};
 
-  if (selected) {
-    if (correct === true) {
-      bgColorClass = 'bg-purple-100 dark:bg-purple-900/30';
-      borderColorClass = 'border-purple-500';
-    } else if (correct === false) {
-      bgColorClass = 'bg-red-100 dark:bg-red-900/30';
-      borderColorClass = 'border-red-500';
-    } else {
-      bgColorClass = 'bg-primary/10';
-      borderColorClass = 'border-primary';
-    }
-  } else if (correct === true && disabled) {
-    // Show correct option if they guessed wrong
-    bgColorClass = 'bg-purple-100 dark:bg-purple-900/30 opacity-70';
-    borderColorClass = 'border-purple-500';
-  }
-
+export function ToneOption({ type, label, state, onClick }: ToneOptionProps) {
   return (
     <button
-      disabled={disabled}
+      type="button"
+      disabled={state !== 'idle'}
       onClick={onClick}
-      className={`relative w-full p-4 border-2 rounded-xl flex flex-col items-center gap-3 transition-all ${bgColorClass} ${borderColorClass} ${disabled && !selected && correct !== true ? 'opacity-50 cursor-not-allowed' : ''}`}
+      className={`relative w-full p-4 border-2 rounded-2xl flex flex-col items-center gap-3 transition-colors disabled:cursor-default ${STATE_CLASSES[state]}`}
     >
-      <div className="w-16 h-8">
-        <ToneDiagram type={type} />
+      <div className="w-16 h-8" aria-hidden="true">
+        <ToneDiagram type={type} compact />
       </div>
       <span className="font-medium text-foreground capitalize">{label}</span>
+      {state === 'right' && (
+        <Check role="img" aria-label="Correct answer" className="absolute top-3 right-3 w-5 h-5 text-success" />
+      )}
+      {state === 'wrong' && (
+        <X role="img" aria-label="Your pick, not correct" className="absolute top-3 right-3 w-5 h-5 text-destructive" />
+      )}
     </button>
   );
 }

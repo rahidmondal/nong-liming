@@ -1,4 +1,11 @@
-import { extractMediaReferences, parseMedia, renderCardSide, renderTemplate } from '@/lib/template-engine';
+import {
+  extractMediaReferences,
+  parseMedia,
+  renderCardSide,
+  renderTemplate,
+  sanitizeCardHtml,
+  sanitizeDeckCss,
+} from '@/lib/template-engine';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/db', () => ({
@@ -118,6 +125,18 @@ describe('renderCardSide', () => {
     expect(result).toContain('World');
   });
 
+  it('prefixes FrontSide classes once on the answer side', async () => {
+    const front = await renderCardSide('{{Front}}', { Front: '<span class="thai">ไทย</span>' });
+    const answer = await renderCardSide(
+      '{{FrontSide}}<hr id=answer>{{Back}}',
+      { Back: '<span class="meaning">Thai</span>' },
+      { frontSide: front, css: '.thai { color: red; }' },
+    );
+    expect(answer).toContain('class="deck-thai"');
+    expect(answer).toContain('class="deck-meaning"');
+    expect(answer).not.toContain('deck-deck-');
+  });
+
   it('processes media tags in rendered output', async () => {
     const result = await renderCardSide('{{Audio}}', { Audio: '[sound:test.mp3]' });
     expect(result).toContain('<audio');
@@ -155,5 +174,109 @@ describe('extractMediaReferences', () => {
   it('returns empty array for fields with no media', () => {
     const refs = extractMediaReferences({ Front: 'plain text', Back: 'more text' });
     expect(refs).toHaveLength(0);
+  });
+});
+
+describe('sanitizeCardHtml', () => {
+  it.each([
+    ['<img src="x" onerror="alert(1)">', '<img src="x">'],
+    ['<script>alert(1)</script>สวัสดี', 'สวัสดี'],
+    ['<a href="javascript:alert(1)">go</a>', '<a>go</a>'],
+    ['<a href=" JaVa\tScRipt:alert(1)">go</a>', '<a>go</a>'],
+    ['<iframe src="https://evil.test"></iframe>ok', 'ok'],
+    ['<svg><script>alert(1)</script></svg>ok', 'ok'],
+    ['<div onclick="steal()" style="background-image:url(https://evil.test)">hi</div>', '<div>hi</div>'],
+    ['<div style="position:fixed;inset:0;z-index:9999;transform:scale(2)">x</div>', '<div>x</div>'],
+    ['<span style="background-image: \\75 rl(https://evil.test)">x</span>', '<span>x</span>'],
+    ['<span style="color: var(--x); width: 100vw">x</span>', '<span>x</span>'],
+    ['<img src="data:text/html,<script>alert(1)</script>">', '<img>'],
+    ['<style>body{display:none}</style><b>bold</b>', '<b>bold</b>'],
+    ['<custom-tag onmouseover="x()">kept</custom-tag>', 'kept'],
+    ['<form action="https://evil.test"><input name="p"></form>after', 'after'],
+  ])('strips %s', (input, expected) => {
+    expect(sanitizeCardHtml(input)).toBe(expected);
+  });
+
+  it('keeps formatting and media from stored blobs', () => {
+    const html =
+      '<span style="color: red" class="deck-thai">ไทย</span><audio controls="" src="blob:mock/a.mp3" class="card-audio"></audio><img src="blob:mock/b.png" alt="pic">';
+    expect(sanitizeCardHtml(html.replace('deck-thai', 'thai'))).toBe(html);
+  });
+
+  it('keeps only allowed inline declarations', () => {
+    expect(
+      sanitizeCardHtml('<span style="color: rgb(1, 2, 3); position: absolute; top: 0; font-size: 20px">x</span>'),
+    ).toBe('<span style="color: rgb(1, 2, 3); font-size: 20px">x</span>');
+  });
+
+  it('prefixes deck classes so they cannot reach app utilities', async () => {
+    const result = await renderCardSide('{{Front}}', { Front: '<div class="fixed inset-0 z-50">x</div>' });
+    expect(result).toContain('<div class="deck-fixed deck-inset-0 deck-z-50">x</div>');
+    expect(result).toMatch(/\.anki-card \{[^}]*contain: paint;[^}]*overflow: hidden;[^}]*isolation: isolate;/);
+  });
+
+  it('opens safe links in a new tab', () => {
+    expect(sanitizeCardHtml('<a href="https://example.com">x</a>')).toBe(
+      '<a href="https://example.com" target="_blank" rel="noopener noreferrer">x</a>',
+    );
+  });
+
+  it('scopes deck CSS and drops imports, fonts, url beacons, escapes and overlays', () => {
+    const css = [
+      '@import url("https://evil.test/a.css");',
+      '@font-face { font-family: x; src: url("https://evil.test/f.woff"); }',
+      '.card { font-size: 24px; color: red; }',
+      'body { background-color: black; }',
+      '.hint { background-image: url("https://evil.test/beacon"); color: blue; }',
+      '.esc { background-image: \\75 rl(https://evil.test); }',
+      '.overlay { position: fixed; inset: 0; z-index: 9999; }',
+      '@media (max-width: 600px) { .card .front { text-align: left; } }',
+    ].join('\n');
+    const result = sanitizeDeckCss(css);
+    expect(result).not.toMatch(/import|font-face|url|evil|position|z-index|inset|\\/i);
+    expect(result).toContain('.anki-card { font-size: 24px; color: red; }');
+    expect(result).toContain('.anki-card body { background-color: black; }');
+    expect(result).toContain('.anki-card .deck-hint { color: blue; }');
+    expect(result).toContain('.anki-card .deck-front { text-align: left; }');
+    expect(result).not.toContain('.overlay');
+  });
+
+  it('keeps deck selectors inside the card container', () => {
+    const css = [
+      '.card ~ * { display: none; }',
+      '.card + div { display: none; }',
+      '.card.night~p { color: red; }',
+      '.card:not(.a, .b) ~ * { display: none; }',
+      '.card:not(.a ~ .b) .c { color: red; }',
+      '.card .a ~ .b { color: blue; }',
+      '.card ~ *, .hint { color: green; }',
+    ].join('\n');
+    expect(sanitizeDeckCss(css).split('\n')).toEqual([
+      '.anki-card:not(.deck-a ~ .deck-b) .deck-c { color: red; }',
+      '.anki-card .deck-a ~ .deck-b { color: blue; }',
+      '.anki-card .deck-hint { color: green; }',
+    ]);
+  });
+
+  it('drops negative margins', () => {
+    expect(sanitizeDeckCss('.card { margin-top: -500px; margin-left: 4px; }')).toBe('.anki-card { margin-left: 4px; }');
+    expect(sanitizeCardHtml('<div style="margin: 0 -2em; padding: 4px">x</div>')).not.toContain('-2em');
+  });
+
+  it('marks a dropped video as missing media', () => {
+    const result = sanitizeCardHtml('<video><source src="clip.mp4"></video>');
+    expect(result).toBe('<span class="card-media-missing" title="Video: clip.mp4">🎞️ clip.mp4</span>');
+  });
+
+  it('sanitizes a rendered card while keeping blob audio', async () => {
+    const result = await renderCardSide(
+      '{{Front}}',
+      { Front: '<img src="pic.png" onerror="alert(1)">[sound:a.mp3]' },
+      { css: '.card { color: red; } </style><script>alert(1)</script>' },
+    );
+    expect(result).not.toContain('onerror');
+    expect(result).not.toContain('</style><script>');
+    expect(result).toContain('src="blob:mock/pic.png"');
+    expect(result).toContain('<audio controls="" src="blob:mock/a.mp3"');
   });
 });

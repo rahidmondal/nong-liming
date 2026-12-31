@@ -14,7 +14,7 @@ import { TempleArtifact } from '@/features/guidedStudy/TempleArtifact';
 import { planToday, type TodayStep } from './todayPlan';
 
 const primaryButton =
-  'mt-6 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-feature-action text-feature-action-foreground px-5 py-4 font-bold hover:bg-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-feature-foreground';
+  'mt-6 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-feature-action text-feature-action-foreground px-5 py-4 font-bold hover:brightness-105 transition focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-feature-foreground';
 
 function MoreDue({ count }: { count: number }) {
   if (count === 0) return null;
@@ -175,7 +175,7 @@ export function TodayPage() {
           aria-label="น้องลีมิง — Nong LiMing home"
           className="flex items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-4"
         >
-          <img src={`${import.meta.env.BASE_URL}logo-purple.svg`} alt="" className="h-12 w-12 shrink-0" />
+          <img src={`${import.meta.env.BASE_URL}logo-purple.svg`} alt="" className="h-12 w-12 shrink-0 rounded-[23%] dark:ring-1 dark:ring-primary/50" />
           <span className="flex flex-col gap-0.5">
             <span className="font-bold text-xl leading-tight">น้องลีมิง</span>
             <span className="text-[10px] font-semibold tracking-wide text-muted-foreground">Nong LiMing</span>

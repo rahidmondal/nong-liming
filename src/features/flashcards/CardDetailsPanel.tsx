@@ -17,13 +17,13 @@ function formatEaseFactor(easeFactor: number): string {
 function getRatingColor(rating: number): string {
   switch (rating) {
     case 1:
-      return 'text-red-500 bg-red-500/10';
+      return 'text-destructive bg-destructive/10';
     case 2:
-      return 'text-fuchsia-500 bg-fuchsia-500/10';
+      return 'text-secondary-foreground bg-secondary';
     case 3:
-      return 'text-purple-500 bg-purple-500/10';
+      return 'text-success bg-success/10';
     case 4:
-      return 'text-violet-500 bg-violet-500/10';
+      return 'text-primary bg-primary/10';
     default:
       return 'text-muted-foreground bg-muted';
   }

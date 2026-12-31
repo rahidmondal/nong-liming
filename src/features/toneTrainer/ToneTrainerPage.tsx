@@ -1,5 +1,5 @@
-import { BackButton } from '@/components/BackButton';
-import { ThaiBellIcon as Music } from '@/components/ThaiIcons';
+import { Page, PageHeader } from '@/components/Page';
+import { buttonPrimary } from '@/lib/ui';
 import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -18,7 +18,6 @@ export function ToneTrainerPage() {
   const [saveError, setSaveError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
-  // Shuffle questions once on mount
   const questions = useMemo(() => {
     return [...TONE_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 10);
   }, []);
@@ -58,24 +57,20 @@ export function ToneTrainerPage() {
   };
 
   return (
-    <div className="min-h-full flex flex-col p-6 max-w-2xl mx-auto">
-      {/* Header */}
-      <header className="flex items-center gap-3 py-4 mb-2">
-        <BackButton fallback="/practice" />
-        <div className="flex-1 min-w-0 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Music className="w-6 h-6 text-primary" />
-            Tone Trainer
-          </h1>
-          {!completed && (
+    <Page>
+      <PageHeader
+        back="/practice"
+        title="Tone trainer"
+        actions={
+          !completed && (
             <span className="text-sm font-medium text-muted-foreground bg-muted px-3 py-1 rounded-full">
               {currentIndex + 1} / {questions.length}
             </span>
-          )}
-        </div>
-      </header>
+          )
+        }
+      />
 
-      <main className="flex-1 flex flex-col justify-center gap-6 mt-4">
+      <main>
         {!completed ? (
           <div className="w-full max-w-md mx-auto">
             <ToneQuiz question={questions[currentIndex]} onNext={correct => void handleNext(correct)} />
@@ -92,7 +87,7 @@ export function ToneTrainerPage() {
                 <button
                   disabled={isSaving}
                   onClick={() => void handleNext(pendingAnswer.current?.outcome === 'correct')}
-                  className="rounded-xl bg-primary text-primary-foreground p-3"
+                  className={buttonPrimary}
                 >
                   Retry saving answer
                 </button>
@@ -101,11 +96,11 @@ export function ToneTrainerPage() {
           </div>
         ) : (
           <div className="text-center space-y-6 py-8">
-            <div className="w-24 h-24 mx-auto rounded-full bg-accent/20 flex items-center justify-center">
-              <CheckCircle2 className="w-12 h-12 text-accent" />
+            <div className="w-24 h-24 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
+              <CheckCircle2 className="w-12 h-12 text-primary" />
             </div>
             <div className="space-y-2">
-              <h2 className="text-2xl font-bold text-foreground">Quiz Complete!</h2>
+              <h2 className="text-2xl font-bold text-foreground">Quiz complete</h2>
               <p className="text-muted-foreground">
                 You identified {score} out of {questions.length} tones correctly.
               </p>
@@ -113,18 +108,13 @@ export function ToneTrainerPage() {
                 Saved to your progress →
               </Link>
             </div>
-            <div className="flex justify-center gap-3 w-full max-w-60 mx-auto pt-4">
-              <button
-                onClick={handleRestart}
-                className="flex items-center justify-center gap-2 px-5 py-3 bg-primary text-primary-foreground rounded-xl font-medium shadow-md hover:shadow-lg transition-all"
-              >
-                <RotateCcw className="w-4 h-4" />
-                Try Again
-              </button>
-            </div>
+            <button onClick={handleRestart} className={buttonPrimary}>
+              <RotateCcw className="w-4 h-4" />
+              Try again
+            </button>
           </div>
         )}
       </main>
-    </div>
+    </Page>
   );
 }

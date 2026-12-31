@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { importBackup } from '@/lib/backup-utils';
+import { clearPracticeHistory } from '@/lib/clear-practice-history';
 import { SettingsPage } from '../SettingsPage';
 
 const installUpdate = vi.hoisted(() => vi.fn());
@@ -9,6 +10,7 @@ const installUpdate = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/app-update', () => ({ checkForAppUpdate: () => Promise.resolve('ready') }));
 vi.mock('@/lib/backup-utils', () => ({ importBackup: vi.fn(), exportAndDownload: vi.fn() }));
 vi.mock('@/lib/db', () => ({ db: {} }));
+vi.mock('@/lib/clear-practice-history', () => ({ clearPracticeHistory: vi.fn() }));
 vi.mock('dexie-react-hooks', () => ({ useLiveQuery: () => undefined }));
 vi.mock('@/hooks/useTTS', () => ({ useTTS: () => ({ speak: vi.fn(), stop: vi.fn(), isAvailable: false }) }));
 vi.mock('@/lib/usePWA', () => ({
@@ -40,22 +42,16 @@ describe('backup import confirmation', () => {
     return input;
   }
 
-  it('keeps the data when the import is cancelled', async () => {
+  it('asks in a dialog and keeps the data when the import is cancelled', async () => {
     chooseFile();
-    expect(screen.getByRole('group', { name: 'Replace your data with “mine.nong”?' })).toHaveFocus();
+    const dialog = screen.getByRole('dialog', { name: 'Replace your data with “mine.nong”?' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByText(/mine\.nong/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Import Backup/ })).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Import backup/ })).toHaveFocus();
     await vi.dynamicImportSettled();
     expect(importBackup).not.toHaveBeenCalled();
-  });
-
-  it('moves focus back to the question when the same file is chosen again', () => {
-    const input = chooseFile();
-    screen.getByRole('button', { name: /Import Backup/ }).focus();
-    const sameFile = new File(['backup'], file.name, { lastModified: file.lastModified });
-    fireEvent.change(input, { target: { files: [sameFile] } });
-    expect(screen.getByRole('group', { name: /mine\.nong/ })).toHaveFocus();
   });
 
   it('imports the chosen file only after confirming', async () => {
@@ -69,6 +65,33 @@ describe('backup import confirmation', () => {
   });
 });
 
+describe('clear all progress', () => {
+  it('cannot be submitted twice while it runs', async () => {
+    let finish: () => void = vi.fn();
+    vi.mocked(clearPracticeHistory).mockImplementation(
+      () =>
+        new Promise<void>(resolve => {
+          finish = resolve;
+        }),
+    );
+    render(
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Clear all progress/ }));
+    const confirm = screen.getByRole('button', { name: 'Yes, clear all progress' });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(confirm).toBeDisabled();
+    expect(clearPracticeHistory).toHaveBeenCalledOnce();
+    finish();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+});
+
 describe('app update', () => {
   it('offers a found update and installs it on the next press', async () => {
     render(
@@ -76,7 +99,7 @@ describe('app update', () => {
         <SettingsPage />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole('button', { name: /Check for Updates/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Check for updates/ }));
     const ready = await screen.findByRole('button', { name: /Update ready/ });
     expect(installUpdate).not.toHaveBeenCalled();
     fireEvent.click(ready);

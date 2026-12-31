@@ -22,11 +22,11 @@ export function VowelChart({ vowels }: VowelChartProps) {
     <div className="space-y-8">
       {(['mono', 'dip', 'special'] as const).map(type => (
         <section key={type}>
-          <h3 className="text-lg font-semibold text-foreground mb-3 flex items-center gap-2">
+          <h2 className="text-xl font-bold text-foreground mb-3 flex items-center gap-2">
             <span className="inline-block w-3 h-3 rounded-full" style={{ backgroundColor: TYPE_CONFIG[type].color }} />
             {TYPE_CONFIG[type].label}
             <span className="text-sm font-normal text-muted-foreground">({groups[type].length})</span>
-          </h3>
+          </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
             {groups[type].map(v => (
               <ThaiCard

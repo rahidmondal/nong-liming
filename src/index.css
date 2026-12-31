@@ -40,6 +40,10 @@
   font-display: swap;
 }
 
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
 @theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -63,12 +67,17 @@
   --color-accent-foreground: var(--accent-foreground);
 
   --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
 
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
   --color-feature: var(--feature);
   --color-feature-foreground: var(--feature-foreground);
   --color-feature-muted: var(--feature-muted);
@@ -104,6 +113,7 @@
   --accent-foreground: #ffffff;
 
   --success: #15803d;
+  --warning: #b45309;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
 
@@ -147,6 +157,7 @@
   --accent-foreground: #261238;
 
   --success: #4ade80;
+  --warning: #fbbf24;
   --destructive: #f87171;
   --destructive-foreground: #1c1917;
 
@@ -211,6 +222,13 @@
 @layer base {
   * {
     @apply border-border;
+  }
+  html {
+    scrollbar-gutter: stable;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   body {
     @apply bg-background text-foreground;

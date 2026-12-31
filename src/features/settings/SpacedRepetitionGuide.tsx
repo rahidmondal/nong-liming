@@ -1,22 +1,19 @@
-import { motion } from 'framer-motion';
 import { ThaiManuscriptIcon as BrainCircuit } from '@/components/ThaiIcons';
 import { Clock, TrendingUp, HelpCircle } from 'lucide-react';
-import { BackButton } from '@/components/BackButton';
+import { Page, PageHeader } from '@/components/Page';
+import { callout, card } from '@/lib/ui';
 
 export function SpacedRepetitionGuide() {
   return (
-    <div className="min-h-full flex flex-col p-6 max-w-2xl mx-auto">
-      <header className="flex items-center gap-3 py-4 mb-2">
-        <BackButton fallback="/settings" />
-        <h1 className="text-2xl font-bold text-foreground">How It Works</h1>
-      </header>
+    <Page>
+      <PageHeader back="/settings" title="How flashcard scheduling works" />
 
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="space-y-8 pb-12">
+      <main className="space-y-8">
         <section className="space-y-4">
-          <div className="p-4 bg-primary/10 rounded-2xl flex items-start gap-4">
+          <div className={`${callout} p-5 flex items-start gap-4`}>
             <BrainCircuit className="w-8 h-8 text-primary shrink-0 mt-1" />
             <div>
-              <h2 className="text-lg font-bold text-foreground mb-1">The Science of Memory</h2>
+              <h2 className="text-lg font-bold text-foreground mb-1">The science of memory</h2>
               <p className="text-sm text-foreground/80 leading-relaxed">
                 Nong LiMing uses <strong>Spaced Repetition (SM-2)</strong>, a scientifically proven algorithm designed
                 to combat the <em>forgetting curve</em>. Instead of cramming, the app predicts exactly when you are
@@ -27,11 +24,11 @@ export function SpacedRepetitionGuide() {
         </section>
 
         <section className="space-y-4">
-          <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-accent" />
-            What is "Ease"?
-          </h3>
-          <div className="p-5 bg-card border border-border shadow-sm rounded-xl space-y-3">
+          <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-primary" />
+            What is “ease”?
+          </h2>
+          <div className={`${card} p-5 space-y-3`}>
             <p className="text-sm text-foreground leading-relaxed">
               Every flashcard has an internal multiplier called the <strong>Ease Factor</strong>. It starts at{' '}
               <strong>2.50</strong>. This number determines how quickly the interval between reviews grows.
@@ -47,13 +44,13 @@ export function SpacedRepetitionGuide() {
         </section>
 
         <section className="space-y-4">
-          <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-violet-500" />
+          <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+            <HelpCircle className="w-5 h-5 text-primary" />
             What do the buttons actually do?
-          </h3>
+          </h2>
           <div className="grid gap-3">
-            <div className="p-4 bg-card border border-border shadow-sm rounded-xl flex gap-3 items-start">
-              <span className="w-16 shrink-0 inline-block px-2 py-1 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 font-bold text-xs rounded text-center">
+            <div className={`${card} p-4 flex gap-3 items-start`}>
+              <span className="w-16 shrink-0 inline-block px-2 py-1 font-bold text-xs rounded-full text-center bg-destructive/10 text-destructive">
                 AGAIN
               </span>
               <div>
@@ -65,8 +62,8 @@ export function SpacedRepetitionGuide() {
               </div>
             </div>
 
-            <div className="p-4 bg-card border border-border shadow-sm rounded-xl flex gap-3 items-start">
-              <span className="w-16 shrink-0 inline-block px-2 py-1 bg-fuchsia-100 dark:bg-fuchsia-900/30 text-fuchsia-600 dark:text-fuchsia-400 font-bold text-xs rounded text-center">
+            <div className={`${card} p-4 flex gap-3 items-start`}>
+              <span className="w-16 shrink-0 inline-block px-2 py-1 font-bold text-xs rounded-full text-center bg-secondary text-secondary-foreground">
                 HARD
               </span>
               <div>
@@ -78,8 +75,8 @@ export function SpacedRepetitionGuide() {
               </div>
             </div>
 
-            <div className="p-4 bg-card border border-border shadow-sm rounded-xl flex gap-3 items-start">
-              <span className="w-16 shrink-0 inline-block px-2 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 font-bold text-xs rounded text-center">
+            <div className={`${card} p-4 flex gap-3 items-start`}>
+              <span className="w-16 shrink-0 inline-block px-2 py-1 font-bold text-xs rounded-full text-center bg-secondary text-secondary-foreground">
                 GOOD
               </span>
               <div>
@@ -91,8 +88,8 @@ export function SpacedRepetitionGuide() {
               </div>
             </div>
 
-            <div className="p-4 bg-card border border-border shadow-sm rounded-xl flex gap-3 items-start">
-              <span className="w-16 shrink-0 inline-block px-2 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400 font-bold text-xs rounded text-center">
+            <div className={`${card} p-4 flex gap-3 items-start`}>
+              <span className="w-16 shrink-0 inline-block px-2 py-1 font-bold text-xs rounded-full text-center bg-secondary text-secondary-foreground">
                 EASY
               </span>
               <div>
@@ -107,11 +104,11 @@ export function SpacedRepetitionGuide() {
         </section>
 
         <section className="space-y-4">
-          <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-            <Clock className="w-5 h-5 text-purple-500" />
-            Learning vs. Review States
-          </h3>
-          <div className="p-5 bg-card border border-border shadow-sm rounded-xl space-y-3">
+          <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+            <Clock className="w-5 h-5 text-primary" />
+            Learning and review states
+          </h2>
+          <div className={`${card} p-5 space-y-3`}>
             <p className="text-sm text-foreground leading-relaxed">
               When you first see a card, it is in the <strong>Learning</strong> state. It won't use the multiplier math
               yet; instead, it uses hardcoded "steps" (like 10 minutes, then 1 day).
@@ -122,7 +119,7 @@ export function SpacedRepetitionGuide() {
             </p>
           </div>
         </section>
-      </motion.div>
-    </div>
+      </main>
+    </Page>
   );
 }

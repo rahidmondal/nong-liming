@@ -1,13 +1,14 @@
 import { useTTS } from '@/hooks/useTTS';
 import { motion } from 'framer-motion';
-import { AlertCircle, Eraser, Loader2, ScanSearch, Undo2, Volume2 } from 'lucide-react';
+import { AlertCircle, Eraser, Loader2, PenLine, ScanSearch, Undo2, Volume2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isOCRReady, recognizeThaiText } from '@/lib/ocr';
 import { db } from '@/lib/db';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addOffering } from '@/features/waikru/useWaiKru';
 import { DifficultySelector, type DifficultyLevel } from './DifficultySelector';
-import { CharacterFeedback } from './CharacterFeedback';
+import { CharacterFeedback, confidenceClasses } from './CharacterFeedback';
+import { buttonPrimary, buttonSecondary, buttonSoft, card, tile } from '@/lib/ui';
 import { splitThaiString } from '@/lib/thai-utils';
 
 type RecognitionState =
@@ -32,17 +33,14 @@ export function WritingPad() {
     ctx.setLineDash([5, 5]);
 
     ctx.beginPath();
-    // Horizontal center line
     ctx.moveTo(0, height / 2);
     ctx.lineTo(width, height / 2);
     ctx.stroke();
 
-    // Vertical lines based on level columns
     const columns = currentLevel;
     const colWidth = width / columns;
 
     for (let i = 1; i < columns; i++) {
-      // Solid boundaries between characters
       ctx.beginPath();
       ctx.strokeStyle = '#cbd5e1';
       ctx.setLineDash([]);
@@ -51,7 +49,6 @@ export function WritingPad() {
       ctx.stroke();
     }
 
-    // Faint dashed centers for each column
     ctx.strokeStyle = '#f1f5f9';
     ctx.setLineDash([5, 5]);
     for (let i = 0; i < columns; i++) {
@@ -69,7 +66,6 @@ export function WritingPad() {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d', { willReadFrequently: true });
     if (!canvas || !ctx) return;
-    // Keep a stable bitmap while CSS resizes the pad, preserving drawing and undo.
     const width = 600;
     const height = level === 1 ? 600 : 240;
     canvas.width = width;
@@ -80,7 +76,6 @@ export function WritingPad() {
     drawGrid(ctx, canvas.width, canvas.height, level);
   }, [level, drawGrid]);
 
-  // When level changes, clear and resize
   useEffect(() => {
     strokeHistory.current = [];
     setHasStrokes(false);
@@ -217,7 +212,6 @@ export function WritingPad() {
     const src = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const data = src.data;
 
-    // Aggressive binarization for higher contrast
     for (let i = 0; i < data.length; i += 4) {
       const avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
       const val = avg < 200 ? 0 : 255;
@@ -228,7 +222,6 @@ export function WritingPad() {
     }
 
     const ocrCanvas = document.createElement('canvas');
-    // Scale up for better line OCR
     const scale = 2;
     const padding = 60;
     ocrCanvas.width = canvas.width * scale + padding * 2;
@@ -273,7 +266,7 @@ export function WritingPad() {
       const { text: rawText, confidence } = await recognizeThaiText(processedImage, level);
 
       const thaiOnly = rawText
-        .replace(/[^\u0E00-\u0E7F]/g, '') // remove spaces and punctuation
+        .replace(/[^\u0E00-\u0E7F]/g, '')
         .normalize('NFC')
         .trim();
 
@@ -281,7 +274,6 @@ export function WritingPad() {
         const characters = splitThaiString(thaiOnly);
         setRecognition({ status: 'success', fullText: thaiOnly, characters, confidence });
 
-        // Update Stats
         const todayMs = Date.now();
         for (const char of characters) {
           let stat = await db.writingPadStats.where('character').equals(char).first();
@@ -334,10 +326,11 @@ export function WritingPad() {
       <DifficultySelector level={level} setLevel={setLevel} disabled={recognition.status === 'loading'} />
 
       <div className="flex flex-col items-center gap-4">
-        <div className="relative p-2 bg-card rounded-2xl border border-border shadow-lg w-full max-w-[616px]">
+        <div className={`relative p-2 w-full ${tile} ${level === 1 ? 'max-w-sm' : 'max-w-xl'}`}>
           <canvas
             ref={canvasRef}
-            className="rounded-xl cursor-crosshair touch-none bg-white"
+            aria-label="Writing pad"
+            className="rounded-xl cursor-crosshair touch-none"
             style={{ display: 'block', width: '100%', height: 'auto' }}
             onMouseDown={onMouseDown}
             onMouseMove={onMouseMove}
@@ -346,7 +339,11 @@ export function WritingPad() {
           />
           {!hasStrokes && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <p className="text-4xl text-slate-300 dark:text-slate-600 font-sarabun select-none opacity-50">
+              <p
+                aria-hidden="true"
+                className={`font-sarabun select-none leading-none ${level === 1 ? 'text-[10rem]' : 'text-5xl'}`}
+                style={{ color: 'rgb(0 0 0 / 0.12)' }}
+              >
                 {level === 1 ? 'ก' : 'เขียนที่นี่'}
               </p>
             </div>
@@ -357,21 +354,21 @@ export function WritingPad() {
           <button
             onClick={undoStroke}
             disabled={!hasStrokes}
-            className="flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-secondary/80 transition-colors"
+            className={buttonSecondary}
           >
             <Undo2 className="w-4 h-4" /> Undo
           </button>
           <button
             onClick={clearCanvas}
             disabled={!hasStrokes}
-            className="flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-secondary/80 transition-colors"
+            className={buttonSecondary}
           >
             <Eraser className="w-4 h-4" /> Clear
           </button>
           <button
             onClick={recognizeText}
             disabled={!hasStrokes || recognition.status === 'loading'}
-            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary/90 transition-colors"
+            className={buttonPrimary}
           >
             {recognition.status === 'loading' ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -387,14 +384,14 @@ export function WritingPad() {
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="p-5 bg-card rounded-2xl border border-border shadow-lg"
+          className={`p-5 ${card}`}
         >
           {recognition.status === 'loading' && (
             <div className="flex items-center gap-3 text-muted-foreground">
               <Loader2 className="w-5 h-5 animate-spin text-primary" />
               <div>
                 <p className="text-sm font-medium">{recognition.message}</p>
-                {recognition.subMessage && <p className="text-[10px] opacity-80 mt-1">{recognition.subMessage}</p>}
+                {recognition.subMessage && <p className="text-xs mt-1">{recognition.subMessage}</p>}
               </div>
             </div>
           )}
@@ -402,18 +399,9 @@ export function WritingPad() {
           {recognition.status === 'success' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-purple-500" />
-                  Recognition Result
-                </h3>
+                <h3 className="text-sm font-semibold">What the app read</h3>
                 <span
-                  className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                    recognition.confidence > 70
-                      ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/30 dark:text-purple-300'
-                      : recognition.confidence > 40
-                        ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300'
-                        : 'bg-red-100 text-red-700 dark:bg-red-950/30 dark:text-red-300'
-                  }`}
+                  className={`text-xs font-medium px-2.5 py-0.5 rounded-full border ${confidenceClasses(recognition.confidence, 70, 40)}`}
                 >
                   {Math.round(recognition.confidence)}% OCR confidence
                 </span>
@@ -433,18 +421,18 @@ export function WritingPad() {
                 onClick={() => {
                   speak(recognition.fullText);
                 }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-primary/10 text-primary rounded-lg text-sm font-medium hover:bg-primary/20"
+                className={`${buttonSoft} w-full`}
               >
-                <Volume2 className="w-4 h-4" /> Listen to Text
+                <Volume2 className="w-4 h-4" /> Listen
               </button>
             </div>
           )}
 
           {recognition.status === 'error' && (
-            <div className="flex items-start gap-3 text-red-600 dark:text-red-400">
+            <div className="flex items-start gap-3 text-destructive">
               <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-medium">Recognition Failed</p>
+                <p className="text-sm font-medium">Couldn’t read that</p>
                 <p className="text-xs text-muted-foreground mt-0.5">{recognition.message}</p>
               </div>
             </div>
@@ -452,12 +440,15 @@ export function WritingPad() {
         </motion.div>
       )}
 
-      <div className="p-4 bg-secondary/30 rounded-xl border border-border">
-        <h3 className="text-sm font-semibold text-foreground mb-2">✍️ Guide</h3>
-        <ul className="space-y-1 text-xs text-muted-foreground">
-          <li>• Change difficulty to practice words vs individual characters.</li>
-          <li>• Use the vertical lines to space out each letter evenly.</li>
-          <li>• Write clearly and attach vowels closely to their consonants.</li>
+      <div className="p-4 rounded-2xl bg-muted/50">
+        <h3 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
+          <PenLine className="w-4 h-4 text-primary" />
+          Tips
+        </h3>
+        <ul className="space-y-1 text-xs text-muted-foreground list-disc pl-4">
+          <li>Choose how many letters to write: one letter at a time, or a short word.</li>
+          <li>Use the vertical lines to space out each letter evenly.</li>
+          <li>Write clearly and keep vowels close to their consonants.</li>
         </ul>
       </div>
     </div>

@@ -23,7 +23,7 @@ export function practiceLinksFor(course: CourseNotesContent): PracticeLink[] {
     detail: 'See today’s letters next to the ones you will meet later.',
   }));
   if (/tone/i.test(title) || course.symbols.some(symbol => symbol.name.includes('tone mark')))
-    links.push({ to: '/tone-trainer', title: 'Tone Trainer', detail: 'Train your ear on the tones from this lesson.' });
+    links.push({ to: '/tone-trainer', title: 'Tone trainer', detail: 'Train your ear on the tones from this lesson.' });
   if (course.symbols.length === 0 && course.speak.length > 0)
     links.push({ to: '/lessons', title: 'Conversations', detail: 'Use phrases like these in a short dialogue.' });
   return links;
