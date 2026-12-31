@@ -19,6 +19,9 @@ vi.mock('driver.js', () => ({
   },
 }));
 
+const showToast = vi.hoisted(() => vi.fn());
+vi.mock('@/components/toast-provider', () => ({ useToast: () => ({ show: showToast }) }));
+
 function call(hook: DriverHook | undefined) {
   if (hook) Reflect.apply(hook, undefined, [undefined, {}, {}]);
 }

@@ -1,4 +1,5 @@
 import type { Config, DriveStep, Driver } from 'driver.js';
+import { useToast } from '@/components/toast-provider';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { TUTORIAL_STEPS } from './tutorialSteps';
@@ -49,6 +50,7 @@ function waitForTarget(selector: string, routeReady: () => boolean, signal: Abor
 export function useTutorial() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { show: showToast } = useToast();
   const navigation = useRef(navigate);
   const pathname = useRef(location.pathname);
   const startRef = useRef<() => void>(() => undefined);
@@ -115,7 +117,13 @@ export function useTutorial() {
       stop('restart');
       currentIndex = -1;
       const token = startToken;
-      const createDriver = await loadDriver();
+      let createDriver: Awaited<ReturnType<typeof loadDriver>>;
+      try {
+        createDriver = await loadDriver();
+      } catch {
+        if (!disposed && token === startToken) showToast("Couldn't start the tour. Try again.", { type: 'error' });
+        return;
+      }
       if (disposed || token !== startToken) return;
       const steps: DriveStep[] = TUTORIAL_STEPS.map((step) => ({
         element: step.element,
@@ -160,7 +168,7 @@ export function useTutorial() {
       startRef.current = () => undefined;
       stop('cleanup');
     };
-  }, []);
+  }, [showToast]);
 
   return { start: useCallback(() => { startRef.current(); }, []) };
 }
