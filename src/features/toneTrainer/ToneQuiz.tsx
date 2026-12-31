@@ -48,8 +48,8 @@ export function ToneQuiz({ question, onNext }: ToneQuizProps) {
         <p className="text-sm text-muted-foreground">
           This listening quiz needs a Thai speech voice on your device. You can still study the written tone rules.
         </p>
-        <Link to="/learn/tone-clues" className="inline-block font-semibold text-primary">
-          Learn tone clues →
+        <Link to="/reference?tab=tones" className="inline-block font-semibold text-primary">
+          Read the tone rules →
         </Link>
       </div>
     );

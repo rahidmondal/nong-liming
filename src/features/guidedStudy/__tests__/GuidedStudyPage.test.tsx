@@ -1,24 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { GuidedStudyPage } from '../GuidedStudyPage';
+import { GuidedLesson, GuidedStudyPage } from '../GuidedStudyPage';
 import { createRun, answerExercise } from '../missionEngine';
 import { getDayMission } from '../courseMissions';
 import { COURSE_DAYS, courseDayUrl } from '../coursePlan';
 import { MISSIONS } from '../missionData';
 import { saveMissionAction } from '../missionRepository';
-import type { MissionProgress } from '../missionTypes';
+import type { Mission, MissionProgress } from '../missionTypes';
 
 vi.mock('../missionRepository', () => ({ saveMissionAction: vi.fn() }));
 vi.mock('@/lib/db', () => ({ db: { userStats: { get: vi.fn() } } }));
 vi.mock('@/hooks/useTTS', () => ({ useTTS: () => ({ speak: vi.fn(), isAvailable: false, isSpeaking: false }) }));
 
-function open(id: string, url = `/learn/${id}`) {
+function open(url: string) {
   return render(
     <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/learn/:missionId" element={<GuidedStudyPage />} />
       </Routes>
+    </MemoryRouter>,
+  );
+}
+function play(mission: Mission, mode: 'course' | 'review' = 'course') {
+  return render(
+    <MemoryRouter>
+      <GuidedLesson mission={mission} progressId={`practice-${mission.id}`} mode={mode} />
     </MemoryRouter>,
   );
 }
@@ -42,7 +49,7 @@ describe('lesson resume and save failures', () => {
     const saved = progress('coffee');
     saved.run = answerExercise(MISSIONS[1], { ...saved.run, index: 2 }, ['request', 'sweet', 'polite']);
     vi.mocked(saveMissionAction).mockResolvedValue({ progress: saved, stale: false });
-    open('coffee');
+    play(MISSIONS[1]);
     expect(await screen.findByText('You’ve got it.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove ขอ' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Remove หวานน้อย' })).toBeDisabled();
@@ -53,8 +60,8 @@ describe('lesson resume and save failures', () => {
     vi.mocked(saveMissionAction)
       .mockResolvedValueOnce({ progress: progress('first-words'), stale: false })
       .mockRejectedValueOnce(new Error('storage full'));
-    open('first-words');
-    fireEvent.click(await screen.findByRole('button', { name: 'Review lesson' }));
+    play(MISSIONS[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Lesson notes' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Your progress could not be saved');
     expect(screen.queryByRole('link', { name: 'Explore the full reference' })).not.toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
@@ -67,7 +74,7 @@ describe('lesson resume and save failures', () => {
     const saved = { ...progress('first-words'), id: day.id, missionId: mission.id };
     saved.run = { ...saved.run, index };
     vi.mocked(saveMissionAction).mockResolvedValue({ progress: saved, stale: false });
-    open(mission.id, courseDayUrl(day));
+    open(courseDayUrl(day));
     fireEvent.click(await screen.findByRole('button', { name: 'Show the answer' }));
     expect(screen.getByText(mission.exercises[index].reveal?.romanization ?? 'missing')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'I got it right' }));
@@ -90,7 +97,7 @@ describe('lesson resume and save failures', () => {
       .mockResolvedValueOnce({ progress: ready, stale: false })
       .mockResolvedValueOnce({ progress: { ...ready, run: answered }, stale: false })
       .mockResolvedValueOnce({ progress: finished, stale: false });
-    open(mission.id);
+    play(mission);
     fireEvent.click(await screen.findByRole('button', { name: 'Let’s try it' }));
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: mission.exercises[last].prompt })).toHaveFocus();
@@ -112,7 +119,7 @@ describe('lesson resume and save failures', () => {
         progress: { ...asked, run: answerExercise(mission, asked.run, exercise.answer) },
         stale: false,
       });
-    open(mission.id);
+    play(mission);
     const label = exercise.options.find(option => option.id === exercise.answer[0])?.label ?? 'missing';
     fireEvent.click(await screen.findByRole('button', { name: new RegExp(label) }));
     fireEvent.click(screen.getByRole('button', { name: 'Check my answer' }));
@@ -131,7 +138,7 @@ describe('lesson resume and save failures', () => {
     vi.mocked(saveMissionAction)
       .mockResolvedValueOnce({ progress: shown, stale: false })
       .mockResolvedValueOnce({ progress: latest, stale: true });
-    open(mission.id, courseDayUrl(day));
+    open(courseDayUrl(day));
     fireEvent.click(await screen.findByRole('button', { name: 'Show the answer' }));
     fireEvent.click(screen.getByRole('button', { name: 'I got it right' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('changed in another tab');
@@ -150,7 +157,7 @@ describe('lesson resume and save failures', () => {
     const saved = progress(mission.id);
     saved.run = answerExercise(mission, { ...saved.run, index }, [picked?.id ?? 'missing']);
     vi.mocked(saveMissionAction).mockResolvedValue({ progress: saved, stale: false });
-    open(mission.id);
+    play(mission);
     const wrongIcon = await screen.findByRole('img', { name: 'Your pick, not correct' });
     expect(wrongIcon.closest('button')).toHaveTextContent(picked?.label ?? 'missing');
     expect(screen.getByRole('img', { name: 'Correct answer' }).closest('button')).toHaveTextContent(
@@ -169,11 +176,50 @@ describe('lesson resume and save failures', () => {
       run: { ...run, started: true, completed: true },
     };
     vi.mocked(saveMissionAction).mockResolvedValue({ progress: saved, stale: false });
-    open(mission.id, courseDayUrl(day));
+    open(courseDayUrl(day));
     expect(await screen.findByRole('link', { name: 'Next: Day 2' })).toHaveAttribute(
       'href',
       courseDayUrl(COURSE_DAYS[1]),
     );
-    expect(screen.getByRole('link', { name: 'Back to my course' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('region', { name: 'Practise this lesson' })).toBeInTheDocument();
+  });
+
+  it('makes retrying the primary action after a failed checkpoint', async () => {
+    const day = COURSE_DAYS[29];
+    const mission = getDayMission(day);
+    const saved = {
+      ...progress('first-words'),
+      id: day.id,
+      missionId: mission.id,
+      run: { ...createRun(mission), started: true, completed: true },
+    };
+    vi.mocked(saveMissionAction).mockResolvedValue({ progress: saved, stale: false });
+    open(courseDayUrl(day));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry Day 30' }));
+    await waitFor(() => {
+      expect(vi.mocked(saveMissionAction).mock.calls.at(-1)?.[2]).toEqual({ type: 'restart' });
+    });
+    expect(screen.queryByRole('link', { name: /Next: Day/ })).not.toBeInTheDocument();
+  });
+
+  it('starts a fresh review run instead of showing an old result', async () => {
+    const mission = MISSIONS[0];
+    const done = { ...progress(mission.id), run: { ...createRun(mission), started: true, completed: true } };
+    vi.mocked(saveMissionAction)
+      .mockResolvedValueOnce({ progress: done, stale: false })
+      .mockResolvedValueOnce({ progress: { ...done, run: createRun(mission), updatedAt: 1 }, stale: false });
+    play(mission, 'review');
+    expect(await screen.findByRole('button', { name: 'Let’s try it' })).toBeInTheDocument();
+    expect(vi.mocked(saveMissionAction).mock.calls.map(call => call[2])).toEqual([
+      { type: 'open' },
+      { type: 'restart' },
+    ]);
+  });
+
+  it('does not open legacy lessons by URL', async () => {
+    open('/learn/coffee');
+    expect(await screen.findByRole('heading', { name: 'Lesson not found' })).toBeInTheDocument();
+    expect(saveMissionAction).not.toHaveBeenCalled();
   });
 });

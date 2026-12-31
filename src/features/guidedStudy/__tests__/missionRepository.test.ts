@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { saveMissionAction, transitionProgress } from '../missionRepository';
+import { earnsOffering, saveMissionAction, transitionProgress } from '../missionRepository';
+import { getDayMission } from '../courseMissions';
+import { COURSE_DAYS } from '../coursePlan';
 import { createRun } from '../missionEngine';
 import { MISSIONS } from '../missionData';
 import type { MissionProgress } from '../missionTypes';
@@ -70,6 +72,33 @@ describe('saved lesson progress', () => {
     expect(progress.lastIndependent).toBe(mission.exercises.length);
   });
 
+  it('records each local day with a graded answer once, and the first completion only once', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 30, 23, 50) });
+    try {
+      let progress = transitionProgress(mission, fresh(), { type: 'answer', selected: mission.exercises[0].answer });
+      progress = transitionProgress(mission, progress, { type: 'continue' });
+      vi.setSystemTime(new Date(2026, 11, 31, 0, 10));
+      for (const exercise of mission.exercises.slice(1)) {
+        progress = transitionProgress(mission, progress, { type: 'answer', selected: exercise.answer });
+        progress = transitionProgress(mission, progress, { type: 'continue' });
+      }
+      expect(progress.studyDays).toEqual(['2026-12-30', '2026-12-31']);
+      const first = progress.firstCompletedAt;
+      expect(first).toBe(new Date(2026, 11, 31, 0, 10).getTime());
+      vi.setSystemTime(new Date(2027, 0, 2, 9));
+      progress = transitionProgress(mission, progress, { type: 'restart' });
+      for (const exercise of mission.exercises) {
+        progress = transitionProgress(mission, progress, { type: 'answer', selected: exercise.answer });
+        progress = transitionProgress(mission, progress, { type: 'continue' });
+      }
+      expect(progress.completedRuns).toBe(2);
+      expect(progress.firstCompletedAt).toBe(first);
+      expect(progress.studyDays).toEqual(['2026-12-30', '2026-12-31', '2027-01-02']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('preserves a hinted attempt and its feedback through serialization and reopening', () => {
     let progress = transitionProgress(mission, fresh(), { type: 'hint' });
     progress = transitionProgress(mission, progress, { type: 'answer', selected: ['m'] });
@@ -77,5 +106,27 @@ describe('saved lesson progress', () => {
     const reopened = transitionProgress(mission, restored, { type: 'open' });
     expect(reopened.run.feedback).toMatchObject({ correct: true, usedHint: true });
     expect(reopened.completedRuns).toBe(0);
+  });
+});
+
+describe('offerings from the course', () => {
+  const row = (completedRuns: number): MissionProgress => ({
+    id: 'day',
+    missionId: 'day',
+    run: createRun(MISSIONS[0]),
+    updatedAt: 0,
+    completedRuns,
+    bestIndependent: 0,
+  });
+
+  it('earns one on the first pass of a review or checkpoint day only', () => {
+    const review = getDayMission(COURSE_DAYS[4]);
+    const checkpoint = getDayMission(COURSE_DAYS[29]);
+    const lesson = getDayMission(COURSE_DAYS[3]);
+    expect(earnsOffering(review, row(0), row(1))).toBe(true);
+    expect(earnsOffering(checkpoint, row(0), row(1))).toBe(true);
+    expect(earnsOffering(review, row(1), row(2))).toBe(false);
+    expect(earnsOffering(checkpoint, row(0), row(0))).toBe(false);
+    expect(earnsOffering(lesson, row(0), row(1))).toBe(false);
   });
 });

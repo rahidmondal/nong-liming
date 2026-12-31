@@ -1,5 +1,6 @@
+import { BackButton } from '@/components/BackButton';
 import { ThaiBellIcon as Music } from '@/components/ThaiIcons';
-import { ArrowLeft, CheckCircle2, RotateCcw } from 'lucide-react';
+import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TONE_QUESTIONS } from './toneData';
@@ -60,9 +61,7 @@ export function ToneTrainerPage() {
     <div className="min-h-full flex flex-col p-6 max-w-2xl mx-auto">
       {/* Header */}
       <header className="flex items-center gap-3 py-4 mb-2">
-        <Link to="/" className="p-2 -ml-2 rounded-xl hover:bg-muted transition-colors" aria-label="Go back">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
+        <BackButton fallback="/practice" />
         <div className="flex-1 min-w-0 flex justify-between items-center">
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <Music className="w-6 h-6 text-primary" />
@@ -110,7 +109,7 @@ export function ToneTrainerPage() {
               <p className="text-muted-foreground">
                 You identified {score} out of {questions.length} tones correctly.
               </p>
-              <Link to="/stats" className="inline-block text-primary font-semibold">
+              <Link to="/me" className="inline-block text-primary font-semibold">
                 Saved to your progress →
               </Link>
             </div>

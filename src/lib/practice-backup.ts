@@ -1,3 +1,4 @@
+import { ITEM_GRADES, ITEM_KINDS } from '@/features/guidedStudy/missionTypes';
 import { isPracticeActivity } from '@/types/practice';
 
 export const PRACTICE_TABLES = [
@@ -7,6 +8,7 @@ export const PRACTICE_TABLES = [
   'dailyChallenges',
   'graduatedWords',
   'unalomeProgress',
+  'itemMemory',
 ] as const;
 export type PracticeBackup = Partial<Record<(typeof PRACTICE_TABLES)[number], Record<string, unknown>[]>>;
 
@@ -75,6 +77,22 @@ const validators: Record<(typeof PRACTICE_TABLES)[number], (row: Record<string, 
     ['locked', 'unlocked', 'completed'].includes(String(row.status)) &&
     (row.unlockedAt === undefined || date(row.unlockedAt)) &&
     (row.completedAt === undefined || date(row.completedAt)),
+  itemMemory: row =>
+    text(row.id) &&
+    ITEM_KINDS.includes(row.kind as never) &&
+    count(row.introducedDay) &&
+    row.introducedDay > 0 &&
+    ['new', 'learning', 'review', 'relearning'].includes(String(row.status)) &&
+    typeof row.easeFactor === 'number' &&
+    Number.isFinite(row.easeFactor) &&
+    row.easeFactor > 0 &&
+    count(row.interval) &&
+    count(row.repetitions) &&
+    count(row.lapses) &&
+    count(row.learningStep) &&
+    timestamp(row.due) &&
+    (row.lastSeen === undefined || timestamp(row.lastSeen)) &&
+    (row.lastResult === undefined || ITEM_GRADES.includes(row.lastResult as never)),
 };
 
 /** Check optional legacy tables before an import can clear any existing records. */

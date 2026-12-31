@@ -1,9 +1,8 @@
 import { ThemeProvider } from '@/components/theme-provider';
 import { ToastProvider } from '@/components/toast-provider';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
-import { LandingPage } from '@/features/landing/LandingPage';
 import { Navigation } from '@/components/Navigation';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BASE_PATH } from './lib/constants';
 import { lazy, useState } from 'react';
 import { PageBoundary } from '@/components/PageBoundary';
@@ -12,6 +11,15 @@ import { isOnboardingComplete } from '@/lib/onboarding';
 import { OnboardingWizard } from '@/features/onboarding/OnboardingWizard';
 import { useTutorial } from '@/lib/useTutorial';
 
+const TodayPage = lazy(() => import('@/features/today/TodayPage').then(module => ({ default: module.TodayPage })));
+const CoursePage = lazy(() =>
+  import('@/features/guidedStudy/CoursePage').then(module => ({ default: module.CoursePage })),
+);
+const ReviewPage = lazy(() => import('@/features/review/ReviewPage').then(module => ({ default: module.ReviewPage })));
+const ReviewSession = lazy(() =>
+  import('@/features/review/ReviewSession').then(module => ({ default: module.ReviewSession })),
+);
+const MePage = lazy(() => import('@/features/me/MePage').then(module => ({ default: module.MePage })));
 const BuilderPage = lazy(() =>
   import('@/features/builder/BuilderPage').then(module => ({ default: module.BuilderPage })),
 );
@@ -23,7 +31,6 @@ const ReferencePage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('@/features/settings/SettingsPage').then(module => ({ default: module.SettingsPage })),
 );
-const StatsPage = lazy(() => import('@/features/stats/StatsPage').then(module => ({ default: module.StatsPage })));
 const DictionaryPage = lazy(() =>
   import('@/features/dictionary/DictionaryPage').then(module => ({ default: module.DictionaryPage })),
 );
@@ -36,9 +43,6 @@ const LessonViewer = lazy(() =>
 const LessonsOverview = lazy(() =>
   import('@/features/lessons/LessonsOverview').then(module => ({ default: module.LessonsOverview })),
 );
-const UnalomePage = lazy(() =>
-  import('@/features/unalome/UnalomePage').then(module => ({ default: module.UnalomePage })),
-);
 const ReadingPage = lazy(() =>
   import('@/features/reading/ReadingPage').then(module => ({ default: module.ReadingPage })),
 );
@@ -48,33 +52,39 @@ const SentencePracticePage = lazy(() =>
 const SpacedRepetitionGuide = lazy(() =>
   import('@/features/settings/SpacedRepetitionGuide').then(module => ({ default: module.SpacedRepetitionGuide })),
 );
-const ToolsHub = lazy(() => import('@/features/tools/ToolsHub').then(module => ({ default: module.ToolsHub })));
+const PractisePage = lazy(() =>
+  import('@/features/tools/PractisePage').then(module => ({ default: module.PractisePage })),
+);
 const GuidedStudyPage = lazy(() =>
   import('@/features/guidedStudy/GuidedStudyPage').then(module => ({ default: module.GuidedStudyPage })),
 );
 
-function AppScreens() {
+export function AppScreens() {
   const { pathname } = useLocation();
   return (
     <PageBoundary key={pathname}>
       <Routes>
-        <Route path="/" element={<LandingPage />} />
+        <Route path="/" element={<TodayPage />} />
+        <Route path="/course" element={<CoursePage />} />
         <Route path="/learn/:missionId" element={<GuidedStudyPage />} />
+        <Route path="/practice" element={<PractisePage />} />
+        <Route path="/review" element={<ReviewPage />} />
+        <Route path="/review/today" element={<ReviewSession />} />
+        <Route path="/me" element={<MePage />} />
         <Route path="/reference" element={<ReferencePage />} />
         <Route path="/dictionary" element={<DictionaryPage />} />
         <Route path="/tone-trainer" element={<ToneTrainerPage />} />
         <Route path="/sentence-practice" element={<SentencePracticePage />} />
         <Route path="/lessons" element={<LessonsOverview />} />
         <Route path="/lessons/:id" element={<LessonViewer />} />
-        <Route path="/unalome" element={<UnalomePage />} />
+        <Route path="/unalome" element={<Navigate to="/course" replace />} />
         <Route path="/reading" element={<ReadingPage />} />
         <Route path="/decks" element={<DecksPage />} />
         <Route path="/decks/:id/study" element={<StudyPage />} />
-        <Route path="/stats" element={<StatsPage />} />
+        <Route path="/stats" element={<Navigate to="/me" replace />} />
         <Route path="/builder" element={<BuilderPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/settings/algorithm" element={<SpacedRepetitionGuide />} />
-        <Route path="/practice" element={<ToolsHub />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </PageBoundary>

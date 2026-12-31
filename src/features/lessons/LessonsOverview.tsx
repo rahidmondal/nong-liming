@@ -3,8 +3,9 @@ import { db } from '@/lib/db';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { motion } from 'framer-motion';
 import { ThaiPavilionIcon as MessageCircle } from '@/components/ThaiIcons';
-import { ArrowLeft, CheckCircle2, Lock } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { CheckCircle2, Lock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { BackButton } from '@/components/BackButton';
 
 export function LessonsOverview() {
   const navigate = useNavigate();
@@ -31,12 +32,10 @@ export function LessonsOverview() {
     <div className="min-h-full flex flex-col items-center p-6 max-w-lg mx-auto">
       {/* Header */}
       <header className="w-full flex items-center gap-3 py-6">
-        <Link to="/" className="p-2 -ml-2 rounded-lg hover:bg-card transition-colors" aria-label="Go home">
-          <ArrowLeft className="w-5 h-5 text-muted-foreground" />
-        </Link>
+        <BackButton fallback="/practice" />
         <h1 className="text-2xl font-bold text-foreground flex flex-col leading-tight">
-          Dialogues
-          <span className="text-sm font-normal text-muted-foreground">Practice real conversations</span>
+          Conversations
+          <span className="text-sm font-normal text-muted-foreground">Practise real everyday exchanges</span>
         </h1>
       </header>
 
@@ -82,6 +81,11 @@ export function LessonsOverview() {
                           {lesson.title}
                         </h2>
                         <p className="text-xs text-muted-foreground mt-0.5">{lesson.description}</p>
+                        {!unlocked && idx > 0 && (
+                          <p className="text-xs font-medium text-muted-foreground mt-1">
+                            Finish “{lessons[idx - 1].title}” to unlock
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>

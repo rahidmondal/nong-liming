@@ -17,9 +17,9 @@ import {
   ThaiBellIcon as Music,
   ThaiScriptIcon as Type,
 } from '@/components/ThaiIcons';
-import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { BackButton } from '@/components/BackButton';
 
 type Tab = 'consonants' | 'vowels' | 'numbers' | 'tones';
 
@@ -31,17 +31,17 @@ const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
 ];
 
 export function ReferencePage() {
-  const [activeTab, setActiveTab] = useState<Tab>('consonants');
+  const [params] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<Tab>(
+    () => TABS.find(tab => tab.key === params.get('tab'))?.key ?? 'consonants',
+  );
   const userStats = useLiveQuery(() => db.userStats.get(1));
 
   return (
     <div className="min-h-full flex flex-col p-4 sm:p-6 max-w-5xl mx-auto">
       {/* Header */}
       <header className="w-full flex justify-between items-center py-4 mb-2">
-        <Link to="/" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
-          <ArrowLeft className="w-5 h-5" />
-          <span className="text-sm font-medium">Back</span>
-        </Link>
+        <BackButton fallback="/me" />
         <h1 className="text-xl font-bold text-foreground absolute left-1/2 -translate-x-1/2">Reference</h1>
         <div className="flex items-center gap-3">
           {userStats && (

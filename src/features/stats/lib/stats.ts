@@ -1,5 +1,5 @@
 import { db } from '@/lib/db';
-import { checkAndApplyStreakRollover } from './streakLogic';
+import { localDateKey } from '@/lib/local-date';
 
 export interface DailyReviewCount {
   date: string; // YYYY-MM-DD
@@ -30,60 +30,8 @@ export interface OverallStats {
   totalCards: number;
   totalNotes: number;
   totalReviews: number;
-  currentStreak: number;
-  longestStreak: number;
   reviewsToday: number;
   cardBreakdown: CardStatusBreakdown;
-}
-
-function toLocalDateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${String(year)}-${month}-${day}`;
-}
-
-export function getStreaks(reviewDates: string[]): { current: number; longest: number } {
-  if (reviewDates.length === 0) return { current: 0, longest: 0 };
-
-  const sorted = [...new Set(reviewDates)].sort();
-
-  let longest = 1;
-  let streak = 1;
-  for (let i = 1; i < sorted.length; i++) {
-    const prev = new Date(sorted[i - 1]);
-    const curr = new Date(sorted[i]);
-    const diffDays = (curr.getTime() - prev.getTime()) / 86400000;
-    if (Math.abs(diffDays - 1) < 0.01) {
-      streak++;
-    } else {
-      longest = Math.max(longest, streak);
-      streak = 1;
-    }
-  }
-  longest = Math.max(longest, streak);
-
-  const today = toLocalDateKey(new Date());
-  const yesterday = toLocalDateKey(new Date(Date.now() - 86400000));
-  const last = sorted[sorted.length - 1];
-
-  let current = 0;
-  if (last === today || last === yesterday) {
-    current = 1;
-    for (let i = sorted.length - 2; i >= 0; i--) {
-      const newer = new Date(sorted[i + 1]);
-      const older = new Date(sorted[i]);
-      const diffDays = (newer.getTime() - older.getTime()) / 86400000;
-      if (Math.abs(diffDays - 1) < 0.01) {
-        current++;
-      } else {
-        break;
-      }
-    }
-  }
-
-  longest = Math.max(longest, current);
-  return { current, longest };
 }
 
 export async function getDailyReviews(days = 30): Promise<DailyReviewCount[]> {
@@ -95,7 +43,7 @@ export async function getDailyReviews(days = 30): Promise<DailyReviewCount[]> {
 
   const countMap = new Map<string, number>();
   for (const log of logs) {
-    const key = toLocalDateKey(log.reviewedAt);
+    const key = localDateKey(log.reviewedAt);
     countMap.set(key, (countMap.get(key) ?? 0) + 1);
   }
 
@@ -103,15 +51,13 @@ export async function getDailyReviews(days = 30): Promise<DailyReviewCount[]> {
   for (let i = days; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
-    const key = toLocalDateKey(d);
+    const key = localDateKey(d);
     result.push({ date: key, count: countMap.get(key) ?? 0 });
   }
   return result;
 }
 
 export async function getOverallStats(): Promise<OverallStats> {
-  await checkAndApplyStreakRollover();
-
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
 
@@ -129,19 +75,11 @@ export async function getOverallStats(): Promise<OverallStats> {
     cardBreakdown[card.status]++;
   }
 
-  const dateSet = new Set<string>();
-  await db.reviewLogs.each(log => {
-    dateSet.add(toLocalDateKey(log.reviewedAt));
-  });
-  const { current, longest } = getStreaks([...dateSet]);
-
   return {
     totalDecks,
     totalCards,
     totalNotes,
     totalReviews,
-    currentStreak: current,
-    longestStreak: longest,
     reviewsToday: todaysLogs,
     cardBreakdown,
   };

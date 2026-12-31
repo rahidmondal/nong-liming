@@ -1,5 +1,6 @@
 import content from './course/courseContent.json';
 import type { CourseDay } from './coursePlan';
+import { phraseItemId, ruleItemId, symbolItemId } from './itemIds';
 import { speechVariants } from './speech';
 import type { CourseSymbol, Exercise, Mission, PassMark, Phrase } from './missionTypes';
 
@@ -16,7 +17,7 @@ interface DayContent {
 
 type Taught = Phrase & { day: number };
 
-const DAYS: DayContent[] = content.days;
+export const DAYS: DayContent[] = content.days;
 const GENDERED = /ครับ|ค่ะ|คะ|ผม|ฉัน/;
 const HIGH_IN_SPEECH = /ไหม|ฉัน/;
 const TONE_MARKS = /[\u0300\u0301\u0302\u030c]/g;
@@ -30,7 +31,7 @@ const CHECKPOINTS = new Map([
   [45, { spoken: 20, spokenNeeded: 16, readNeeded: 7 }],
 ]);
 
-function seedOf(text: string): number {
+export function seedOf(text: string): number {
   let seed = 2166136261;
   for (const char of text) seed = Math.imul(seed ^ (char.codePointAt(0) ?? 0), 16777619) >>> 0;
   return seed;
@@ -57,7 +58,7 @@ function splitVariants(phrase: Phrase): Phrase[] {
   return thai.map((text, i) => ({ thai: text, rom: rom[i], en: english[i] }));
 }
 
-function phrasesOf(day: number, field: 'speak' | 'read'): Taught[] {
+export function phrasesOf(day: number, field: 'speak' | 'read'): Taught[] {
   return DAYS[day - 1][field].flatMap(splitVariants).map(phrase => ({ ...phrase, day }));
 }
 
@@ -89,7 +90,7 @@ function choice(
   };
 }
 
-function recall(exercise: Omit<Exercise, 'kind' | 'options' | 'answer'>): Exercise {
+export function recall(exercise: Omit<Exercise, 'kind' | 'options' | 'answer'>): Exercise {
   return {
     ...exercise,
     kind: 'recall',
@@ -125,7 +126,7 @@ function otherNumbers(label: string, seed: string): string[] {
   );
 }
 
-function meaningQuestion(id: string, phrase: Taught, today: number, mode: 'listen' | 'read'): Exercise {
+export function meaningQuestion(id: string, phrase: Taught, today: number, mode: 'listen' | 'read'): Exercise {
   const correct = shortMeaning(phrase.en);
   const labels = new Set([correct.toLowerCase()]);
   const candidates = DAYS.slice(0, today)
@@ -156,6 +157,7 @@ function meaningQuestion(id: string, phrase: Taught, today: number, mode: 'liste
       explanation: origin(phrase, today),
       fromDay: phrase.day,
       skill: mode === 'listen' ? 'listening' : 'reading',
+      items: [phraseItemId(phrase.thai)],
     },
     correct,
     distractors,
@@ -191,13 +193,14 @@ function soundQuestion(id: string, phrase: Taught, today: number): Exercise {
       explanation: origin(phrase, today),
       fromDay: phrase.day,
       skill: 'reading',
+      items: [phraseItemId(phrase.thai)],
     },
     phrase.rom,
     [...tones, ...shuffled([...new Set(others)], rom => rom, id).slice(0, 1)],
   );
 }
 
-function readQuestion(id: string, phrase: Taught, today: number): Exercise {
+export function readQuestion(id: string, phrase: Taught, today: number): Exercise {
   return isShort(phrase) ? soundQuestion(id, phrase, today) : meaningQuestion(id, phrase, today, 'read');
 }
 
@@ -207,7 +210,7 @@ function openingOf(romanization: string): string {
   return /^[^aeiou]*/.exec(syllables[0].normalize('NFD'))?.[0] ?? '';
 }
 
-function sayQuestion(id: string, phrase: Taught, today: number): Exercise {
+export function sayQuestion(id: string, phrase: Taught, today: number): Exercise {
   const openings = [...new Set(phrase.rom.split(' / ').map(openingOf))].filter(Boolean);
   return recall({
     id,
@@ -220,12 +223,13 @@ function sayQuestion(id: string, phrase: Taught, today: number): Exercise {
     explanation: origin(phrase, today),
     fromDay: phrase.day,
     skill: 'speaking',
+    items: [phraseItemId(phrase.thai)],
   });
 }
 
 type SymbolKind = 'consonant' | 'vowel' | 'digit';
 
-function symbolKind(symbol: CourseSymbol): SymbolKind | undefined {
+export function symbolKind(symbol: CourseSymbol): SymbolKind | undefined {
   if (symbol.class && symbol.thai.length === 1) return 'consonant';
   if (/^\d$/.test(symbol.sound)) return 'digit';
   return symbol.name.includes('vowel') ? 'vowel' : undefined;
@@ -243,7 +247,7 @@ const SYMBOL_PROMPTS: Record<SymbolKind, string> = {
   digit: 'Which number is this?',
 };
 
-function symbolQuestion(id: string, symbol: CourseSymbol, today: number): Exercise[] {
+export function symbolQuestion(id: string, symbol: CourseSymbol, today: number): Exercise[] {
   const kind = symbolKind(symbol);
   if (!kind) return [];
   const others = shuffled(
@@ -273,6 +277,7 @@ function symbolQuestion(id: string, symbol: CourseSymbol, today: number): Exerci
         hint: hints[kind],
         explanation: symbol.tip,
         skill: 'letters',
+        items: [symbolItemId(symbol.thai)],
       },
       symbol.sound,
       [...new Set(ranked.map(item => item.sound))].slice(0, 3),
@@ -287,10 +292,11 @@ function checkQuestions(prefix: string, content: DayContent, isLesson: boolean):
       prompt: item.q,
       reveal: { meaning: item.a },
       hint: isLesson
-        ? 'The answer is in today’s lesson. Open “Review lesson” to find it, then say it aloud.'
+        ? 'The answer is in today’s lesson. Open “Lesson notes” to find it, then say it aloud.'
         : 'This comes from an earlier lesson. Say what you remember, then check.',
       explanation: '',
       skill: 'rules',
+      items: [ruleItemId(content.day, i)],
     }),
   );
 }
@@ -366,6 +372,7 @@ function checkpointExercises(prefix: string, content: DayContent, spoken: number
         hint: `It means “${shortMeaning(phrase.en)}”.`,
         explanation: '',
         skill: 'reading',
+        items: [phraseItemId(phrase.thai)],
       }),
     ),
   ];

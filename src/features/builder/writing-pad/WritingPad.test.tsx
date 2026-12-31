@@ -7,7 +7,6 @@ vi.mock('dexie-react-hooks', () => ({ useLiveQuery: () => undefined }));
 vi.mock('@/lib/db', () => ({ db: {} }));
 vi.mock('@/lib/ocr', () => ({ isOCRReady: () => true, recognizeThaiText: vi.fn() }));
 vi.mock('@/features/waikru/useWaiKru', () => ({ addOffering: vi.fn() }));
-vi.mock('@/features/dailyChallenges/challengeGenerator', () => ({ incrementChallengeProgress: vi.fn() }));
 
 const blankSnapshot = { data: new Uint8ClampedArray([255, 255, 255, 255]), width: 1, height: 1, colorSpace: 'srgb' };
 const context = {

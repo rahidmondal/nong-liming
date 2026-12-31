@@ -27,7 +27,3 @@ export function isPracticeActivity(value: unknown): value is PracticeActivity {
     (row.kind === 'tone' ? row.outcome === 'correct' || row.outcome === 'incorrect' : row.outcome === undefined)
   );
 }
-
-export function localPracticeDate(date = new Date()): string {
-  return `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}

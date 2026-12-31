@@ -1,12 +1,13 @@
+import { BackButton } from '@/components/BackButton';
 import { lessons, type LessonNode } from '@/data/lessons';
 import { useTTS } from '@/hooks/useTTS';
 import { db } from '@/lib/db';
 import type { LessonProgress } from '@/types/lesson';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, CheckCircle2, Play, RotateCcw, Volume2 } from 'lucide-react';
+import { CheckCircle2, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
 interface ChatBubble {
   id: string;
@@ -94,7 +95,7 @@ export function LessonViewer() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [history, isTyping]);
 
-  if (!lesson) return <div className="p-6 text-center">Lesson not found.</div>;
+  if (!lesson) return <div className="p-6 text-center">Conversation not found.</div>;
 
   const saveCompletion = async (record: LessonProgress) => {
     if (saving.current) return;
@@ -171,18 +172,16 @@ export function LessonViewer() {
     <div className="flex flex-col h-dvh bg-background max-w-lg mx-auto border-x border-border">
       {/* Header */}
       <header className="flex items-center gap-3 p-4 border-b border-border bg-card/80 backdrop-blur-md z-10 shrink-0">
-        <Link to="/lessons" className="p-2 -ml-2 rounded-lg hover:bg-muted transition-colors">
-          <ArrowLeft className="w-5 h-5 text-muted-foreground" />
-        </Link>
+        <BackButton fallback="/lessons" />
         <div className="flex-1">
           <h1 className="text-sm font-bold text-foreground truncate">{lesson.title}</h1>
-          <p className="text-[10px] text-muted-foreground">Interactive Dialogue</p>
+          <p className="text-[10px] text-muted-foreground">Conversation</p>
         </div>
         <button
           onClick={initLesson}
           disabled={isSaving}
           className="p-2 -mr-2 rounded-lg hover:bg-muted text-muted-foreground transition-colors"
-          title="Restart lesson"
+          title="Restart conversation"
         >
           <RotateCcw className="w-4 h-4" />
         </button>
@@ -275,7 +274,7 @@ export function LessonViewer() {
             <div className="w-16 h-16 bg-purple-100 dark:bg-purple-900/30 rounded-full flex items-center justify-center text-purple-500 mb-4">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h2 className="text-xl font-bold text-foreground mb-2">Lesson Complete!</h2>
+            <h2 className="text-xl font-bold text-foreground mb-2">Conversation complete!</h2>
             <p className="text-sm text-muted-foreground mb-6 text-center max-w-[250px]">
               You've successfully finished this dialogue.
             </p>

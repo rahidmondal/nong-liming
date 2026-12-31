@@ -1,7 +1,6 @@
+import { BackButton } from '@/components/BackButton';
 import { ThaiManuscriptIcon as BookA } from '@/components/ThaiIcons';
-import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { AddFromDictionaryDialog } from './AddFromDictionaryDialog';
 import type { DictionaryEntryData } from './dictionaryData';
 import { DictionaryEntry } from './DictionaryEntry';
@@ -16,9 +15,7 @@ export function DictionaryPage() {
     <div className="min-h-full flex flex-col p-6 max-w-2xl mx-auto">
       {/* Header */}
       <header className="flex items-center gap-3 py-4 mb-2">
-        <Link to="/" className="p-2 -ml-2 rounded-xl hover:bg-muted transition-colors" aria-label="Go back">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
+        <BackButton fallback="/me" />
         <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
           <BookA className="w-6 h-6 text-primary" />
           Dictionary

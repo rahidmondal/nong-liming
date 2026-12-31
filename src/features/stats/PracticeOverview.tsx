@@ -2,18 +2,18 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { db } from '@/lib/db';
 import { COURSE_DAYS } from '@/features/guidedStudy/coursePlan';
-import { MISSIONS } from '@/features/guidedStudy/missionData';
 import { summarizePractice, type ActivityKind } from './practiceSummary';
 
 const activities: { kind: ActivityKind; title: string; unit: string; path: string }[] = [
-  { kind: 'course', title: 'Guided lessons', unit: 'completions, including repeats', path: '/' },
-  { kind: 'flashcard', title: 'Vocabulary', unit: 'flashcard reviews', path: '/decks' },
-  { kind: 'dialogue', title: 'Conversations', unit: 'different dialogues completed', path: '/lessons' },
-  { kind: 'tone', title: 'Listening', unit: 'tone answers', path: '/tone-trainer' },
-  { kind: 'writing', title: 'Handwriting', unit: 'recognized-character attempts', path: '/builder' },
-  { kind: 'word', title: 'Build Thai words', unit: 'patterns practised', path: '/builder' },
+  { kind: 'course', title: 'Lessons', unit: 'completions, including repeats', path: '/course' },
+  { kind: 'review', title: 'Reviews', unit: 'review sessions finished', path: '/review' },
+  { kind: 'flashcard', title: 'Flashcards', unit: 'flashcard reviews', path: '/decks' },
+  { kind: 'dialogue', title: 'Conversations', unit: 'different conversations completed', path: '/lessons' },
+  { kind: 'tone', title: 'Tone Trainer', unit: 'tone answers', path: '/tone-trainer' },
+  { kind: 'writing', title: 'Writing pad', unit: 'recognized-character attempts', path: '/builder' },
+  { kind: 'word', title: 'Word builder', unit: 'patterns practised', path: '/builder' },
   { kind: 'reading', title: 'Reading', unit: 'passage practice entries', path: '/reading' },
-  { kind: 'sentence', title: 'Make a sentence', unit: 'sentence practice entries', path: '/sentence-practice' },
+  { kind: 'sentence', title: 'Sentence practice', unit: 'sentence practice entries', path: '/sentence-practice' },
 ];
 
 export function PracticeOverview() {
@@ -70,14 +70,14 @@ export function PracticeOverview() {
   if (!data.summary)
     return (
       <p className="text-sm text-destructive" role="alert">
-        Practice history could not be loaded. Reopen Profile to try again.
+        Practice history could not be loaded. Reopen Me to try again.
       </p>
     );
   const { counts, recent, correctTones } = data.summary;
   return (
     <section className="space-y-4" aria-label="All Thai practice">
       <div>
-        <h2 className="text-xl font-bold">Every step counts.</h2>
+        <h2 className="text-xl font-bold">All your practice</h2>
         <p className="text-sm text-muted-foreground mt-1">Your saved practice across the whole app.</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -112,12 +112,12 @@ export function PracticeOverview() {
                   </span>
                   <span className="block text-muted-foreground break-words">
                     {entry.kind === 'course'
-                      ? (COURSE_DAYS.find(day => day.missionId === entry.label)?.title ??
-                        MISSIONS.find(mission => mission.id === entry.label)?.title ??
-                        'Guided lesson completed')
-                      : entry.kind === 'dialogue'
-                        ? 'Dialogue completed'
-                        : entry.label}
+                      ? (COURSE_DAYS.find(day => day.missionId === entry.label)?.title ?? 'Lesson completed')
+                      : entry.kind === 'review'
+                        ? 'Review finished'
+                        : entry.kind === 'dialogue'
+                          ? 'Conversation completed'
+                          : entry.label}
                   </span>
                 </span>
                 <time

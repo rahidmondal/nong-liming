@@ -205,7 +205,11 @@ function isMissionProgress(value: unknown): value is MissionProgress {
     isCount(value.completedRuns) &&
     isCount(value.bestIndependent) &&
     (value.lastCompletedAt === undefined || isCount(value.lastCompletedAt)) &&
+    (value.firstCompletedAt === undefined || isCount(value.firstCompletedAt)) &&
     (value.lastIndependent === undefined || isCount(value.lastIndependent)) &&
+    (value.studyDays === undefined ||
+      (Array.isArray(value.studyDays) &&
+        value.studyDays.every(day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)))) &&
     isCount(run.index) &&
     typeof run.started === 'boolean' &&
     typeof run.completed === 'boolean' &&

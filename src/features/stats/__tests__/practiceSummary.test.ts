@@ -45,4 +45,22 @@ describe('unified practice summary', () => {
     expect(result.counts.course).toBe(0);
     expect(result.recent).toEqual([]);
   });
+
+  it('keeps review runs out of the course lesson count', () => {
+    const result = summarizePractice({
+      course: [
+        { id: 'lesson-thai-day-01', missionId: 'thai-day-01', completedRuns: 1, lastCompletedAt: 100 },
+        { id: 'review-2026-12-31', missionId: 'review-2026-12-31', completedRuns: 2, lastCompletedAt: 200 },
+      ],
+      dialogues: [],
+      writing: [],
+      reviewCount: 0,
+      recentReviews: [],
+      activityCounts: { tone: 0, reading: 0, sentence: 0, word: 0 },
+      correctTones: 0,
+      recentActivities: [],
+    });
+    expect(result.counts).toMatchObject({ course: 1, review: 2 });
+    expect(result.recent.map(entry => entry.kind)).toEqual(['review', 'course']);
+  });
 });

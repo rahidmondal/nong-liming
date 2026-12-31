@@ -1,15 +1,13 @@
 import { motion } from 'framer-motion';
 import { ThaiManuscriptIcon as BrainCircuit } from '@/components/ThaiIcons';
-import { ArrowLeft, Clock, TrendingUp, HelpCircle } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Clock, TrendingUp, HelpCircle } from 'lucide-react';
+import { BackButton } from '@/components/BackButton';
 
 export function SpacedRepetitionGuide() {
   return (
     <div className="min-h-full flex flex-col p-6 max-w-2xl mx-auto">
       <header className="flex items-center gap-3 py-4 mb-2">
-        <Link to="/settings" className="p-2 -ml-2 rounded-xl hover:bg-muted transition-colors" aria-label="Go back">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
+        <BackButton fallback="/settings" />
         <h1 className="text-2xl font-bold text-foreground">How It Works</h1>
       </header>
 

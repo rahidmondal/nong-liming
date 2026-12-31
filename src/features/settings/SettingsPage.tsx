@@ -6,13 +6,15 @@ import { checkForAppUpdate } from '@/lib/app-update';
 import { APP_VERSION } from '@/lib/constants';
 import { replayTutorial } from '@/lib/useTutorial';
 import { useTTS } from '@/hooks/useTTS';
-import { db } from '@/lib/db';
+import { db, getOrCreateUserStats } from '@/lib/db';
+import { BackButton } from '@/components/BackButton';
+import { PaceChoice } from '@/features/guidedStudy/PaceChoice';
+import type { CourseDuration } from '@/features/guidedStudy/coursePlan';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { usePWAInstall, usePWAUpdate } from '@/lib/usePWA';
 import { motion } from 'framer-motion';
 import { ThaiManuscriptIcon as BrainCircuit } from '@/components/ThaiIcons';
 import {
-  ArrowLeft,
   Check,
   ChevronRight,
   Clock,
@@ -128,15 +130,31 @@ export function SettingsPage() {
   };
 
   const handleClearHistory = useCallback(async () => {
-    const id = toast.show('Clearing study history…', { type: 'loading', persistent: true });
+    const id = toast.show('Clearing all progress…', { type: 'loading', persistent: true });
     try {
       await clearPracticeHistory();
       setShowClearHistoryConfirm(false);
-      toast.update(id, { type: 'success', message: 'Study history cleared', persistent: false });
+      toast.update(id, { type: 'success', message: 'All progress cleared', persistent: false });
     } catch {
-      toast.update(id, { type: 'error', message: 'Failed to clear history', persistent: false });
+      toast.update(id, { type: 'error', message: 'Failed to clear progress', persistent: false });
     }
   }, [toast]);
+
+  const [savingPace, setSavingPace] = useState(false);
+  const handlePace = useCallback(
+    async (value: CourseDuration) => {
+      setSavingPace(true);
+      try {
+        await getOrCreateUserStats();
+        await db.userStats.update(1, { courseDuration: value });
+      } catch {
+        toast.show('Your pace could not be saved', { type: 'error', detail: 'Please try again.' });
+      } finally {
+        setSavingPace(false);
+      }
+    },
+    [toast],
+  );
 
   const handleResetData = useCallback(async () => {
     setIsResetting(true);
@@ -209,13 +227,24 @@ export function SettingsPage() {
 
       {/* Header */}
       <header className="flex items-center gap-3 py-4 mb-6">
-        <Link to="/" className="p-2 -ml-2 rounded-xl hover:bg-muted transition-colors" aria-label="Go back">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
+        <BackButton fallback="/me" />
         <h1 className="text-2xl font-bold text-foreground">Settings</h1>
       </header>
 
       <motion.div variants={container} initial="hidden" animate="show" className="space-y-8">
+        <motion.section id="settings-pace" variants={item}>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 px-1">
+            Course pace
+          </h2>
+          <div className="bg-card border border-border rounded-xl p-4">
+            <PaceChoice
+              value={userStats?.courseDuration === 30 ? 30 : 45}
+              onChange={value => void handlePace(value)}
+              disabled={savingPace}
+            />
+          </div>
+        </motion.section>
+
         {/* ── Appearance ── */}
         <motion.section variants={item}>
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 px-1">Appearance</h2>
@@ -445,7 +474,7 @@ export function SettingsPage() {
                   <Clock className="w-5 h-5 text-purple-600 dark:text-purple-400" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-foreground">Clear Study History</p>
+                  <p className="text-sm font-medium text-foreground">Clear all progress</p>
                   <p className="text-xs text-muted-foreground">Clear course, practice history & rewards</p>
                 </div>
                 <ChevronRight className="w-4 h-4 text-muted-foreground" />
@@ -453,15 +482,15 @@ export function SettingsPage() {
             ) : (
               <div className="p-4 bg-purple-500/5">
                 <p className="text-sm font-medium text-foreground mb-3">
-                  Clear lessons, practice entries, reviews, writing history, challenges, graduated words and rewards?
-                  Decks, cards, card schedules and preferences will stay.
+                  Clear lessons, item reviews, practice entries, flashcard review history, writing history, graduated
+                  words and rewards? Decks, cards, card schedules and preferences will stay.
                 </p>
                 <div className="flex gap-2">
                   <button
                     onClick={() => void handleClearHistory()}
                     className="flex-1 px-4 py-2 text-sm font-semibold bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors"
                   >
-                    Yes, clear history
+                    Yes, clear all progress
                   </button>
                   <button
                     onClick={() => {

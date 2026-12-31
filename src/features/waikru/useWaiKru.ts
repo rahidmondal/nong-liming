@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { db, getOrCreateUserStats } from '@/lib/db';
 import type { UserStats } from '@/types/flashcard';
 import { useLiveQuery } from 'dexie-react-hooks';
 
@@ -6,9 +6,7 @@ export type OfferingType = 'dokKem' | 'yaPraek' | 'khaoTok' | 'dokMaKhue';
 
 export async function addOffering(type: OfferingType, amount = 1) {
   await db.transaction('rw', db.userStats, async () => {
-    const current = await db.userStats.get(1);
-    if (!current) return;
-    const c = current as Partial<UserStats>;
+    const c: Partial<UserStats> = await getOrCreateUserStats();
 
     const updates: Partial<UserStats> = {};
     if (type === 'dokKem') updates.dokKemCount = (c.dokKemCount ?? 0) + amount;

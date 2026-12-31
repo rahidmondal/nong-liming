@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { setOnboardingComplete } from '@/lib/onboarding';
+import { setLearnerName, setOnboardingComplete } from '@/lib/onboarding';
 import { seedDatabaseForBeginner } from '@/lib/seedDatabase';
+import { db, getOrCreateUserStats } from '@/lib/db';
+import { PaceChoice } from '@/features/guidedStudy/PaceChoice';
+import type { CourseDuration } from '@/features/guidedStudy/coursePlan';
 import { ThaiLotusIcon as User } from '@/components/ThaiIcons';
 import { ThaiFlameIcon as Sparkles } from '@/components/ThaiIcons';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useToast } from '@/components/toast-provider';
 
 export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
   const [step, setStep] = useState(1);
   const [name, setName] = useState('');
-  const [goal, setGoal] = useState('');
+  const [pace, setPace] = useState<CourseDuration>(45);
   const [level, setLevel] = useState<'beginner' | 'intermediate' | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { show } = useToast();
@@ -19,31 +22,46 @@ export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
     if (step < 3) setStep(step + 1);
   };
 
+  const handleBack = () => {
+    if (step > 1) setStep(step - 1);
+  };
+
   const handleComplete = async () => {
     if (!level) return;
     setIsSubmitting(true);
     try {
+      setLearnerName(name);
+      await getOrCreateUserStats();
+      await db.userStats.update(1, { courseDuration: pace });
       if (level === 'beginner') {
         await seedDatabaseForBeginner();
       }
-      setOnboardingComplete();
-      onComplete();
     } catch (e) {
       console.error('Error during onboarding completion:', e);
       show('Setup Error', {
-        detail: 'Failed to load your starter deck. You can import one later!',
+        detail: 'Part of your setup could not be saved. You can change your pace in Settings.',
         type: 'error',
       });
-      setOnboardingComplete();
-      onComplete();
     } finally {
+      setOnboardingComplete();
       setIsSubmitting(false);
+      onComplete();
     }
   };
 
+  const backButton = (
+    <button
+      type="button"
+      onClick={handleBack}
+      className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+    >
+      <ArrowLeft className="h-4 w-4" />
+      Back
+    </button>
+  );
+
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-background">
-      {/* Desktop Graphic Side */}
       <div className="hidden md:flex md:w-1/2 bg-primary/5 items-center justify-center border-r border-border p-12">
         <div className="text-center space-y-6 max-w-md">
           <div className="w-48 h-48 mx-auto rounded-full flex items-center justify-center shadow-2xl overflow-hidden mb-8">
@@ -54,10 +72,8 @@ export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
         </div>
       </div>
 
-      {/* Wizard Side */}
       <div className="flex-1 flex items-center justify-center p-4 relative overflow-hidden">
         <div className="max-w-md w-full relative z-10">
-          {/* Mobile Mascot (Hidden on desktop) */}
           <div className="flex justify-center mb-8 md:hidden">
             <div className="w-24 h-24 rounded-full flex items-center justify-center shadow-lg overflow-hidden">
               <img src={`${import.meta.env.BASE_URL}logo-purple.svg`} alt="" className="w-full h-full" />
@@ -79,11 +95,19 @@ export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
                     <p className="text-muted-foreground mt-2">I'm Nong LiMing. What should I call you?</p>
                   </div>
 
-                  <div className="space-y-4">
+                  <form
+                    className="space-y-4"
+                    onSubmit={event => {
+                      event.preventDefault();
+                      if (name.trim()) handleNext();
+                    }}
+                  >
                     <div className="relative">
                       <User className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
                       <input
                         type="text"
+                        aria-label="Your name"
+                        autoComplete="given-name"
                         value={name}
                         onChange={e => {
                           setName(e.target.value);
@@ -94,13 +118,13 @@ export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
                     </div>
 
                     <button
-                      onClick={handleNext}
+                      type="submit"
                       disabled={!name.trim()}
                       className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Continue <ArrowRight className="h-5 w-5" />
                     </button>
-                  </div>
+                  </form>
                 </motion.div>
               )}
 
@@ -112,25 +136,21 @@ export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
                   exit={{ opacity: 0, x: -20 }}
                   className="space-y-6"
                 >
+                  {backButton}
                   <div className="text-center">
-                    <h2 className="text-2xl font-bold text-foreground">Nice to meet you, {name}!</h2>
-                    <p className="text-muted-foreground mt-2">What is your goal for learning Thai?</p>
+                    <h2 className="text-2xl font-bold text-foreground">Nice to meet you, {name.trim()}!</h2>
+                    <p className="text-muted-foreground mt-2">Choose a pace for your course.</p>
                   </div>
 
-                  <div className="grid gap-3">
-                    {['Travel', 'Family / Partner', 'Work', 'Culture & Media', 'Just for fun'].map(option => (
-                      <button
-                        key={option}
-                        onClick={() => {
-                          setGoal(option);
-                          setTimeout(handleNext, 150);
-                        }}
-                        className={`p-4 rounded-xl border-2 text-left transition-all ${goal === option ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
-                      >
-                        <h3 className="font-semibold text-foreground">{option}</h3>
-                      </button>
-                    ))}
-                  </div>
+                  <PaceChoice value={pace} onChange={setPace} />
+
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors"
+                  >
+                    Continue <ArrowRight className="h-5 w-5" />
+                  </button>
                 </motion.div>
               )}
 
@@ -142,9 +162,12 @@ export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
                   exit={{ opacity: 0, x: -20 }}
                   className="space-y-6"
                 >
+                  {backButton}
                   <div className="text-center">
                     <h2 className="text-2xl font-bold text-foreground">Where are you starting?</h2>
-                    <p className="text-muted-foreground mt-2">This helps us tailor your experience.</p>
+                    <p className="text-muted-foreground mt-2">
+                      New to Thai? We’ll add a small flashcard deck of the first letters your course teaches.
+                    </p>
                   </div>
 
                   <div className="grid gap-4">
@@ -198,7 +221,6 @@ export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
               )}
             </AnimatePresence>
 
-            {/* Progress dots */}
             <div className="flex justify-center gap-2 mt-8">
               {[1, 2, 3].map(i => (
                 <div

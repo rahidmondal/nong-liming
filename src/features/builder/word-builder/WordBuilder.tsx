@@ -6,8 +6,7 @@ import { useTTS } from '@/hooks/useTTS';
 import type { ThaiConsonant, ThaiTone, ThaiVowel } from '@/types/alphabet';
 import { motion } from 'framer-motion';
 import { Check, ChevronDown, ChevronUp, RotateCcw, Volume2, X } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { incrementChallengeProgress } from '@/features/dailyChallenges/challengeGenerator';
+import { useCallback, useMemo, useState } from 'react';
 import { PracticeSaveButton } from '@/components/PracticeSaveButton';
 
 const FINAL_CONSONANT_SOUNDS = new Set(['k', 't', 'p', 'n', 'm', 'ng', 'y', 'w']);
@@ -112,7 +111,6 @@ export function WordBuilder() {
   const [selectedTone, setSelectedTone] = useState<string | null>(null);
   const [finalConsonant, setFinalConsonant] = useState<string | null>(null);
   const { speak, isAvailable } = useTTS();
-  const practised = useRef(new Set<string>());
 
   const consonantItems = useMemo(
     () =>
@@ -191,11 +189,7 @@ export function WordBuilder() {
   const handleSpeak = useCallback(() => {
     if (!composed || !composition.supported || !isAvailable) return;
     speak(composed);
-    if (validation.isValid && !practised.current.has(composed)) {
-      practised.current.add(composed);
-      void incrementChallengeProgress('build', 1);
-    }
-  }, [composed, speak, validation.isValid, composition.supported, isAvailable]);
+  }, [composed, speak, composition.supported, isAvailable]);
 
   return (
     <div className="space-y-6">

@@ -3,9 +3,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ThaiManuscriptIcon as BookOpen } from '@/components/ThaiIcons';
-import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw, X } from 'lucide-react';
-import { MISSIONS } from './missionData';
+import { ArrowRight, Check, Lightbulb, RotateCcw, X } from 'lucide-react';
+import { BackButton } from '@/components/BackButton';
 import { COURSE_DAYS, courseDayUrl, type CourseDay } from './coursePlan';
+import { PracticeLinks } from './PracticeLinks';
 import { getDayMission } from './courseMissions';
 import { CourseNotes, RevealCard } from './CourseNotes';
 import { ListenButton, ListeningCue } from './ListenButton';
@@ -48,18 +49,20 @@ function LessonNotes({ mission }: { mission: Mission }) {
   );
 }
 
-function GuidedLesson({
+export function GuidedLesson({
   mission,
   progressId,
   dayLabel,
   nextDay,
   isReview = false,
+  mode = 'course',
 }: {
   mission: Mission;
   progressId: string;
   dayLabel?: string;
   nextDay?: CourseDay;
   isReview?: boolean;
+  mode?: 'course' | 'review';
 }) {
   const [progress, setProgress] = useState<MissionProgress | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -76,6 +79,11 @@ function GuidedLesson({
   useEffect(() => {
     let active = true;
     void saveMissionAction(progressId, mission, { type: 'open' })
+      .then(value =>
+        mode === 'review' && value.progress.run.completed
+          ? saveMissionAction(progressId, mission, { type: 'restart' }, value.progress.updatedAt)
+          : value,
+      )
       .then(value => {
         if (!active) return;
         shownAt.current = value.progress.updatedAt;
@@ -87,7 +95,7 @@ function GuidedLesson({
     return () => {
       active = false;
     };
-  }, [progressId, mission]);
+  }, [progressId, mission, mode]);
 
   useEffect(() => {
     const target = focusTarget.current;
@@ -129,12 +137,12 @@ function GuidedLesson({
     if (saved && answer === 'yes') await act({ type: 'continue' });
   };
 
+  const exitTo = mode === 'review' ? '/review' : '/course';
+
   if (!progress)
     return (
       <div className="max-w-xl mx-auto p-6">
-        <Link to="/" className="text-primary">
-          Back to your course
-        </Link>
+        <BackButton fallback={exitTo} />
         <p role={error ? 'alert' : 'status'} className="mt-6">
           {error || 'Getting your lesson ready…'}
         </p>
@@ -166,16 +174,9 @@ function GuidedLesson({
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 pb-8">
       <header className="flex items-center justify-between gap-4 py-5">
-        <Link
-          to="/"
-          aria-label="Save and return to course"
-          className="inline-flex gap-2 items-center text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Your course
-        </Link>
+        <BackButton fallback={exitTo} />
         <span className="text-xs text-muted-foreground">
-          {dayLabel ?? 'Free practice'} · {mission.minutes} min
+          {mode === 'review' ? 'Review' : dayLabel} · {mission.minutes} min
         </span>
       </header>
       <div className="flex items-center justify-between mb-2 text-xs text-muted-foreground">
@@ -183,7 +184,9 @@ function GuidedLesson({
           {!run.started
             ? 'Learn → Try → Reflect'
             : run.completed
-              ? 'Practice complete'
+              ? mode === 'review'
+                ? 'Review complete'
+                : 'Practice complete'
               : `Exercise ${String(run.index + 1)} of ${String(count)}`}
         </span>
         <span>
@@ -216,12 +219,24 @@ function GuidedLesson({
               {passed ? <Check className="w-8 h-8" /> : <RotateCcw className="w-8 h-8" />}
             </div>
             <p className="text-feature-muted text-sm mb-2">
-              {passed ? 'One more step you can build on' : 'Not passed yet'}
+              {mode === 'review'
+                ? 'Brought back and saved'
+                : passed
+                  ? 'One more step you can build on'
+                  : 'Not passed yet'}
             </p>
             <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
-              {passed ? `Lesson complete: ${mission.title}` : `Keep going: ${mission.title}`}
+              {mode === 'review'
+                ? 'Review done'
+                : passed
+                  ? `Lesson complete: ${mission.title}`
+                  : `Keep going: ${mission.title}`}
             </h1>
-            <p className="text-feature-muted mt-3">{mission.outcome}</p>
+            <p className="text-feature-muted mt-3">
+              {mode === 'review'
+                ? 'Anything you missed comes back sooner. The rest waits until you are about to forget it.'
+                : mission.outcome}
+            </p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-card border border-border rounded-2xl p-5">
@@ -261,39 +276,56 @@ function GuidedLesson({
               )}
             </div>
           )}
-          <div className="rounded-2xl bg-muted/50 p-5">
-            <h2 className="font-bold">
-              {summary.practiceSkills.length ? 'Your next practice focus' : 'Make it stick'}
-            </h2>
-            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
-              {summary.practiceSkills.length
-                ? `Give ${summary.practiceSkills.map(skill => skill.replaceAll('-', ' ')).join(', ')} another try next time. Corrections are part of learning.`
-                : 'Try these ideas again on another day. Today’s result shows how you did in these exercises.'}
-            </p>
-          </div>
-          <Link
-            to={passed && nextDay ? courseDayUrl(nextDay) : '/'}
-            className="flex justify-center items-center gap-3 bg-primary text-primary-foreground rounded-2xl px-5 py-4 font-bold"
-          >
-            {passed && nextDay ? `Next: Day ${String(nextDay.day)}` : 'Back to my course'}
-            <ArrowRight className="w-5 h-5" />
-          </Link>
-          {passed && nextDay && (
+          {mode === 'course' && (
+            <div className="rounded-2xl bg-muted/50 p-5">
+              <h2 className="font-bold">
+                {summary.practiceSkills.length ? 'Your next practice focus' : 'Make it stick'}
+              </h2>
+              <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+                {summary.practiceSkills.length
+                  ? `Give ${summary.practiceSkills.map(skill => skill.replaceAll('-', ' ')).join(', ')} another try next time. Corrections are part of learning.`
+                  : 'What you learned today comes back in your reviews, so it sticks.'}
+              </p>
+            </div>
+          )}
+          {mode === 'course' && mission.course && passed && <PracticeLinks mission={mission} />}
+          {mode === 'course' && !passed ? (
+            <button
+              className="w-full flex justify-center items-center gap-3 bg-primary text-primary-foreground rounded-2xl px-5 py-4 font-bold disabled:opacity-60"
+              disabled={busy}
+              onClick={() => void act({ type: 'restart' })}
+            >
+              <RotateCcw className="w-5 h-5" />
+              {mission.course ? `Retry Day ${String(mission.course.day)}` : 'Try again'}
+            </button>
+          ) : (
+            <Link
+              to={mode === 'course' && nextDay ? courseDayUrl(nextDay) : '/'}
+              replace={mode === 'course' && Boolean(nextDay)}
+              className="flex justify-center items-center gap-3 bg-primary text-primary-foreground rounded-2xl px-5 py-4 font-bold"
+            >
+              {mode === 'course' && nextDay ? `Next: Day ${String(nextDay.day)}` : 'Back to Today'}
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+          )}
+          {mode === 'course' && (!passed || Boolean(nextDay)) && (
             <Link
               to="/"
               className="flex justify-center items-center rounded-2xl border border-border bg-card px-5 py-3 font-bold"
             >
-              Back to my course
+              Back to Today
             </Link>
           )}
-          <button
-            className="w-full flex items-center justify-center gap-2 text-sm text-muted-foreground py-3"
-            disabled={busy}
-            onClick={() => void act({ type: 'restart' })}
-          >
-            <RotateCcw className="w-4 h-4" />
-            Practise again
-          </button>
+          {mode === 'course' && passed && (
+            <button
+              className="w-full flex items-center justify-center gap-2 text-sm text-muted-foreground py-3"
+              disabled={busy}
+              onClick={() => void act({ type: 'restart' })}
+            >
+              <RotateCcw className="w-4 h-4" />
+              Practise again
+            </button>
+          )}
         </section>
       ) : !run.started ? (
         <section className="space-y-6">
@@ -337,16 +369,18 @@ function GuidedLesson({
                   ? 'Say it aloud'
                   : 'Give it a try'}
             </span>
-            <button
-              disabled={busy}
-              onClick={async () => {
-                if (showNotes) setShowNotes(false);
-                else if (await act({ type: 'hint' })) setShowNotes(true);
-              }}
-              className="text-xs text-muted-foreground underline underline-offset-4"
-            >
-              {showNotes ? 'Close lesson' : 'Review lesson'}
-            </button>
+            {mode === 'course' && (
+              <button
+                disabled={busy}
+                onClick={async () => {
+                  if (showNotes) setShowNotes(false);
+                  else if (await act({ type: 'hint' })) setShowNotes(true);
+                }}
+                className="text-xs text-muted-foreground underline underline-offset-4"
+              >
+                {showNotes ? 'Close notes' : 'Lesson notes'}
+              </button>
+            )}
           </div>
           {showNotes && (
             <div className="p-4 rounded-2xl bg-muted/40">
@@ -561,25 +595,24 @@ export function GuidedStudyPage() {
   const [params] = useSearchParams();
   const dayId = params.get('day');
   const day = dayId ? COURSE_DAYS.find(item => item.id === dayId && item.missionId === missionId) : undefined;
-  const mission = day ? getDayMission(day) : MISSIONS.find(item => item.id === missionId);
   const userStats = useLiveQuery(() => db.userStats.get(1));
-  if (!mission || (dayId && !day))
+  if (!day)
     return (
       <div className="p-6 text-center">
         <h1 className="text-xl font-bold">Lesson not found</h1>
-        <Link to="/" className="inline-block mt-4 text-primary">
-          Return to your course
+        <Link to="/course" className="inline-block mt-4 text-primary">
+          Open your course
         </Link>
       </div>
     );
   return (
     <GuidedLesson
-      key={day?.id ?? mission.id}
-      mission={mission}
-      progressId={day?.id ?? `practice-${mission.id}`}
-      dayLabel={day ? `Day ${String(day.day)}` : undefined}
-      nextDay={day && day.day < (userStats?.courseDuration ?? 45) ? COURSE_DAYS[day.day] : undefined}
-      isReview={Boolean(day && day.kind !== 'lesson')}
+      key={day.id}
+      mission={getDayMission(day)}
+      progressId={day.id}
+      dayLabel={`Day ${String(day.day)}`}
+      nextDay={day.day < (userStats?.courseDuration ?? 45) ? COURSE_DAYS[day.day] : undefined}
+      isReview={day.kind !== 'lesson'}
     />
   );
 }

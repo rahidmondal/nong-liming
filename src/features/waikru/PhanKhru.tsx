@@ -12,6 +12,7 @@ export function PhanKhru() {
       id: 'dokKem',
       label: 'Dok Kem (Ixora)',
       desc: 'Sharp wit & intelligence',
+      earn: 'Earned by right answers in your flashcards',
       icon: (
         <img
           src={`${basePath}icons/dok_kem.jpg`}
@@ -27,6 +28,7 @@ export function PhanKhru() {
       id: 'yaPraek',
       label: 'Ya Praek (Grass)',
       desc: 'Patience & perseverance',
+      earn: 'Earned on each day you study flashcards',
       icon: (
         <img
           src={`${basePath}icons/ya_praek.jpg`}
@@ -42,6 +44,7 @@ export function PhanKhru() {
       id: 'khaoTok',
       label: 'Khao Tok (Rice)',
       desc: 'Discipline to bloom',
+      earn: 'Earned by finishing a recap or checkpoint day in the course',
       icon: (
         <img
           src={`${basePath}icons/khao_tok.jpg`}
@@ -57,6 +60,7 @@ export function PhanKhru() {
       id: 'dokMaKhue',
       label: 'Dok Ma Khue',
       desc: 'Humility & respect',
+      earn: 'Earned by clear handwriting on the writing pad',
       icon: (
         <img
           src={`${basePath}icons/dok_ma_khue.jpg`}
@@ -71,7 +75,7 @@ export function PhanKhru() {
   ];
 
   return (
-    <div className="p-6 bg-card rounded-2xl border border-border shadow-sm">
+    <section aria-label="Phan Khru offerings" className="p-6 bg-card rounded-2xl border border-border shadow-sm">
       <div className="flex items-center gap-3 mb-6">
         <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
           <Flower className="w-5 h-5 text-primary" />
@@ -94,7 +98,8 @@ export function PhanKhru() {
             </div>
             <div className="relative z-10 mt-1">
               <p className="text-sm font-bold text-foreground">{offering.label}</p>
-              <p className="text-[10px] text-muted-foreground mb-2 leading-tight px-1">{offering.desc}</p>
+              <p className="text-[10px] text-muted-foreground leading-tight px-1">{offering.desc}</p>
+              <p className="text-[10px] text-muted-foreground mt-1 mb-2 leading-tight px-1">{offering.earn}</p>
               <div className="inline-block px-3 py-1 bg-background rounded-full border border-border text-xs font-bold font-mono text-primary">
                 {offering.count}
               </div>
@@ -102,6 +107,6 @@ export function PhanKhru() {
           </motion.div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }

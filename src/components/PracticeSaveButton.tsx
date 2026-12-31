@@ -2,7 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useRef, useState } from 'react';
 import { db } from '@/lib/db';
 import { recordPractice } from '@/lib/practice-activity';
-import { localPracticeDate, type PracticeKind } from '@/types/practice';
+import { localDateKey } from '@/lib/local-date';
+import type { PracticeKind } from '@/types/practice';
 
 export function PracticeSaveButton({
   kind,
@@ -15,7 +16,7 @@ export function PracticeSaveButton({
   label: string;
   disabled?: boolean;
 }) {
-  const id = `${kind}:${localPracticeDate()}:${contentKey}`;
+  const id = `${kind}:${localDateKey()}:${contentKey}`;
   const saved = useLiveQuery(async () => {
     try {
       return { record: await db.practiceActivities.get(id), error: false };
@@ -31,7 +32,7 @@ export function PracticeSaveButton({
     if (lock.current || disabled || isSaved) return;
     lock.current = true;
     setSaving(true);
-    const actionId = `${kind}:${localPracticeDate()}:${contentKey}`;
+    const actionId = `${kind}:${localDateKey()}:${contentKey}`;
     try {
       await recordPractice({ id: actionId, kind, label, occurredAt: Date.now() });
       setResult({ id: actionId, error: false });
