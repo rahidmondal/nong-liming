@@ -119,17 +119,30 @@ function matchFrom(chars: string[], start: number, parts: Part[], index: number,
   return null;
 }
 
+function matchTemplate(chars: string[], at: number): { id: string; match: Match } | null {
+  for (const template of TABLES.templates) {
+    const match = matchFrom(chars, at, template.parts, 0, { literals: [], initial: [-1, 0] });
+    if (match) return { id: template.id, match };
+  }
+  return null;
+}
+
+function closesPrevious(chars: string[], at: number, match: Match): boolean {
+  return match.initial[1] === 1 && match.literals[0] === at + 1 && matchTemplate(chars, at + 1) !== null;
+}
+
 function itemsPerChar(chars: string[]): Set<string>[] {
   const items = chars.map(() => new Set<string>());
   const vowelAt = new Set<number>();
   let i = 0;
+  let syllableEnd = -1;
   while (i < chars.length) {
     let next = i + 1;
-    for (const template of TABLES.templates) {
-      const match = matchFrom(chars, i, template.parts, 0, { literals: [], initial: [-1, 0] });
-      if (!match) continue;
+    const found = matchTemplate(chars, i);
+    if (found && !(i === syllableEnd && closesPrevious(chars, i, found.match))) {
+      const { id, match } = found;
       for (const at of match.literals) {
-        items[at].add(template.id);
+        items[at].add(id);
         vowelAt.add(at);
       }
       const [first, length] = match.initial;
@@ -139,7 +152,7 @@ function itemsPerChar(chars: string[]): Set<string>[] {
         items[first + 1].add(pair);
       }
       next = Math.max(next, match.end);
-      break;
+      syllableEnd = next;
     }
     i = next;
   }

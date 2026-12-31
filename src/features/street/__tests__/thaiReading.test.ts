@@ -54,6 +54,17 @@ describe('mapping Thai text to course letters', () => {
     expect(itemsInText('อร่อย').sort()).toEqual([sym('อ'), sym('ร'), sym('–่'), sym('–อย')].sort());
   });
 
+  it('keeps a closing consonant out of the next vowel', () => {
+    expect(analyseThai('ทางออก')).toEqual([
+      { text: 'ท', items: [sym('ท')] },
+      { text: 'า', items: [sym('–า')] },
+      { text: 'ง', items: [sym('ง')] },
+      { text: 'อ', items: [sym('อ')] },
+      { text: 'อ', items: [sym('–อ')] },
+      { text: 'ก', items: [sym('ก')] },
+    ]);
+  });
+
   it('adds the true cluster rule and the silent mark', () => {
     expect(itemsInText('พรุ่งนี้')).toContain(sym('กร กล คร ปล ตร พร'));
     expect(itemsInText('ไปรษณีย์').sort()).toEqual(
