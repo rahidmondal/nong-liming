@@ -1,13 +1,8 @@
 import { Volume2 } from 'lucide-react';
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useTTS } from '@/hooks/useTTS';
-import { db } from '@/lib/db';
+import { usePlaybackSpeed } from '@/hooks/usePlaybackSpeed';
 import { bundledAudioUrl } from '@/lib/bundled-audio';
 import { speechVariants } from './speech';
-
-function usePlaybackSpeed(): number {
-  return useLiveQuery(() => db.userStats.get(1))?.playbackSpeed ?? 0.8;
-}
 
 export function ListenButton({ text, name = text, label = 'Listen' }: { text: string; name?: string; label?: string }) {
   const { speak, isSpeaking, isAvailable } = useTTS('th-TH', usePlaybackSpeed());
@@ -50,11 +45,10 @@ export function PhraseAudio({ thai, romanization }: { thai: string; romanization
 
 export function ListeningCue({ text, romanization }: { text: string; romanization: string }) {
   const { isAvailable } = useTTS('th-TH', 0.8);
-  const canPlay = isAvailable || bundledAudioUrl(text) !== null;
   return (
     <div className="rounded-2xl bg-card border border-border p-6 text-center space-y-3">
       <ListenButton text={text} name="the question" label="Play the sound" />
-      {!canPlay && (
+      {!isAvailable && (
         <>
           <p className="text-2xl font-semibold">{romanization}</p>
           <p className="text-xs text-muted-foreground">No Thai voice on this device, so read the sound instead.</p>

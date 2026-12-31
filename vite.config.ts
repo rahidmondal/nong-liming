@@ -28,6 +28,7 @@ export default defineConfig({
         'icons/khao_tok.jpg',
         'icons/ya_praek.jpg',
         'sql-wasm.wasm',
+        'audio/*.mp3',
       ],
       manifest: {
         name: 'Nong LiMing',
