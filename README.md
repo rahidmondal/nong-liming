@@ -1,196 +1,168 @@
 <div align="center">
 
-<img src="public/pwa-icon.svg" alt="Nong LiMing Logo" width="128" height="128">
+<img src="public/pwa-icon.svg" alt="Nong LiMing logo" width="128" height="128">
 
-# Nong LiMing — น้องลีมิง
+# Nong LiMing · น้องลีมิง
+
+**Learn to read, hear and speak Thai, a few minutes a day.** 🇹🇭
 
 [![Version](https://img.shields.io/static/v1?label=version&message=0.12.1&color=blue)](https://github.com/rahidmondal/nong-liming)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![PWA Ready](https://img.shields.io/badge/PWA-ready-blueviolet)]()
+[![PWA Ready](https://img.shields.io/badge/PWA-ready-blueviolet)](https://rahidmondal.com/nong-liming/)
 
-**Your friendly Thai learning companion** 🇹🇭
+### [👉 Open the app](https://rahidmondal.com/nong-liming/)
 
-Learn Thai in short, focused sessions. Nong LiMing uses familiar sounds to guide pronunciation
-and simple structure to build confidence — even 15 minutes can feel productive.
-
-<br/>
-
-<img src="public/images/Screenshot-horizontal.png" alt="Nong LiMing App Overview" width="720">
+Free, no account, works offline. Your progress stays on your device.
 
 </div>
 
 ---
 
-## Features
+## Sà-wàt-dii khráp! 👋
 
-### 📖 Reference Guide
+I'm Nong LiMing. We met at a Chinese New Year festival in New York, and I promised to show you Thailand. My family runs a little restaurant in Pattaya, and I'd love for you to visit.
 
-A comprehensive, interactive guide to the Thai writing system.
+There's one small problem: you booked your flight to **Chiang Mai** by mistake. So you'll cross the country on your own, learning the Thai you need along the way. Don't worry, I'll text you as you go. 😄
 
-| Feature            | Details                                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------------------ |
-| **Consonants**     | All 44 consonants grouped by class (Mid, High, Low) with color-coded cards and Indic/Hindi equivalents |
-| **Vowels**         | 32 vowels — Monophthongs, Diphthongs, and Special vowels                                               |
-| **Numbers**        | Thai numerals from 0 to Billion with pronunciation guides                                              |
-| **Tones**          | SVG tone-contour diagrams for all 5 tones with audio samples                                           |
-| **Text-to-Speech** | Native browser TTS for instant pronunciation of any character or word                                  |
-
-<details>
-<summary>📸 Screenshot</summary>
-<br/>
-<img src="public/images/Reference.png" alt="Reference Page" width="720">
-</details>
-
----
-
-### 🃏 Flashcards & Spaced Repetition
-
-Review vocabulary with an SM-2 spaced repetition scheduler and full Anki import support.
-
-- **Deck Management** — Create, rename, and delete decks; add cards manually with front/back text
-- **Anki Import** — Import `.apkg` files with multi-step preview (deck names, note counts, note types) and background processing with progress toasts
-- **Sample Decks** — One-click load of bundled decks: _Thai 1000 Common Words_ and _Thai Read, Hear & Translate_
-- **Smart Study Sessions** — Configurable daily limits for new and review cards; sessions persist across app restarts
-- **4-Button Rating** — Again / Hard / Good / Easy with interval previews showing next review time
-- **Keyboard Shortcuts** — `Space`/`Enter` to reveal, `1`/`2`/`3`/`4` to rate
-- **Session Summary** — Cards reviewed, accuracy %, session time, new vs. review breakdown, with confetti celebration 🎉
-
----
-
-### 🏗️ Word Builder
-
-Construct valid Thai syllables with a guided, slot-based interface.
-
-- **Structure Validation** — Real-time feedback on syllable structure (Initial Consonant + Vowel required)
-- **Slot System** — Dedicated slots for Initial Consonant, Vowel, Tone Mark, and Final Consonant
-- **Smart Filtering** — Shows only valid characters for each slot with visual grouping
-- **Pronunciation** — Listen to the constructed syllable with TTS
-
-<details>
-<summary>📸 Screenshot</summary>
-<br/>
-<img src="public/images/Builder.png" alt="Word Builder" width="720">
-</details>
-
----
-
-### ✍️ Writing Pad
-
-Practice Thai handwriting with AI-powered recognition and instant feedback.
-
-- **AI OCR** — Tesseract.js (LSTM engine) recognizes handwritten Thai characters
-- **Canvas Interface** — Smooth drawing with pressure-sensitivity mimicry, grid overlay, and undo/erase
-- **Confidence Scoring** — Visual indicator of recognition confidence
-- **Speech Synthesis** — Hear the recognized text pronounced immediately
-
-<details>
-<summary>📸 Screenshot</summary>
-<br/>
-<img src="public/images/Writing-pad.png" alt="Writing Pad" width="720">
-</details>
-
----
-
-### 📊 Statistics
-
-Track your learning progress with detailed analytics.
-
-- **Overview Cards** — Total cards, total reviews, current streak (days), reviews today
-- **Card Status Breakdown** — Progress bars for New, Learning, and Review cards
-- **Activity Heatmap** — 30-day bar chart of daily review activity with hover tooltips
-- **Per-Deck Stats** — Card counts, average ease factor, and completion progress
-
----
-
-### ⚙️ Settings
-
-Fine-tune your experience and manage your data.
-
-- **Theme** — Light / Dark / System
-- **PWA Install** — Add to Home Screen prompt; shows standalone status when installed
-- **Updates** — Manual service worker update check with version display
-- **Guided Tutorial** — Replay the first-time walkthrough (powered by Driver.js)
-- **Backup & Restore** — Export/import full backups as `.nong` files (data + media)
-- **Clear Study History** — Reset progress while keeping decks and cards
-- **Reset All Data** — Wipe everything from IndexedDB
-- **Storage Usage** — Visual indicator of used vs. available quota
-
-<details>
-<summary>📸 Screenshot</summary>
-<br/>
-<img src="public/images/Settings.png" alt="Settings Page" width="720">
-</details>
-
----
-
-### 📱 Progressive Web App
-
-Install and use Nong LiMing like a native app.
-
-- **Offline Ready** — Full offline support via service worker
-- **Installable** — Add to Home Screen on mobile and desktop
-- **Auto Updates** — Dismissible update banner when a new version is available
-- **Local Storage** — All data stored in IndexedDB; nothing leaves your device
+This app is how you get there. You don't need to know any Thai to start.
 
 <div align="center">
-<img src="public/images/Screenshot-vertical.png" alt="Mobile View" width="300">
+<img src="docs/images/today.png" alt="The Today screen with a note from Nong LiMing" width="300">
 </div>
 
 ---
 
-## Tech Stack
+## How a day works
 
-| Layer      | Technology                                                                                           |
-| ---------- | ---------------------------------------------------------------------------------------------------- |
-| Framework  | [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)                       |
-| Build      | [Vite (Rolldown)](https://vite.dev/)                                                                 |
-| Styling    | [Tailwind CSS 4](https://tailwindcss.com/) + [Framer Motion](https://www.framer.com/motion/)         |
-| Database   | [Dexie.js](https://dexie.org/) (IndexedDB)                                                           |
-| OCR        | [Tesseract.js](https://tesseract.projectnaptha.com/)                                                 |
-| PWA        | [Vite PWA](https://vite-pwa-org.netlify.app/) + [Workbox](https://developer.chrome.com/docs/workbox) |
-| Onboarding | [Driver.js](https://driverjs.com/)                                                                   |
-| Icons      | [Lucide](https://lucide.dev/)                                                                        |
-| Font       | [Sarabun](https://fonts.google.com/specimen/Sarabun)                                                 |
-| Testing    | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/)                      |
+You open the app, and **Today** tells you the one thing to do next. No menus to dig through.
+
+```mermaid
+flowchart LR
+  A[Open Today] --> B{Reviews waiting?}
+  B -- yes --> C[Quick review]
+  B -- no --> D[Today's lesson]
+  C --> D
+  D --> E[Done for today 🎉]
+  E --> F[Optional: earn baht on your journey]
+```
+
+- **Short lessons.** One course day takes about 15–20 minutes.
+- **Reviews that come back at the right time.** Anything you miss comes back the next day, and things you know come back less often.
+- **Breaks are fine.** If you skip a few days, you pick up where you left off. You never start over.
 
 ---
 
-## Getting Started
+## The 45-day course
 
-### Prerequisites
+The course starts with your ears: greetings, numbers and food words you can say out loud on day one. Letters come in a few at a time, until you can read street signs and menus.
 
-- [Node.js](https://nodejs.org/) (Latest LTS)
-- [pnpm](https://pnpm.io/)
+| Days | You'll learn to… |
+| --- | --- |
+| 1–10 | Say hello, count, order food, and read your first letters |
+| 11–20 | Ask where things are, take a taxi, tell the time, and use tone marks |
+| 21–30 | Get help when you're ill, chat, eat out, shop and get around |
+| 31–45 | Talk about the past and future, read Thai digits, book a hotel, and read real signs and menus |
 
-### Installation
+The romanization stays the same throughout (*sà-wàt-dii khráp*), and you can listen to every word.
+
+---
+
+## Journey to Pattaya 🚆
+
+You use what you learn on a trip across Thailand.
+
+- **Chiang Mai → Bangkok → Pattaya.** Do small jobs: greet people, read signs, pay at a stall, give a driver directions. Each job earns baht for your train and bus tickets.
+- **The street comes into focus as you learn.** Thai signs start out blurry. Each letter you learn sharpens on every sign that uses it.
+- **Playing counts as revision.** Your answers in the game update your reviews, the same way lessons do.
+- **The ending:** reach his family's restaurant in Pattaya and read Nong LiMing's menu yourself.
+
+<div align="center">
+<img src="docs/images/journey-bangkok.png" alt="Yaowarat, Bangkok's Chinatown, in Journey to Pattaya" width="300">
+&nbsp;&nbsp;
+<img src="docs/images/journey-reunion.png" alt="Nong LiMing hands you the menu at his family restaurant" width="300">
+</div>
+
+---
+
+## More ways to practise
+
+| Tool | What it's for |
+| --- | --- |
+| 📖 **Reference** | All 44 consonants, the vowels, numbers and the five tones, with sound |
+| 🎵 **Tone trainer** | Train your ear to hear the five tones |
+| 🃏 **Flashcards** | Spaced-repetition decks, including Anki `.apkg` import and ready-made Thai decks |
+| 🏗️ **Word builder** | Put syllables together slot by slot and hear them |
+| ✍️ **Writing pad** | Write Thai by hand and get it recognised |
+| 📚 **Dictionary** | Look up a word and add it to a deck |
+| 📊 **Me** | Your streak, what you know, and how your trip is going |
+
+---
+
+## Private by design 🔒
+
+- Everything is stored in your browser, and nothing is sent anywhere.
+- Install it to your home screen and it works offline.
+- Back up and restore your progress in **Settings**, on the Me page.
+
+---
+
+## For developers
+
+Want to run it locally or help out? You're very welcome.
+
+### Run it
+
+You'll need [Node.js](https://nodejs.org/) (latest LTS) and [pnpm](https://pnpm.io/).
 
 ```bash
-# Clone the repository
 git clone https://github.com/rahidmondal/nong-liming.git
 cd nong-liming
-
-# Install dependencies
 pnpm install
-
-# Start development server
 pnpm dev
 ```
 
+Then open the address it prints (it ends in `/nong-liming/`).
+
 ### Scripts
 
-| Command              | Description                      |
-| -------------------- | -------------------------------- |
-| `pnpm dev`           | Start development server         |
-| `pnpm build`         | Production build                 |
-| `pnpm preview`       | Preview production build locally |
-| `pnpm lint`          | Run ESLint                       |
-| `pnpm format`        | Format with Prettier             |
-| `pnpm test`          | Run tests once                   |
-| `pnpm test:watch`    | Run tests in watch mode          |
-| `pnpm test:coverage` | Run tests with coverage report   |
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Start the dev server |
+| `pnpm build` | Production build |
+| `pnpm preview` | Preview the production build |
+| `pnpm lint` | Run ESLint |
+| `pnpm format` | Format with Prettier |
+| `pnpm test` | Run the tests once |
+| `pnpm test:watch` | Run the tests in watch mode |
+| `pnpm test:coverage` | Run the tests with coverage |
+| `pnpm check:performance` | Check the startup bundle against its budget (after a build) |
+
+### Built with
+
+| Layer | Technology |
+| --- | --- |
+| App | [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) |
+| Build | [Vite (Rolldown)](https://vite.dev/) |
+| Styling | [Tailwind CSS 4](https://tailwindcss.com/) + [Framer Motion](https://www.framer.com/motion/) |
+| Storage | [Dexie.js](https://dexie.org/) (IndexedDB) |
+| 3D | [three.js](https://threejs.org/) |
+| Handwriting | [Tesseract.js](https://tesseract.projectnaptha.com/) |
+| Offline | [Vite PWA](https://vite-pwa-org.netlify.app/) + [Workbox](https://developer.chrome.com/docs/workbox) |
+| Icons and font | [Lucide](https://lucide.dev/) and [Sarabun](https://fonts.google.com/specimen/Sarabun) |
+| Tests | [Vitest](https://vitest.dev/) + [Testing Library](https://testing-library.com/) |
+
+### Contributing
+
+Found a mistake in the Thai, a bug, or an idea? Please [open an issue](https://github.com/rahidmondal/nong-liming/issues). Corrections from Thai speakers are especially welcome.
 
 ---
 
 ## License
 
-Licensed under the MIT License. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
+
+<div align="center">
+
+Khàawp-khun khráp, thank you for stopping by! 🙏
+
+</div>
