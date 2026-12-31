@@ -16,6 +16,11 @@ export { reviewMissionId };
 
 export const REVIEW_LIMIT = 20;
 
+export function reviewLabel(due: number): string {
+  if (due > REVIEW_LIMIT) return `Review ${String(REVIEW_LIMIT)} of ${String(due)}`;
+  return `Review ${String(due)} ${due === 1 ? 'item' : 'items'}`;
+}
+
 function reviewExercise(item: CourseItem, today: number): Exercise[] {
   const id = `rv-${item.id}`;
   if (item.kind === 'rule')

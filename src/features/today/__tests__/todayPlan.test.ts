@@ -22,7 +22,31 @@ function row(day: number, overrides: Partial<MissionProgress> = {}): MissionProg
 
 describe('the Today plan', () => {
   it('puts due reviews first, even with a lesson waiting', () => {
-    expect(planToday({ days, progress: [], dueCount: 4, now })).toEqual({ kind: 'review', count: 4 });
+    expect(planToday({ days, progress: [], dueCount: 4, now })).toEqual({ kind: 'review', due: 4 });
+  });
+
+  it('moves on to the lesson once a review run is done today, keeping the rest as more due', () => {
+    const review = { ...row(1), id: 'review-2026-12-31', missionId: 'review-2026-12-31', lastCompletedAt: now.getTime() };
+    expect(planToday({ days, progress: [row(1), review], dueCount: 5, now })).toMatchObject({
+      kind: 'lesson',
+      day: { day: 2 },
+      moreDue: 5,
+    });
+    const lesson = row(2, { lastCompletedAt: now.getTime(), firstCompletedAt: now.getTime() });
+    expect(planToday({ days, progress: [row(1), lesson, review], dueCount: 5, now })).toMatchObject({
+      kind: 'done',
+      reviewed: true,
+      moreDue: 5,
+    });
+  });
+
+  it('does not count replaying an earlier day as today’s lesson', () => {
+    const replayed = row(1, { firstCompletedAt: yesterday, lastCompletedAt: now.getTime(), completedRuns: 2 });
+    expect(planToday({ days, progress: [replayed], dueCount: 0, now })).toMatchObject({
+      kind: 'lesson',
+      day: { day: 2 },
+      status: 'start',
+    });
   });
 
   it('offers the next lesson once nothing is due', () => {
@@ -36,7 +60,7 @@ describe('the Today plan', () => {
   it('is done for today after a lesson, showing what was done and what is tomorrow', () => {
     const progress = [
       row(1),
-      row(2, { lastCompletedAt: now.getTime() }),
+      row(2, { lastCompletedAt: now.getTime(), firstCompletedAt: now.getTime() }),
       { ...row(1), id: 'review-2026-12-31', missionId: 'review-2026-12-31', lastCompletedAt: now.getTime() },
     ];
     expect(planToday({ days, progress, dueCount: 0, now })).toMatchObject({

@@ -5,9 +5,13 @@ import { isReviewRun } from '@/features/guidedStudy/itemIds';
 import type { MissionProgress } from '@/features/guidedStudy/missionTypes';
 
 export type TodayStep =
-  | { kind: 'review'; count: number }
-  | { kind: 'lesson'; day: CourseDay; status: Exclude<DayStatus, 'done'> }
-  | { kind: 'done'; lessons: CourseDay[]; reviewed: boolean; tomorrow: CourseDay | null };
+  | { kind: 'review'; due: number }
+  | { kind: 'lesson'; day: CourseDay; status: Exclude<DayStatus, 'done'>; moreDue: number }
+  | { kind: 'done'; lessons: CourseDay[]; reviewed: boolean; moreDue: number; tomorrow: CourseDay | null };
+
+function firstCompletedOn(row: MissionProgress, date: string): boolean {
+  return row.firstCompletedAt !== undefined && localDateKey(new Date(row.firstCompletedAt)) === date;
+}
 
 export function planToday({
   days,
@@ -20,14 +24,15 @@ export function planToday({
   dueCount: number;
   now?: Date;
 }): TodayStep {
-  if (dueCount > 0) return { kind: 'review', count: dueCount };
   const today = localDateKey(now);
-  const lessons = days.filter(day => progress.some(row => row.id === day.id && completedOn(row, today)));
   const reviewed = progress.some(row => isReviewRun(row.id) && completedOn(row, today));
+  if (dueCount > 0 && !reviewed) return { kind: 'review', due: dueCount };
+  const lessons = days.filter(day => progress.some(row => row.id === day.id && firstCompletedOn(row, today)));
   const next = nextDayOf(days, progress);
   if (next) {
     const status = dayStatus(next, progress);
-    if (status !== 'done' && (lessons.length === 0 || status !== 'start')) return { kind: 'lesson', day: next, status };
+    if (status !== 'done' && (lessons.length === 0 || status !== 'start'))
+      return { kind: 'lesson', day: next, status, moreDue: dueCount };
   }
-  return { kind: 'done', lessons, reviewed, tomorrow: next };
+  return { kind: 'done', lessons, reviewed, moreDue: dueCount, tomorrow: next };
 }

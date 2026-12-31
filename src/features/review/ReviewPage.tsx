@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 import { ThaiManuscriptIcon } from '@/components/ThaiIcons';
 import { db } from '@/lib/db';
 import { dueItemsFrom } from '@/features/guidedStudy/itemMemory';
+import { reviewLabel } from '@/features/guidedStudy/reviewMission';
+import { useLocalDateKey } from '@/hooks/useLocalDateKey';
 
 function nextDueLabel(due: number | undefined): string {
   if (due === undefined) return '';
@@ -11,6 +13,7 @@ function nextDueLabel(due: number | undefined): string {
 }
 
 export function ReviewPage() {
+  const dateKey = useLocalDateKey();
   const data = useLiveQuery(async () => {
     try {
       const now = new Date();
@@ -25,7 +28,7 @@ export function ReviewPage() {
     } catch {
       return { introduced: 0, due: 0, later: undefined, decks: 0, cardsDue: 0, error: true };
     }
-  });
+  }, [dateKey]);
 
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 pb-10">
@@ -65,7 +68,7 @@ export function ReviewPage() {
                   className="mt-6 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-feature-action text-feature-action-foreground px-5 py-4 font-bold hover:bg-white transition-colors"
                 >
                   <RotateCcw className="w-5 h-5" />
-                  Review {data.due} {data.due === 1 ? 'item' : 'items'}
+                  {reviewLabel(data.due)}
                   <ArrowRight className="w-5 h-5 ml-auto" />
                 </Link>
               </>

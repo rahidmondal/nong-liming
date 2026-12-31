@@ -29,7 +29,7 @@ describe('Today', () => {
         <TodayPage />
       </MemoryRouter>,
     );
-    expect(screen.getByText('Sawasdee, Ploy!')).toBeInTheDocument();
+    expect(screen.getByText('Sà-wàt-dii, Ploy!')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: `Day 1: ${COURSE_DAYS[0].title}` })).toHaveAttribute(
       'href',
       courseDayUrl(COURSE_DAYS[0]),

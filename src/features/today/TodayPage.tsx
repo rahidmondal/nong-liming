@@ -5,14 +5,29 @@ import { ThaiFlameIcon } from '@/components/ThaiIcons';
 import { db } from '@/lib/db';
 import { getLearnerName } from '@/lib/onboarding';
 import { getStudyStreak } from '@/lib/study-streak';
+import { useLocalDateKey } from '@/hooks/useLocalDateKey';
 import { buildCoursePlan, courseDayUrl } from '@/features/guidedStudy/coursePlan';
 import { dayStatus, lessonAction } from '@/features/guidedStudy/courseProgress';
 import { dueItemsFrom, summarizeItems } from '@/features/guidedStudy/itemMemory';
+import { reviewLabel } from '@/features/guidedStudy/reviewMission';
 import { TempleArtifact } from '@/features/guidedStudy/TempleArtifact';
 import { planToday, type TodayStep } from './todayPlan';
 
 const primaryButton =
   'mt-6 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-feature-action text-feature-action-foreground px-5 py-4 font-bold hover:bg-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-feature-foreground';
+
+function MoreDue({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <Link
+      to="/review/today"
+      className="mt-4 inline-flex items-center gap-2 text-sm text-feature-muted underline underline-offset-4"
+    >
+      {count} more due — review more
+      <ArrowRight className="w-4 h-4" />
+    </Link>
+  );
+}
 
 function TodayCard({ step, duration }: { step: TodayStep; duration: number }) {
   if (step.kind === 'review')
@@ -22,14 +37,14 @@ function TodayCard({ step, duration }: { step: TodayStep; duration: number }) {
           FIRST, A QUICK REVIEW
         </span>
         <h2 className="mt-6 text-2xl sm:text-4xl font-bold leading-tight">
-          {step.count} {step.count === 1 ? 'item is' : 'items are'} due
+          {step.due} {step.due === 1 ? 'item is' : 'items are'} due
         </h2>
         <p className="mt-3 text-feature-muted leading-relaxed max-w-lg">
           Bring back what you learned before you add something new. It takes a few minutes.
         </p>
         <Link id="today-primary" to="/review/today" className={primaryButton}>
           <RotateCcw className="w-5 h-5" />
-          Review {step.count} {step.count === 1 ? 'item' : 'items'}
+          {reviewLabel(step.due)}
           <ArrowRight className="w-5 h-5 ml-auto" />
         </Link>
       </>
@@ -62,6 +77,7 @@ function TodayCard({ step, duration }: { step: TodayStep; duration: number }) {
           <span className="truncate">{lessonAction(step.day, step.status)}</span>
           <ArrowRight className="w-5 h-5 ml-auto shrink-0" />
         </Link>
+        <MoreDue count={step.moreDue} />
       </>
     );
   return (
@@ -83,11 +99,12 @@ function TodayCard({ step, duration }: { step: TodayStep; duration: number }) {
           {step.reviewed && (
             <li className="flex gap-2 items-start">
               <Check className="w-5 h-5 shrink-0" />
-              Reviewed everything that was due
+              {step.moreDue > 0 ? 'Finished today’s review' : 'Reviewed everything that was due'}
             </li>
           )}
         </ul>
       )}
+      <MoreDue count={step.moreDue} />
       {step.tomorrow ? (
         <>
           <p className="mt-5 text-sm text-feature-muted">Tomorrow</p>
@@ -128,6 +145,7 @@ function TodayCard({ step, duration }: { step: TodayStep; duration: number }) {
 
 export function TodayPage() {
   const name = getLearnerName();
+  const dateKey = useLocalDateKey();
   const data = useLiveQuery(async () => {
     try {
       const [items, progress, stats, streak] = await Promise.all([
@@ -140,7 +158,7 @@ export function TodayPage() {
     } catch {
       return { items: [], progress: [], duration: 45 as const, streak: null, error: true };
     }
-  });
+  }, [dateKey]);
 
   const now = new Date();
   const days = buildCoursePlan(data?.duration ?? 45);
@@ -172,7 +190,7 @@ export function TodayPage() {
       </header>
       <main className="space-y-6">
         <div>
-          <p className="text-sm text-muted-foreground">{name ? `Sawasdee, ${name}!` : 'Sawasdee!'}</p>
+          <p className="text-sm text-muted-foreground">{name ? `Sà-wàt-dii, ${name}!` : 'Sà-wàt-dii!'}</p>
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mt-1">Today</h1>
         </div>
         {data?.error && (
