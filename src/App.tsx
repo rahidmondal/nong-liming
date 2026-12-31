@@ -57,6 +57,9 @@ const PractisePage = lazy(() =>
   import('@/features/tools/PractisePage').then(module => ({ default: module.PractisePage })),
 );
 const StreetPage = lazy(() => import('@/features/street/StreetPage').then(module => ({ default: module.StreetPage })));
+const JourneyPage = lazy(() =>
+  import('@/features/journey/JourneyPage').then(module => ({ default: module.JourneyPage })),
+);
 const GuidedStudyPage = lazy(() =>
   import('@/features/guidedStudy/GuidedStudyPage').then(module => ({ default: module.GuidedStudyPage })),
 );
@@ -71,6 +74,7 @@ export function AppScreens() {
         <Route path="/learn/:missionId" element={<GuidedStudyPage />} />
         <Route path="/practice" element={<PractisePage />} />
         <Route path="/street" element={<StreetPage />} />
+        <Route path="/journey" element={<JourneyPage />} />
         <Route path="/review" element={<ReviewPage />} />
         <Route path="/review/today" element={<ReviewSession />} />
         <Route path="/me" element={<MePage />} />
