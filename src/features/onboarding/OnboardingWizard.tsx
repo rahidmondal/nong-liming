@@ -91,7 +91,7 @@ export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
                   className="space-y-6"
                 >
                   <div className="text-center">
-                    <h2 className="text-2xl font-bold text-foreground">sà-wàt-dii! 🙏</h2>
+                    <h2 className="text-2xl font-bold text-foreground">Sà-wàt-dii! 🙏</h2>
                     <p className="text-muted-foreground mt-2">I'm Nong LiMing. What should I call you?</p>
                   </div>
 
