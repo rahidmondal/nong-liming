@@ -1,4 +1,5 @@
-import { getStreaks } from '@/features/stats/lib/stats';
+import { getStreaks, studyDatesFrom } from '@/lib/study-streak';
+import { localDateKey } from '@/lib/local-date';
 import { describe, expect, it } from 'vitest';
 
 describe('getStreaks', () => {
@@ -55,5 +56,30 @@ describe('getStreaks', () => {
     const result = getStreaks(dates);
     expect(result.current).toBe(1);
     expect(result.longest).toBe(4);
+  });
+});
+
+describe('study streak from every activity', () => {
+  const now = new Date(2026, 11, 31, 20, 0);
+  const at = (daysAgo: number) => new Date(2026, 11, 31 - daysAgo, 9, 0).getTime();
+  const none = { flashcards: [], practice: [], dialogues: [], writing: [] };
+
+  it('counts course lessons, reviews and tools as study days', () => {
+    const dates = studyDatesFrom({
+      ...none,
+      course: [
+        { run: { started: true, attempts: [] }, updatedAt: at(0), lastCompletedAt: at(2) },
+        { run: { started: true, attempts: [{}] }, updatedAt: at(1) },
+      ],
+      practice: [at(3)],
+    });
+    expect(dates.sort()).toEqual([3, 2, 1, 0].map(days => localDateKey(new Date(at(days)))));
+    expect(getStreaks(dates, now)).toEqual({ current: 4, longest: 4 });
+  });
+
+  it('does not count a lesson that was only opened', () => {
+    expect(studyDatesFrom({ ...none, course: [{ run: { started: false, attempts: [] }, updatedAt: at(0) }] })).toEqual(
+      [],
+    );
   });
 });

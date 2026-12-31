@@ -6,7 +6,6 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { motion } from 'framer-motion';
 import {
   ThaiManuscriptIcon as BookOpen,
-  ThaiFlameIcon as Flame,
   ThaiManuscriptIcon as Layers,
   ThaiLotusIcon as Star,
   ThaiFlameIcon as Zap,
@@ -121,17 +120,6 @@ export function StatsPage() {
                 <span className="text-xs font-medium">Reviews</span>
               </div>
               <p className="text-2xl font-bold text-foreground">{overall.totalReviews}</p>
-            </motion.div>
-
-            <motion.div variants={item} className="bg-card rounded-xl border border-border p-4">
-              <div className="flex items-center gap-2 text-muted-foreground mb-2">
-                <Flame className="w-4 h-4 text-fuchsia-500" />
-                <span className="text-xs font-medium">Streak</span>
-              </div>
-              <p className="text-2xl font-bold text-foreground">
-                {overall.currentStreak}
-                <span className="text-sm font-normal text-muted-foreground ml-1">days</span>
-              </p>
             </motion.div>
 
             <motion.div variants={item} className="bg-card rounded-xl border border-border p-4">
