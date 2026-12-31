@@ -11,7 +11,7 @@ interface ImportDialogProps {
 
 type ImportStep = 'select' | 'parsing' | 'preview' | 'error';
 
-import { importApkgToDb } from '@/lib/import-utils';
+import { describeImportProgress, importApkgToDb } from '@/lib/import-utils';
 
 const runImport = importApkgToDb;
 
@@ -68,15 +68,13 @@ export function ImportDialog({ open, onClose }: ImportDialogProps) {
 
     const toastId = toast.show('Importing cards…', {
       type: 'loading',
-      detail: `0 / ${String(totalNotes)} cards`,
+      detail: describeImportProgress({ stage: 'cards', done: 0, total: totalNotes }),
       persistent: true,
       id: 'import-progress',
     });
 
-    void runImport(parsedResult, (count: number) => {
-      toast.update(toastId, {
-        detail: `${String(count)} / ${String(totalNotes)} cards`,
-      });
+    void runImport(parsedResult, progress => {
+      toast.update(toastId, { detail: describeImportProgress(progress) });
     })
       .then((importedCount: number) => {
         toast.update(toastId, {

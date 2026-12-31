@@ -1,6 +1,6 @@
 import { useToast } from '@/components/toast-provider';
 import { db } from '@/lib/db';
-import { importApkgToDb } from '@/lib/import-utils';
+import { describeImportProgress, importApkgToDb } from '@/lib/import-utils';
 import { deleteDeck } from './deleteDeck';
 import { getTodaysCounts } from '@/lib/study-session';
 import type { Deck } from '@/types/flashcard';
@@ -115,8 +115,8 @@ export function DecksPage() {
         const parsed = await parseApkgFile(file);
 
         toast.update(toastId, { detail: `Importing ${sample.name}...` });
-        await importApkgToDb(parsed, _count => {
-          // Optional: update detail with card count
+        await importApkgToDb(parsed, progress => {
+          toast.update(toastId, { detail: `${sample.name}: ${describeImportProgress(progress)}` });
         });
         importedCount++;
       }
