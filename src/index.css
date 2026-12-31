@@ -40,6 +40,10 @@
   font-display: swap;
 }
 
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
 @theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
