@@ -22,13 +22,16 @@ interface Feedback {
 export function StreetPage() {
   const data = useLiveQuery(async () => {
     try {
-      const [items, stamps] = await Promise.all([
-        db.itemMemory.toArray(),
-        db.practiceActivities.where('kind').equals('street').toArray(),
-      ]);
-      return { items, stamps, error: false };
+      return { items: await db.itemMemory.where('id').startsWith('sym:').toArray(), error: false };
     } catch {
-      return { items: [], stamps: [], error: true };
+      return { items: [], error: true };
+    }
+  });
+  const stampData = useLiveQuery(async () => {
+    try {
+      return { stamps: await db.practiceActivities.where('kind').equals('street').toArray(), error: false };
+    } catch {
+      return { stamps: [], error: true };
     }
   });
   const known = useMemo(() => knownItemIds(data?.items ?? []), [data?.items]);
@@ -37,7 +40,7 @@ export function StreetPage() {
     () => new Map<string, Reading>(STREET_SIGNS.map(sign => [sign.id, readText(sign.thai, known)])),
     [known],
   );
-  const stamped = useMemo(() => stampedSignIds(data?.stamps ?? []), [data?.stamps]);
+  const stamped = useMemo(() => stampedSignIds(stampData?.stamps ?? []), [stampData?.stamps]);
   const [open, setOpen] = useState<StreetSign | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const [done, setDone] = useState<string[]>(loadErrands);
@@ -103,7 +106,7 @@ export function StreetPage() {
         description="Every sign here is real Thai. The letters you know come into focus."
       />
       <main className="space-y-6">
-        {data?.error && (
+        {[data, stampData].some(query => query?.error) && (
           <p role="alert" className="rounded-2xl border border-destructive/30 p-4 text-sm text-destructive">
             Your letters could not be loaded. Reload the page to try again.
           </p>

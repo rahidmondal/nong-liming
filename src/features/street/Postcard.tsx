@@ -1,4 +1,5 @@
 import { PartyPopper } from 'lucide-react';
+import { useMemo } from 'react';
 import { ListenButton } from '@/features/guidedStudy/ListenButton';
 import { cn } from '@/lib/utils';
 import { POSTCARD } from './streetContent';
@@ -13,7 +14,8 @@ export function postcardProgress(known: ReadonlySet<string>) {
 }
 
 export function Postcard({ known }: { known: ReadonlySet<string> }) {
-  const { lines, read, total, done } = postcardProgress(known);
+  const knownKey = [...known].sort().join('|');
+  const { lines, read, total, done } = useMemo(() => postcardProgress(new Set(knownKey.split('|'))), [knownKey]);
   const message = POSTCARD.lines.map(line => line.map(word => word.thai).join('')).join(' ');
   return (
     <section
@@ -47,8 +49,9 @@ export function Postcard({ known }: { known: ReadonlySet<string> }) {
                 <span key={word.thai} className="relative inline-flex flex-col items-center">
                   <span className="text-2xl font-semibold leading-relaxed sm:text-3xl">
                     <ThaiGlyphs glyphs={reading.glyphs} />
-                    <span className="sr-only" lang="th">
-                      {reading.readable ? `${word.thai}, ${word.rom}, ${word.en}` : `${word.thai}, not readable yet`}
+                    <span className="sr-only">
+                      <span lang="th">{word.thai}</span>
+                      {reading.readable ? `, ${word.rom}, ${word.en}` : ', not readable yet'}
                     </span>
                   </span>
                   <span
