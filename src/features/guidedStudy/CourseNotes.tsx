@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTTS } from '@/hooks/useTTS';
 import { PhraseAudio } from './ListenButton';
+import { PracticeLinks } from './PracticeLinks';
 import type { CourseNotesContent, Exercise, Phrase } from './missionTypes';
 
 function PhraseList({ phrases, covered = false }: { phrases: Phrase[]; covered?: boolean }) {
@@ -133,6 +134,7 @@ export function CourseNotes({ course, brief = false }: { course: CourseNotesCont
         </section>
       )}
       {course.drill.length > 0 && <PracticePlan drill={course.drill} />}
+      {!brief && <PracticeLinks mission={{ course }} />}
     </div>
   );
 }

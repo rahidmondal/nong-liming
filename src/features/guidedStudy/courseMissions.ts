@@ -292,7 +292,7 @@ function checkQuestions(prefix: string, content: DayContent, isLesson: boolean):
       prompt: item.q,
       reveal: { meaning: item.a },
       hint: isLesson
-        ? 'The answer is in today’s lesson. Open “Review lesson” to find it, then say it aloud.'
+        ? 'The answer is in today’s lesson. Open “Lesson notes” to find it, then say it aloud.'
         : 'This comes from an earlier lesson. Say what you remember, then check.',
       explanation: '',
       skill: 'rules',
