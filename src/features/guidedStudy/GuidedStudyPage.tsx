@@ -495,7 +495,7 @@ export function GuidedLesson({
           {run.hintUsed && !run.feedback && (
             <div
               role="note"
-              className="rounded-2xl bg-amber-500/10 border border-amber-500/20 p-4 text-sm leading-relaxed"
+              className="rounded-2xl bg-warning/10 border border-warning/20 p-4 text-sm leading-relaxed"
             >
               <span className="font-bold">A little help: </span>
               {exercise.hint}
@@ -506,7 +506,7 @@ export function GuidedLesson({
               ref={feedbackPanel}
               tabIndex={-1}
               role="status"
-              className={`rounded-2xl border p-5 outline-none ${run.feedback.correct ? 'border-success/30 bg-success/10' : 'border-amber-500/30 bg-amber-500/10'}`}
+              className={`rounded-2xl border p-5 outline-none ${run.feedback.correct ? 'border-success/30 bg-success/10' : 'border-warning/30 bg-warning/10'}`}
             >
               <h2 className="font-bold text-lg">
                 {run.feedback.correct
