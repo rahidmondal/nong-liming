@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { importBackup } from '@/lib/backup-utils';
+import { clearPracticeHistory } from '@/lib/clear-practice-history';
 import { SettingsPage } from '../SettingsPage';
 
 const installUpdate = vi.hoisted(() => vi.fn());
@@ -9,6 +10,7 @@ const installUpdate = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/app-update', () => ({ checkForAppUpdate: () => Promise.resolve('ready') }));
 vi.mock('@/lib/backup-utils', () => ({ importBackup: vi.fn(), exportAndDownload: vi.fn() }));
 vi.mock('@/lib/db', () => ({ db: {} }));
+vi.mock('@/lib/clear-practice-history', () => ({ clearPracticeHistory: vi.fn() }));
 vi.mock('dexie-react-hooks', () => ({ useLiveQuery: () => undefined }));
 vi.mock('@/hooks/useTTS', () => ({ useTTS: () => ({ speak: vi.fn(), stop: vi.fn(), isAvailable: false }) }));
 vi.mock('@/lib/usePWA', () => ({
@@ -59,6 +61,33 @@ describe('backup import confirmation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Yes, replace my data' }));
     await waitFor(() => {
       expect(importBackup).toHaveBeenCalledExactlyOnceWith(file);
+    });
+  });
+});
+
+describe('clear all progress', () => {
+  it('cannot be submitted twice while it runs', async () => {
+    let finish: () => void = vi.fn();
+    vi.mocked(clearPracticeHistory).mockImplementation(
+      () =>
+        new Promise<void>(resolve => {
+          finish = resolve;
+        }),
+    );
+    render(
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Clear all progress/ }));
+    const confirm = screen.getByRole('button', { name: 'Yes, clear all progress' });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(confirm).toBeDisabled();
+    expect(clearPracticeHistory).toHaveBeenCalledOnce();
+    finish();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
   });
 });

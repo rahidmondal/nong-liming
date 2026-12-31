@@ -111,6 +111,7 @@ export function SettingsPage() {
   const [isResetting, setIsResetting] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showClearHistoryConfirm, setShowClearHistoryConfirm] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
   const [storageUsage, setStorageUsage] = useState<{ usage: number; quota: number } | null>(null);
   const [pendingBackup, setPendingBackup] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -182,6 +183,7 @@ export function SettingsPage() {
   };
 
   const handleClearHistory = useCallback(async () => {
+    setIsClearing(true);
     const id = toast.show('Clearing all progress…', { type: 'loading', persistent: true });
     try {
       await clearPracticeHistory();
@@ -189,6 +191,8 @@ export function SettingsPage() {
       toast.update(id, { type: 'success', message: 'All progress cleared', persistent: false });
     } catch {
       toast.update(id, { type: 'error', message: 'Failed to clear progress', persistent: false });
+    } finally {
+      setIsClearing(false);
     }
   }, [toast]);
 
@@ -369,7 +373,11 @@ export function SettingsPage() {
         <Section id="settings-backup" title="Data">
           <div className={`${card} overflow-hidden divide-y divide-border`}>
             <button type="button" onClick={() => void handleExportData()} className={rowClass}>
-              <RowContent Icon={Download} title="Export full backup" detail="Download a .nong backup (data and media)" />
+              <RowContent
+                Icon={Download}
+                title="Export full backup"
+                detail="Download a .nong backup (data and media)"
+              />
             </button>
             <button
               ref={importButtonRef}
@@ -466,8 +474,9 @@ export function SettingsPage() {
         open={showClearHistoryConfirm}
         title="Clear all progress?"
         description="This clears lessons, item reviews, practice entries, flashcard review history, writing history, words you have learned from flashcards and rewards. Decks, cards, card schedules and preferences stay."
-        confirmLabel="Yes, clear all progress"
+        confirmLabel={isClearing ? 'Clearing…' : 'Yes, clear all progress'}
         destructive
+        busy={isClearing}
         returnFocusRef={clearHistoryButtonRef}
         onCancel={() => {
           setShowClearHistoryConfirm(false);
