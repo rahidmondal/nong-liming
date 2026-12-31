@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/db';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ThaiManuscriptIcon as BookOpen } from '@/components/ThaiIcons';
 import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw, X } from 'lucide-react';
 import { MISSIONS } from './missionData';
-import { COURSE_DAYS, courseDayUrl } from './coursePlan';
+import { COURSE_DAYS, courseDayUrl, type CourseDay } from './coursePlan';
 import { getDayMission } from './courseMissions';
 import { CourseNotes, RevealCard } from './CourseNotes';
 import { ListenButton, ListeningCue } from './ListenButton';
@@ -50,11 +52,13 @@ function GuidedLesson({
   mission,
   progressId,
   dayLabel,
+  nextDay,
   isReview = false,
 }: {
   mission: Mission;
   progressId: string;
   dayLabel?: string;
+  nextDay?: CourseDay;
   isReview?: boolean;
 }) {
   const [progress, setProgress] = useState<MissionProgress | null>(null);
@@ -268,12 +272,20 @@ function GuidedLesson({
             </p>
           </div>
           <Link
-            to="/"
+            to={passed && nextDay ? courseDayUrl(nextDay) : '/'}
             className="flex justify-center items-center gap-3 bg-primary text-primary-foreground rounded-2xl px-5 py-4 font-bold"
           >
-            Back to my course
+            {passed && nextDay ? `Next: Day ${String(nextDay.day)}` : 'Back to my course'}
             <ArrowRight className="w-5 h-5" />
           </Link>
+          {passed && nextDay && (
+            <Link
+              to="/"
+              className="flex justify-center items-center rounded-2xl border border-border bg-card px-5 py-3 font-bold"
+            >
+              Back to my course
+            </Link>
+          )}
           <button
             className="w-full flex items-center justify-center gap-2 text-sm text-muted-foreground py-3"
             disabled={busy}
@@ -367,20 +379,30 @@ function GuidedLesson({
               {visibleSelection.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Tap the words below in order.</p>
               ) : (
-                visibleSelection.map((id, i) => (
-                  <button
-                    key={id}
-                    disabled={busy || Boolean(run.feedback)}
-                    aria-label={`Remove ${exercise.options.find(o => o.id === id)?.label ?? ''}`}
-                    onClick={() => {
-                      setSelected(selected.filter((_, j) => j !== i));
-                    }}
-                    className="inline-flex items-center gap-2 bg-secondary rounded-xl px-3 py-2 text-xl font-sarabun"
-                  >
-                    {exercise.options.find(o => o.id === id)?.label}
-                    <X className="w-3 h-3" />
-                  </button>
-                ))
+                visibleSelection.map((id, i) => {
+                  const label = exercise.options.find(o => o.id === id)?.label ?? '';
+                  const inPlace = label === exercise.options.find(o => o.id === exercise.answer[i])?.label;
+                  return (
+                    <button
+                      key={id}
+                      disabled={busy || Boolean(run.feedback)}
+                      aria-label={`Remove ${label}`}
+                      onClick={() => {
+                        setSelected(selected.filter((_, j) => j !== i));
+                      }}
+                      className={`inline-flex items-center gap-2 rounded-xl border-2 px-3 py-2 text-xl font-sarabun ${!run.feedback ? 'border-transparent bg-secondary' : inPlace ? 'border-success bg-success/10' : 'border-destructive bg-destructive/10'}`}
+                    >
+                      {label}
+                      {!run.feedback ? (
+                        <X className="w-3 h-3" />
+                      ) : inPlace ? (
+                        <Check className="w-4 h-4 text-success" />
+                      ) : (
+                        <X className="w-4 h-4 text-destructive" />
+                      )}
+                    </button>
+                  );
+                })
               )}
             </div>
           )}
@@ -392,6 +414,16 @@ function GuidedLesson({
             >
               {exercise.options.map((option, i) => {
                 const chosen = (run.feedback?.selected ?? selected).includes(option.id);
+                const graded = Boolean(run.feedback) && exercise.kind === 'choice';
+                const right = graded && exercise.answer.includes(option.id);
+                const wrong = graded && chosen && !right;
+                const tone = right
+                  ? 'border-success bg-success/10'
+                  : wrong
+                    ? 'border-destructive bg-destructive/10'
+                    : chosen
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border bg-card hover:border-primary/50';
                 return (
                   <button
                     key={option.id}
@@ -400,7 +432,7 @@ function GuidedLesson({
                     onClick={() => {
                       setSelected(exercise.kind === 'order' ? [...selected, option.id] : [option.id]);
                     }}
-                    className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-4 text-left transition-colors disabled:cursor-default ${chosen ? 'border-primary bg-primary/10' : 'border-border bg-card hover:border-primary/50'} ${exercise.kind === 'order' && chosen ? 'opacity-40' : ''}`}
+                    className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-4 text-left transition-colors disabled:cursor-default ${tone} ${exercise.kind === 'order' && chosen ? 'opacity-40' : ''}`}
                   >
                     {exercise.kind === 'choice' && (
                       <span className="w-7 h-7 border border-border rounded-lg flex items-center justify-center text-xs text-muted-foreground shrink-0">
@@ -408,8 +440,18 @@ function GuidedLesson({
                       </span>
                     )}
                     <span className="font-sarabun text-lg leading-relaxed">{option.label}</span>
-                    {chosen && exercise.kind === 'choice' && (
+                    {!graded && chosen && exercise.kind === 'choice' && (
                       <Check className="w-5 h-5 text-primary ml-auto shrink-0" />
+                    )}
+                    {right && (
+                      <Check role="img" aria-label="Correct answer" className="w-5 h-5 text-success ml-auto shrink-0" />
+                    )}
+                    {wrong && (
+                      <X
+                        role="img"
+                        aria-label="Your pick, not correct"
+                        className="w-5 h-5 text-destructive ml-auto shrink-0"
+                      />
                     )}
                   </button>
                 );
@@ -430,7 +472,7 @@ function GuidedLesson({
               ref={feedbackPanel}
               tabIndex={-1}
               role="status"
-              className={`rounded-2xl border p-5 outline-none ${run.feedback.correct ? 'border-primary/30 bg-primary/10' : 'border-amber-500/30 bg-amber-500/10'}`}
+              className={`rounded-2xl border p-5 outline-none ${run.feedback.correct ? 'border-success/30 bg-success/10' : 'border-amber-500/30 bg-amber-500/10'}`}
             >
               <h2 className="font-bold text-lg">
                 {run.feedback.correct
@@ -439,7 +481,7 @@ function GuidedLesson({
                     ? 'Say it once more.'
                     : 'Let’s work this one out.'}
               </h2>
-              {!run.feedback.correct && exercise.kind !== 'recall' && (
+              {!run.feedback.correct && exercise.kind === 'order' && !exercise.reveal && (
                 <p className="font-sarabun text-xl mt-2">{answerLabels}</p>
               )}
               {exercise.reveal && (
@@ -520,6 +562,7 @@ export function GuidedStudyPage() {
   const dayId = params.get('day');
   const day = dayId ? COURSE_DAYS.find(item => item.id === dayId && item.missionId === missionId) : undefined;
   const mission = day ? getDayMission(day) : MISSIONS.find(item => item.id === missionId);
+  const userStats = useLiveQuery(() => db.userStats.get(1));
   if (!mission || (dayId && !day))
     return (
       <div className="p-6 text-center">
@@ -535,6 +578,7 @@ export function GuidedStudyPage() {
       mission={mission}
       progressId={day?.id ?? `practice-${mission.id}`}
       dayLabel={day ? `Day ${String(day.day)}` : undefined}
+      nextDay={day && day.day !== (userStats?.courseDuration ?? 45) ? COURSE_DAYS[day.day] : undefined}
       isReview={Boolean(day && day.kind !== 'lesson')}
     />
   );

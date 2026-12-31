@@ -62,6 +62,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
 
+  --color-success: var(--success);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
 
@@ -102,6 +103,7 @@
   --accent: #9b51e0;
   --accent-foreground: #ffffff;
 
+  --success: #15803d;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
 
@@ -144,6 +146,7 @@
   --accent: #dbb8ff;
   --accent-foreground: #261238;
 
+  --success: #4ade80;
   --destructive: #f87171;
   --destructive-foreground: #1c1917;
 
