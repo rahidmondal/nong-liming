@@ -17,7 +17,7 @@ describe('tone quiz audio and pending answers', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('status')).toHaveTextContent('Thai audio is unavailable');
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/learn/tone-clues');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/reference?tab=tones');
     expect(screen.queryByRole('button', { name: 'Play audio' })).not.toBeInTheDocument();
   });
   it('cancels pending answer advancement when leaving the quiz', () => {
