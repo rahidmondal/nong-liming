@@ -5,7 +5,6 @@ import { seedDatabaseForBeginner } from '@/lib/seedDatabase';
 import { ThaiLotusIcon as User } from '@/components/ThaiIcons';
 import { ThaiFlameIcon as Sparkles } from '@/components/ThaiIcons';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
-import { Logo } from '@/components/Logo';
 import { useToast } from '@/components/toast-provider';
 
 export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
@@ -48,9 +47,9 @@ export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
       <div className="hidden md:flex md:w-1/2 bg-primary/5 items-center justify-center border-r border-border p-12">
         <div className="text-center space-y-6 max-w-md">
           <div className="w-48 h-48 mx-auto rounded-full flex items-center justify-center shadow-2xl overflow-hidden mb-8">
-            <Logo className="w-full h-full" />
+            <img src={`${import.meta.env.BASE_URL}logo-purple.svg`} alt="" className="w-full h-full" />
           </div>
-          <h1 className="text-4xl font-bold font-sarabun text-primary">Nong Li Ming</h1>
+          <h1 className="text-4xl font-bold font-sarabun text-primary">Nong LiMing</h1>
           <p className="text-xl text-muted-foreground">Your guided path to mastering the Thai language.</p>
         </div>
       </div>
@@ -61,7 +60,7 @@ export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
           {/* Mobile Mascot (Hidden on desktop) */}
           <div className="flex justify-center mb-8 md:hidden">
             <div className="w-24 h-24 rounded-full flex items-center justify-center shadow-lg overflow-hidden">
-              <Logo className="w-full h-full" />
+              <img src={`${import.meta.env.BASE_URL}logo-purple.svg`} alt="" className="w-full h-full" />
             </div>
           </div>
 
@@ -77,7 +76,7 @@ export function OnboardingWizard({ onComplete }: { onComplete: () => void }) {
                 >
                   <div className="text-center">
                     <h2 className="text-2xl font-bold text-foreground">Sawasdee! 🙏</h2>
-                    <p className="text-muted-foreground mt-2">I'm Nong Li Ming. What should I call you?</p>
+                    <p className="text-muted-foreground mt-2">I'm Nong LiMing. What should I call you?</p>
                   </div>
 
                   <div className="space-y-4">

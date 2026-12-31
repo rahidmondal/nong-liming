@@ -547,7 +547,7 @@ export function SettingsPage() {
                 <Info className="w-5 h-5 text-primary" />
               </div>
               <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">NongLiMing</p>
+                <p className="text-sm font-medium text-foreground">Nong LiMing</p>
                 <p className="text-xs text-muted-foreground">Version {APP_VERSION}</p>
               </div>
             </div>

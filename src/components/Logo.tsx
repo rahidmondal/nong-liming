@@ -2,7 +2,7 @@
 export function Logo({ className = '' }: { className?: string }) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title" className={className}>
-      <title id="title">Nong Li Ming Mascot</title>
+      <title id="title">Nong LiMing Mascot</title>
       
       {/* Outer glow ring */}
       <circle cx="256" cy="256" r="200" fill="none" className="stroke-primary/40 dark:stroke-primary/50" strokeWidth="4"/>

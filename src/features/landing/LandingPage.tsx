@@ -17,7 +17,7 @@ export function LandingPage() {
           <img src={`${import.meta.env.BASE_URL}logo-purple.svg`} alt="" className="h-12 w-12 shrink-0" />
           <span className="flex flex-col gap-0.5">
             <span className="font-bold text-xl leading-tight">น้องลีมิง</span>
-            <span className="text-[9px] font-semibold tracking-[0.2em] text-muted-foreground">NONG LIMING</span>
+            <span className="text-[10px] font-semibold tracking-wide text-muted-foreground">Nong LiMing</span>
           </span>
         </Link>
         <Link

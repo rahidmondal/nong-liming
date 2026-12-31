@@ -20,9 +20,9 @@ export function SpacedRepetitionGuide() {
             <div>
               <h2 className="text-lg font-bold text-foreground mb-1">The Science of Memory</h2>
               <p className="text-sm text-foreground/80 leading-relaxed">
-                NongLiMing uses <strong>Spaced Repetition (SM-2)</strong>, a scientifically proven algorithm designed to
-                combat the <em>forgetting curve</em>. Instead of cramming, the app predicts exactly when you are about
-                to forget a word, and tests you right beforehand to maximize long-term retention.
+                Nong LiMing uses <strong>Spaced Repetition (SM-2)</strong>, a scientifically proven algorithm designed
+                to combat the <em>forgetting curve</em>. Instead of cramming, the app predicts exactly when you are
+                about to forget a word, and tests you right beforehand to maximize long-term retention.
               </p>
             </div>
           </div>
