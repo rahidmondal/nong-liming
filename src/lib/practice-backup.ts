@@ -1,4 +1,5 @@
 import { ITEM_GRADES, ITEM_KINDS } from '@/features/guidedStudy/missionTypes';
+import { isJourneyState } from '@/features/journey/journeyTypes';
 import { isPracticeActivity } from '@/types/practice';
 
 export const PRACTICE_TABLES = [
@@ -9,6 +10,7 @@ export const PRACTICE_TABLES = [
   'graduatedWords',
   'unalomeProgress',
   'itemMemory',
+  'journey',
 ] as const;
 export type PracticeBackup = Partial<Record<(typeof PRACTICE_TABLES)[number], Record<string, unknown>[]>>;
 
@@ -93,6 +95,7 @@ const validators: Record<(typeof PRACTICE_TABLES)[number], (row: Record<string, 
     timestamp(row.due) &&
     (row.lastSeen === undefined || timestamp(row.lastSeen)) &&
     (row.lastResult === undefined || ITEM_GRADES.includes(row.lastResult as never)),
+  journey: isJourneyState,
 };
 
 /** Check optional legacy tables before an import can clear any existing records. */

@@ -5,7 +5,7 @@ import { SCENE, STREET_SIGNS, type SignTone, type StreetSign } from './streetCon
 import { ThaiGlyphs } from './ThaiGlyphs';
 import type { Reading } from './thaiReading';
 
-const TONES: Record<SignTone, string> = {
+export const TONES: Record<SignTone, string> = {
   gold: 'bg-[#f7c66d] text-[#3b2410] border-[#9c6f1f]',
   jade: 'bg-[#27635c] text-[#fffbed] border-[#163e39]',
   plum: 'bg-[#5b3a7a] text-[#fffbed] border-[#2f1d42]',

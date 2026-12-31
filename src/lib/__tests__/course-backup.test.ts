@@ -22,6 +22,7 @@ const mock = vi.hoisted(() => {
     'graduatedWords',
     'unalomeProgress',
     'itemMemory',
+    'journey',
   ] as const;
   const tables = Object.fromEntries(
     names.map(name => [

@@ -15,6 +15,7 @@ import type { LessonProgress } from '@/types/lesson';
 import type { UnalomeProgress } from '@/types/unalome';
 import type { ItemMemory, MissionProgress } from '@/features/guidedStudy/missionTypes';
 import type { PracticeActivity } from '@/types/practice';
+import type { JourneyState } from '@/features/journey/journeyTypes';
 import { DEFAULT_DECK_CONFIG, DEFAULT_EASE_FACTOR } from '@/types/flashcard';
 import Dexie, { type EntityTable } from 'dexie';
 
@@ -40,6 +41,7 @@ const db = new Dexie('NongLimingDB') as Dexie & {
   missionProgress: EntityTable<MissionProgress, 'id'>;
   practiceActivities: EntityTable<PracticeActivity, 'id'>;
   itemMemory: EntityTable<ItemMemory, 'id'>;
+  journey: EntityTable<JourneyState, 'id'>;
 };
 
 db.version(1).stores({
@@ -214,6 +216,10 @@ db.version(9).stores({
 
 db.version(10).stores({
   itemMemory: 'id, due, kind',
+});
+
+db.version(11).stores({
+  journey: 'id',
 });
 
 export { db };

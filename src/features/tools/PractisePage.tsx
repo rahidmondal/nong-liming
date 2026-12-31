@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Page, PageHeader } from '@/components/Page';
 import { tileLink } from '@/lib/ui';
 import { ThaiBellIcon, ThaiManuscriptIcon, ThaiPavilionIcon, ThaiScriptIcon } from '@/components/ThaiIcons';
+import { NongLiMing } from '@/features/journey/NongLiMing';
 import { StreetIcon } from '@/features/street/StreetIcon';
 
 interface Tool {
@@ -69,6 +70,21 @@ export function PractisePage() {
     <Page>
       <PageHeader title="Practise" description="Extra practice for what your lessons teach." />
       <main className="space-y-8">
+        <Link
+          id="nav-journey"
+          to="/journey"
+          className="flex items-center gap-4 rounded-3xl bg-feature p-5 text-feature-foreground shadow-lg transition hover:brightness-105 sm:p-6"
+        >
+          <NongLiMing outfit="guide" className="h-14 w-14 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold tracking-wide text-feature-muted">NEW GAME</span>
+            <span className="block text-xl font-bold">Journey to Pattaya</span>
+            <span className="mt-1 block text-sm text-feature-muted">
+              Land in Chiang Mai, do small jobs in Thai, earn baht and find your way to Nong LiMing.
+            </span>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0" />
+        </Link>
         <Link
           id="nav-street"
           to="/street"
