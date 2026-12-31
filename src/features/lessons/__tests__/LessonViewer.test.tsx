@@ -91,7 +91,7 @@ describe('dialogue session lifecycle and persistence', () => {
     );
     await reachLastReply();
     fireEvent.click(screen.getByRole('button', { name: /Keep the change/ }));
-    expect(screen.queryByText('Conversation complete!')).not.toBeInTheDocument();
+    expect(screen.queryByText('Conversation complete')).not.toBeInTheDocument();
     expect(put).toHaveBeenCalledWith(
       expect.objectContaining({
         lessonId: 'lesson-3',
@@ -108,7 +108,7 @@ describe('dialogue session lifecycle and persistence', () => {
       resolveSave('lesson-3');
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(screen.getByText('Conversation complete!')).toBeInTheDocument();
+    expect(screen.getByText('Conversation complete')).toBeInTheDocument();
   });
 
   it('retries a failed completion save without recording another reply', async () => {
@@ -118,13 +118,13 @@ describe('dialogue session lifecycle and persistence', () => {
       fireEvent.click(screen.getByRole('button', { name: /Keep the change/ }));
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(screen.queryByText('Conversation complete!')).not.toBeInTheDocument();
+    expect(screen.queryByText('Conversation complete')).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toBeInTheDocument();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Retry saving' }));
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(screen.getByText('Conversation complete!')).toBeInTheDocument();
+    expect(screen.getByText('Conversation complete')).toBeInTheDocument();
     expect(screen.getAllByText('Here you go. Keep the change.')).toHaveLength(1);
     expect(put).toHaveBeenCalledTimes(2);
     expect(put.mock.calls[1][0]).toEqual(put.mock.calls[0][0]);

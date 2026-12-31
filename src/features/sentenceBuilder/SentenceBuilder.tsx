@@ -4,6 +4,7 @@ import { Loader2, Play, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTTS } from '@/hooks/useTTS';
 import { PracticeSaveButton } from '@/components/PracticeSaveButton';
+import { buttonPrimary, card } from '@/lib/ui';
 
 const DEFAULT_WORDS = [
   { word: 'ฉัน', meaning: 'I (female)' },
@@ -42,7 +43,6 @@ export function SentenceBuilder() {
     );
   }
 
-  // Combine default words with graduated words, deduplicating by word
   const wordMap = new Map<string, string>();
   for (const dw of DEFAULT_WORDS) {
     wordMap.set(dw.word, dw.meaning);
@@ -72,14 +72,11 @@ export function SentenceBuilder() {
   };
 
   return (
-    <div className="flex flex-col gap-6 w-full max-w-2xl mx-auto">
-      {/* Canvas */}
-      <div className="bg-card rounded-2xl border-2 border-dashed border-border p-6 min-h-[160px] flex flex-col justify-between">
+    <div className="flex flex-col gap-6 w-full">
+      <div className="bg-card rounded-3xl border-2 border-dashed border-primary/30 p-6 min-h-[160px] flex flex-col justify-between">
         <div className="flex flex-wrap gap-2 mb-4">
           {sentence.length === 0 ? (
-            <p className="text-muted-foreground italic w-full text-center py-4">
-              Tap words below to build a sentence...
-            </p>
+            <p className="text-muted-foreground w-full text-center py-4">Tap words below to build a sentence.</p>
           ) : (
             sentence.map((word, i) => (
               <button
@@ -87,7 +84,8 @@ export function SentenceBuilder() {
                 onClick={() => {
                   handleRemoveWord(i);
                 }}
-                className="px-4 py-2 bg-primary/10 text-primary hover:bg-destructive hover:text-destructive-foreground hover:scale-105 transition-all outline-none rounded-xl text-lg font-sarabun font-bold shadow-sm"
+                aria-label={`Remove ${word}`}
+                className="px-4 py-2 bg-primary/10 text-primary hover:bg-destructive/10 hover:text-destructive transition-colors rounded-xl text-lg font-sarabun font-bold"
               >
                 {word}
               </button>
@@ -99,7 +97,7 @@ export function SentenceBuilder() {
           <button
             onClick={handleClear}
             disabled={sentence.length === 0}
-            className="flex items-center gap-2 px-4 py-2 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
           >
             <Trash2 className="w-4 h-4" />
             Clear
@@ -107,10 +105,10 @@ export function SentenceBuilder() {
           <button
             onClick={handlePlay}
             disabled={sentence.length === 0 || isSpeaking}
-            className="flex items-center gap-2 px-6 py-2 bg-primary text-primary-foreground rounded-xl font-medium shadow-md hover:shadow-lg transition-all disabled:opacity-50"
+            className={buttonPrimary}
           >
             <Play className="w-4 h-4" />
-            Play Audio
+            Play
           </button>
         </div>
       </div>
@@ -121,9 +119,8 @@ export function SentenceBuilder() {
         label={sentence.join(' ')}
         disabled={sentence.length < 2 || sentence.join(' ').length > 800}
       />
-      {/* Word Pool */}
-      <div className="bg-muted/30 rounded-2xl p-6 border border-border">
-        <h3 className="text-sm font-semibold text-foreground mb-4">Word Pool</h3>
+      <div className={`${card} p-6`}>
+        <h2 className="text-xl font-bold text-foreground mb-4">Word pool</h2>
         <div className="flex flex-wrap gap-2">
           {wordPool.map((item, i) => (
             <button
@@ -131,11 +128,11 @@ export function SentenceBuilder() {
               onClick={() => {
                 handleAddWord(item.word);
               }}
-              className="group relative px-4 py-2 bg-card border border-border rounded-xl shadow-sm hover:border-primary hover:shadow-md transition-all active:scale-95"
+              aria-label={`${item.word}, ${item.meaning}`}
+              className="group relative px-4 py-2 bg-card border border-border rounded-xl hover:border-primary transition-colors active:scale-95"
             >
               <span className="text-lg font-sarabun text-foreground">{item.word}</span>
-              {/* Tooltip for meaning */}
-              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-foreground text-background text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
+              <div aria-hidden="true" className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-foreground text-background text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
                 {item.meaning}
               </div>
             </button>
@@ -143,7 +140,7 @@ export function SentenceBuilder() {
         </div>
         {graduatedWords.length === 0 && (
           <p className="text-xs text-muted-foreground mt-6 text-center">
-            Review and graduate flashcards to add your own words to this pool!
+            Words you learn well in your flashcards join this pool too.
           </p>
         )}
       </div>
