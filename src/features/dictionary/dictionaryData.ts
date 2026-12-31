@@ -140,7 +140,7 @@ export const DICTIONARY_DATA: DictionaryEntryData[] = [
     meaning: 'Time',
     example: 'มีเวลาไหม (mii wee-laa mǎi)',
   },
-  { id: '35', word: 'เงิน', pronunciation: 'ngooen', tone: 0, meaning: 'Money', example: 'ใช้เงิน (chái ngooen)' },
+  { id: '35', word: 'เงิน', pronunciation: 'ngoen', tone: 0, meaning: 'Money', example: 'ใช้เงิน (chái ngoen)' },
   { id: '36', word: 'บ้าน', pronunciation: 'bâan', tone: 2, meaning: 'House', example: 'กลับบ้าน (glàp bâan)' },
   {
     id: '37',
