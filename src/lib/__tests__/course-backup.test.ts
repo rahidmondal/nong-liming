@@ -21,6 +21,7 @@ const mock = vi.hoisted(() => {
     'dailyChallenges',
     'graduatedWords',
     'unalomeProgress',
+    'itemMemory',
   ] as const;
   const tables = Object.fromEntries(
     names.map(name => [
@@ -165,6 +166,22 @@ describe('course backup through the real export/import functions', () => {
     ],
     graduatedWords: [{ id: 1, word: 'กา', meaning: 'crow', graduatedAt: new Date('2026-09-01') }],
     unalomeProgress: [{ nodeId: 'old-node', status: 'completed', completedAt: new Date('2026-09-01') }],
+    itemMemory: [
+      {
+        id: 'sym:ก',
+        kind: 'consonant',
+        introducedDay: 6,
+        status: 'review',
+        easeFactor: 250,
+        interval: 3,
+        repetitions: 2,
+        lapses: 0,
+        learningStep: 0,
+        due: 200,
+        lastSeen: 100,
+        lastResult: 'good',
+      },
+    ],
   });
   it('round trips every practice and reward table, including dates', async () => {
     const rows = practiceData();
@@ -187,6 +204,8 @@ describe('course backup through the real export/import functions', () => {
     { dailyChallenges: [{ date: '2026-99-99', challenges: [] }] },
     { graduatedWords: [{ word: 'กา', meaning: 'crow', graduatedAt: 'invalid date' }] },
     { unalomeProgress: [{ nodeId: 'a', status: 'invented' }] },
+    { itemMemory: [{ ...practiceData().itemMemory[0], lastResult: 'easy' }] },
+    { itemMemory: [{ ...practiceData().itemMemory[0], interval: -1 }] },
   ])('rejects invalid practice data before modifying any table: %j', async rows => {
     await expect(importBackup(await archive({ ...legacy(), ...rows }))).rejects.toThrow('Invalid backup');
     expect(mock.transaction).not.toHaveBeenCalled();
