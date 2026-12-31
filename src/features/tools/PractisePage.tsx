@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react';
 import { Puzzle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Page, PageHeader } from '@/components/Page';
+import { tileLink } from '@/lib/ui';
 import { ThaiBellIcon, ThaiManuscriptIcon, ThaiPavilionIcon, ThaiScriptIcon } from '@/components/ThaiIcons';
 
 interface Tool {
@@ -26,7 +28,7 @@ const GROUPS: { title: string; detail: string; tools: Tool[] }[] = [
       {
         id: 'nav-tone-trainer',
         to: '/tone-trainer',
-        title: 'Tone Trainer',
+        title: 'Tone trainer',
         detail: 'Hear a syllable and pick its tone.',
         Icon: ThaiBellIcon,
       },
@@ -63,11 +65,8 @@ const GROUPS: { title: string; detail: string; tools: Tool[] }[] = [
 
 export function PractisePage() {
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 pb-10">
-      <header className="py-6">
-        <h1 className="text-3xl font-bold tracking-tight">Practise</h1>
-        <p className="text-muted-foreground mt-1">Extra practice for what your lessons teach.</p>
-      </header>
+    <Page>
+      <PageHeader title="Practise" description="Extra practice for what your lessons teach." />
       <main className="space-y-8">
         {GROUPS.map(group => (
           <section key={group.title} aria-label={group.title} className="space-y-3">
@@ -81,7 +80,7 @@ export function PractisePage() {
                   key={id}
                   id={id}
                   to={to}
-                  className="flex items-center gap-4 p-5 rounded-2xl border border-border bg-card hover:border-primary transition-colors"
+                  className={`flex items-center gap-4 p-5 ${tileLink}`}
                 >
                   <Icon className="w-9 h-9 text-primary shrink-0" />
                   <span className="min-w-0">
@@ -94,6 +93,6 @@ export function PractisePage() {
           </section>
         ))}
       </main>
-    </div>
+    </Page>
   );
 }

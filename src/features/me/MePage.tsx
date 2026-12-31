@@ -3,6 +3,8 @@ import { ArrowRight, Settings } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { Link } from 'react-router-dom';
 import { ThaiFlameIcon, ThaiManuscriptIcon, ThaiScriptIcon } from '@/components/ThaiIcons';
+import { Page, PageHeader } from '@/components/Page';
+import { tile, tileLink } from '@/lib/ui';
 import { db } from '@/lib/db';
 import { getLearnerName } from '@/lib/onboarding';
 import { getStudyStreak } from '@/lib/study-streak';
@@ -74,11 +76,8 @@ export function MePage() {
   const summary = summarizeItems(data?.items ?? [], new Date());
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 pb-10">
-      <header className="py-6">
-        <h1 className="text-3xl font-bold tracking-tight">{name || 'Me'}</h1>
-        <p className="text-muted-foreground mt-1">Your progress, all in one place.</p>
-      </header>
+    <Page>
+      <PageHeader title={name || 'Me'} description="Your progress, all in one place." />
       <main className="space-y-8">
         {data?.error && (
           <p role="alert" className="rounded-2xl border border-destructive/30 p-4 text-sm text-destructive">
@@ -96,7 +95,7 @@ export function MePage() {
               Open your course →
             </Link>
           </section>
-          <section aria-label="Study streak" className="rounded-2xl border border-border bg-card p-5">
+          <section aria-label="Study streak" className={`${tile} p-5`}>
             <h2 className="text-sm font-semibold flex items-center gap-2">
               <ThaiFlameIcon className="w-4 h-4 text-primary" />
               Streak
@@ -119,7 +118,7 @@ export function MePage() {
                 key={id}
                 id={id}
                 to={to}
-                className="flex items-center gap-3 p-4 rounded-2xl border border-border bg-card hover:border-primary transition-colors"
+                className={`flex items-center gap-3 p-4 ${tileLink}`}
               >
                 <Icon className="w-7 h-7 text-primary shrink-0" />
                 <span className="min-w-0 flex-1">
@@ -138,7 +137,7 @@ export function MePage() {
               Known means you remembered it a week after learning it. Due items are waiting in Review.
             </p>
           </div>
-          <div className="rounded-2xl border border-border bg-card overflow-x-auto">
+          <div className={`${tile} overflow-x-auto`}>
             <table className="w-full text-sm">
               <thead className="text-xs text-muted-foreground">
                 <tr className="border-b border-border">
@@ -182,6 +181,6 @@ export function MePage() {
         <PhanKhru />
         <FlashcardStats />
       </main>
-    </div>
+    </Page>
   );
 }
