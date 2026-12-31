@@ -55,11 +55,13 @@ async function rememberItems(mission: Mission, before: MissionProgress, after: M
   const now = new Date();
   const attempt = after.run.attempts.at(-1);
   if (attempt && after.run.attempts.length > before.run.attempts.length) {
-    const first = !before.run.attempts.some(earlier => earlier.exerciseId === attempt.exerciseId);
-    const items = mission.exercises.find(exercise => exercise.id === attempt.exerciseId)?.items ?? [];
-    if (first && items.length > 0) await recordItemGrades(items, gradeOf(attempt.correct, attempt.usedHint), now);
+    const itemsOf = (id: string) => mission.exercises.find(exercise => exercise.id === id)?.items ?? [];
+    const graded = new Set(before.run.attempts.flatMap(earlier => itemsOf(earlier.exerciseId)));
+    const items = itemsOf(attempt.exerciseId).filter(item => !graded.has(item));
+    if (items.length > 0) await recordItemGrades(items, gradeOf(attempt.correct, attempt.usedHint), now);
   }
-  if (mission.course && !before.run.completed && after.run.completed) await introduceDayItems(mission.course.day, now);
+  if (mission.course && after.lastCompletedAt !== before.lastCompletedAt)
+    await introduceDayItems(mission.course.day, now);
 }
 
 export interface SavedAction {

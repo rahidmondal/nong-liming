@@ -66,6 +66,35 @@ describe('remembering items from course answers', () => {
     expect(memory(itemOf(0))).toEqual(missed);
   });
 
+  it('grades an item once per run, by the first exercise that reaches it', async () => {
+    const day = getDayMission(COURSE_DAYS[0]);
+    const listen = day.exercises.findIndex(e => e.id === 'd01-listen-4');
+    const say = day.exercises.findIndex(e => e.id === 'd01-say-4');
+    expect(listen).toBeGreaterThanOrEqual(0);
+    expect(say).toBeGreaterThan(listen);
+    expect(day.exercises[listen].items).toContain('phr:ไหม');
+    expect(day.exercises[say].items).toContain('phr:ไหม');
+    let { progress } = await saveMissionAction('day', day, { type: 'open' });
+    let missed: ItemMemory | undefined;
+    for (const [i, current] of day.exercises.slice(0, say + 1).entries()) {
+      if (i === listen) {
+        const other = current.options.find(option => !current.answer.includes(option.id))?.id ?? 'no';
+        ({ progress } = await saveMissionAction('day', day, { type: 'answer', selected: [other] }, progress.updatedAt));
+        missed = memory('phr:ไหม');
+        ({ progress } = await saveMissionAction('day', day, { type: 'continue' }, progress.updatedAt));
+      }
+      ({ progress } = await saveMissionAction(
+        'day',
+        day,
+        { type: 'answer', selected: current.answer },
+        progress.updatedAt,
+      ));
+      ({ progress } = await saveMissionAction('day', day, { type: 'continue' }, progress.updatedAt));
+    }
+    expect(missed).toMatchObject({ status: 'learning', lastResult: 'again' });
+    expect(memory('phr:ไหม')).toEqual(missed);
+  });
+
   it('records nothing for an answer from a stale tab', async () => {
     const { progress } = await saveMissionAction('day', mission, { type: 'open' });
     await saveMissionAction('day', mission, { type: 'start' }, progress.updatedAt);
@@ -94,6 +123,26 @@ describe('remembering items from course answers', () => {
     for (const item of itemsIntroducedOn(4)) expect(memory(item.id), item.id).toBeDefined();
     const untested = itemsIntroducedOn(4).filter(item => !mission.exercises.some(e => e.items?.includes(item.id)));
     for (const item of untested) expect(memory(item.id)).toMatchObject({ status: 'new' });
+  });
+
+  it('does not introduce the rest of the day when a checkpoint is failed', async () => {
+    const checkpoint = getDayMission(COURSE_DAYS[29]);
+    let { progress } = await saveMissionAction('day', checkpoint, { type: 'open' });
+    for (const current of checkpoint.exercises) {
+      ({ progress } = await saveMissionAction('day', checkpoint, { type: 'hint' }, progress.updatedAt));
+      ({ progress } = await saveMissionAction(
+        'day',
+        checkpoint,
+        { type: 'answer', selected: current.answer },
+        progress.updatedAt,
+      ));
+      ({ progress } = await saveMissionAction('day', checkpoint, { type: 'continue' }, progress.updatedAt));
+    }
+    expect(progress.run.completed).toBe(true);
+    expect(progress.lastCompletedAt).toBeUndefined();
+    const untested = itemsIntroducedOn(30).filter(item => !checkpoint.exercises.some(e => e.items?.includes(item.id)));
+    expect(untested.length).toBeGreaterThan(0);
+    for (const item of untested) expect(memory(item.id), item.id).toBeUndefined();
   });
 
   it('records answers to a review mission through the same path', async () => {
