@@ -232,6 +232,15 @@ export async function getMediaUrl(filename: string): Promise<string> {
   return url;
 }
 
+export function releaseMediaUrls(filenames: Iterable<string>): void {
+  for (const filename of filenames) {
+    const url = blobUrlCache.get(filename);
+    if (!url) continue;
+    URL.revokeObjectURL(url);
+    blobUrlCache.delete(filename);
+  }
+}
+
 export async function storeMediaFile(filename: string, data: Blob, mimeType: string, deckId: number): Promise<void> {
   await db.mediaFiles.put({
     filename,

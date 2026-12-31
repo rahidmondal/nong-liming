@@ -1,6 +1,7 @@
 import { useToast } from '@/components/toast-provider';
 import { db } from '@/lib/db';
 import { importApkgToDb } from '@/lib/import-utils';
+import { deleteDeck } from './deleteDeck';
 import { getTodaysCounts } from '@/lib/study-session';
 import type { Deck } from '@/types/flashcard';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -76,12 +77,17 @@ export function DecksPage() {
   const toast = useToast();
 
   const handleDeleteDeck = async (deckId: number) => {
-    await db.cards.where('deckId').equals(deckId).delete();
-    await db.notes.where('deckId').equals(deckId).delete();
-    await db.reviewLogs.where('deckId').equals(deckId).delete();
-    await db.decks.delete(deckId);
-    setConfirmDeleteId(null);
-    toast.show('Deck deleted', { type: 'success' });
+    try {
+      await deleteDeck(deckId);
+      setConfirmDeleteId(null);
+      toast.show('Deck deleted', { type: 'success' });
+    } catch (e) {
+      console.error(e);
+      toast.show('Could not delete the deck', {
+        type: 'error',
+        detail: 'Nothing was removed. Try again.',
+      });
+    }
   };
 
   const handleLoadSamples = async () => {
