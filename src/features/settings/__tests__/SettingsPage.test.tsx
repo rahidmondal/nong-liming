@@ -40,22 +40,16 @@ describe('backup import confirmation', () => {
     return input;
   }
 
-  it('keeps the data when the import is cancelled', async () => {
+  it('asks in a dialog and keeps the data when the import is cancelled', async () => {
     chooseFile();
-    expect(screen.getByRole('group', { name: 'Replace your data with “mine.nong”?' })).toHaveFocus();
+    const dialog = screen.getByRole('dialog', { name: 'Replace your data with “mine.nong”?' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByText(/mine\.nong/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Import Backup/ })).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Import backup/ })).toHaveFocus();
     await vi.dynamicImportSettled();
     expect(importBackup).not.toHaveBeenCalled();
-  });
-
-  it('moves focus back to the question when the same file is chosen again', () => {
-    const input = chooseFile();
-    screen.getByRole('button', { name: /Import Backup/ }).focus();
-    const sameFile = new File(['backup'], file.name, { lastModified: file.lastModified });
-    fireEvent.change(input, { target: { files: [sameFile] } });
-    expect(screen.getByRole('group', { name: /mine\.nong/ })).toHaveFocus();
   });
 
   it('imports the chosen file only after confirming', async () => {
@@ -76,7 +70,7 @@ describe('app update', () => {
         <SettingsPage />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole('button', { name: /Check for Updates/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Check for updates/ }));
     const ready = await screen.findByRole('button', { name: /Update ready/ });
     expect(installUpdate).not.toHaveBeenCalled();
     fireEvent.click(ready);

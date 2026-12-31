@@ -7,13 +7,14 @@ import { APP_VERSION } from '@/lib/constants';
 import { replayTutorial } from '@/lib/useTutorial';
 import { useTTS } from '@/hooks/useTTS';
 import { db, getOrCreateUserStats } from '@/lib/db';
-import { BackButton } from '@/components/BackButton';
+import { ConfirmDialog } from '@/components/Dialog';
+import { Page, PageHeader } from '@/components/Page';
+import { card, sectionTitle, segmentedItem, segmentedList } from '@/lib/ui';
 import { PaceChoice } from '@/features/guidedStudy/PaceChoice';
 import type { CourseDuration } from '@/features/guidedStudy/coursePlan';
 import { hasBundledAudio } from '@/lib/bundled-audio';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { usePWAInstall, usePWAUpdate } from '@/lib/usePWA';
-import { motion } from 'framer-motion';
 import { ThaiManuscriptIcon as BrainCircuit } from '@/components/ThaiIcons';
 import {
   Check,
@@ -32,7 +33,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 type Theme = 'light' | 'dark' | 'system';
@@ -46,7 +47,57 @@ const THEME_OPTIONS: { value: Theme; label: string; icon: React.ReactNode }[] = 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${String(bytes)} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+}
+
+function plural(count: number, noun: string): string {
+  return `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+const rowClass = 'w-full flex items-center gap-3 p-4 text-left transition-colors hover:bg-muted/50';
+
+function RowContent({
+  Icon,
+  title,
+  detail,
+  destructive = false,
+  chevron = true,
+  children,
+}: {
+  Icon: ComponentType<{ className?: string }>;
+  title: ReactNode;
+  detail?: ReactNode;
+  destructive?: boolean;
+  chevron?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <>
+      <span
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${destructive ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary'}`}
+      >
+        <Icon className="w-5 h-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={`block text-sm font-semibold ${destructive ? 'text-destructive' : 'text-foreground'}`}>
+          {title}
+        </span>
+        {detail && <span className="block text-xs text-muted-foreground mt-0.5">{detail}</span>}
+      </span>
+      {children}
+      {chevron && <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />}
+    </>
+  );
+}
+
+function Section({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
+  return (
+    <section id={id} aria-label={title} className="space-y-3">
+      <h2 className={sectionTitle}>{title}</h2>
+      {children}
+    </section>
+  );
 }
 
 export function SettingsPage() {
@@ -64,11 +115,8 @@ export function SettingsPage() {
   const [pendingBackup, setPendingBackup] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const importButtonRef = useRef<HTMLButtonElement>(null);
-  const importConfirmRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (pendingBackup) importConfirmRef.current?.focus();
-  }, [pendingBackup]);
+  const clearHistoryButtonRef = useRef<HTMLButtonElement>(null);
+  const resetButtonRef = useRef<HTMLButtonElement>(null);
 
   const userStats = useLiveQuery(() => db.userStats.get(1));
   const { speak, stop, isAvailable, isSpeaking } = useTTS('th-TH', userStats?.playbackSpeed ?? 0.8);
@@ -101,7 +149,11 @@ export function SettingsPage() {
         toast.update(id, {
           type: 'success',
           message: 'Backup restored! Reloading…',
-          detail: `${String(result.deckCount)} decks, ${String(result.cardCount)} cards, ${String(result.mediaCount)} media files`,
+          detail: [
+            plural(result.deckCount, 'deck'),
+            plural(result.cardCount, 'card'),
+            plural(result.mediaCount, 'media file'),
+          ].join(', '),
           persistent: false,
         });
         setTimeout(() => {
@@ -127,7 +179,6 @@ export function SettingsPage() {
 
   const closeImportConfirm = () => {
     setPendingBackup(null);
-    importButtonRef.current?.focus();
   };
 
   const handleClearHistory = useCallback(async () => {
@@ -211,59 +262,36 @@ export function SettingsPage() {
     replayTutorial();
   }, []);
 
-  const container = {
-    hidden: { opacity: 0 },
-    show: { opacity: 1, transition: { staggerChildren: 0.05 } },
-  };
-
-  const item = {
-    hidden: { opacity: 0, y: 12 },
-    show: { opacity: 1, y: 0 },
-  };
-
   return (
-    <div className="min-h-full flex flex-col p-6 max-w-lg mx-auto">
-      {/* Hidden file input for import */}
+    <Page>
       <input ref={fileInputRef} type="file" accept=".nong" onChange={handleFileChange} className="hidden" />
+      <PageHeader back="/me" title="Settings" />
 
-      {/* Header */}
-      <header className="flex items-center gap-3 py-4 mb-6">
-        <BackButton fallback="/me" />
-        <h1 className="text-2xl font-bold text-foreground">Settings</h1>
-      </header>
-
-      <motion.div variants={container} initial="hidden" animate="show" className="space-y-8">
-        <motion.section id="settings-pace" variants={item}>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 px-1">
-            Course pace
-          </h2>
-          <div className="bg-card border border-border rounded-xl p-4">
+      <main className="space-y-8">
+        <Section id="settings-pace" title="Course pace">
+          <div className={`${card} p-5`}>
             <PaceChoice
               value={userStats?.courseDuration === 30 ? 30 : 45}
               onChange={value => void handlePace(value)}
               disabled={savingPace}
             />
           </div>
-        </motion.section>
+        </Section>
 
-        {/* ── Appearance ── */}
-        <motion.section variants={item}>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 px-1">Appearance</h2>
-          <div className="bg-card border border-border rounded-xl overflow-hidden">
-            <div className="p-4">
-              <p className="text-sm font-medium text-foreground mb-3">Theme</p>
-              <div className="grid grid-cols-3 gap-2">
+        <Section title="Appearance and audio">
+          <div className={`${card} overflow-hidden divide-y divide-border`}>
+            <div className="p-5">
+              <p className="text-sm font-semibold text-foreground mb-3">Theme</p>
+              <div className={segmentedList} role="group" aria-label="Theme">
                 {THEME_OPTIONS.map(opt => (
                   <button
                     key={opt.value}
+                    type="button"
+                    aria-pressed={theme === opt.value}
                     onClick={() => {
                       setTheme(opt.value);
                     }}
-                    className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                      theme === opt.value
-                        ? 'bg-primary text-primary-foreground shadow-sm'
-                        : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
-                    }`}
+                    className={segmentedItem(theme === opt.value)}
                   >
                     {opt.icon}
                     {opt.label}
@@ -271,12 +299,11 @@ export function SettingsPage() {
                 ))}
               </div>
             </div>
-            {/* Playback Speed */}
-            <div id="settings-audio" className="p-4 border-t border-border">
-              <div className="flex items-center justify-between gap-4">
+            <div id="settings-audio" className="p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-sm font-medium text-foreground">Playback Speed</p>
-                  <p className="text-xs text-muted-foreground">Default speed for text-to-speech</p>
+                  <p className="text-sm font-semibold text-foreground">Playback speed</p>
+                  <p className="text-xs text-muted-foreground">Default speed for Thai audio</p>
                 </div>
                 {userStats && (
                   <PlaybackSpeedSelector
@@ -286,7 +313,7 @@ export function SettingsPage() {
                   />
                 )}
               </div>
-              <div className="mt-3 space-y-2">
+              <div className="mt-4 space-y-2">
                 <button
                   type="button"
                   disabled={!isAvailable}
@@ -294,7 +321,7 @@ export function SettingsPage() {
                     if (isSpeaking) stop();
                     else speak('สวัสดีค่ะ ขอบคุณค่ะ');
                   }}
-                  className="rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="rounded-xl border border-border px-4 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSpeaking ? 'Stop audio' : 'Test Thai audio'}
                 </button>
@@ -306,302 +333,160 @@ export function SettingsPage() {
               </div>
             </div>
           </div>
-        </motion.section>
+        </Section>
 
-        {/* ── App ── */}
-        <motion.section variants={item}>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 px-1">App</h2>
-          <div className="bg-card border border-border rounded-xl overflow-hidden divide-y divide-border">
-            {/* Install */}
-            {!isInstalled && (
-              <button
-                onClick={handleInstall}
-                className="w-full flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors text-left"
-              >
-                <div className="p-2 bg-primary/10 rounded-lg">
-                  <Smartphone className="w-5 h-5 text-primary" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-foreground">Install App</p>
-                  <p className="text-xs text-muted-foreground">Add to your home screen</p>
-                </div>
-                <ChevronRight className="w-4 h-4 text-muted-foreground" />
+        <Section title="App">
+          <div className={`${card} overflow-hidden divide-y divide-border`}>
+            {isInstalled ? (
+              <div className="flex items-center gap-3 p-4">
+                <RowContent Icon={Check} title="App installed" detail="Running as standalone" chevron={false} />
+              </div>
+            ) : (
+              <button type="button" onClick={handleInstall} className={rowClass}>
+                <RowContent Icon={Smartphone} title="Install app" detail="Add to your home screen" />
               </button>
             )}
-            {isInstalled && (
-              <div className="flex items-center gap-3 p-4">
-                <div className="p-2 bg-accent/10 rounded-lg">
-                  <Check className="w-5 h-5 text-accent" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-foreground">App Installed</p>
-                  <p className="text-xs text-muted-foreground">Running as standalone</p>
-                </div>
-              </div>
-            )}
-
-            {/* Check Updates */}
-            <button
-              onClick={() => void handleCheckUpdate()}
-              className="w-full flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors text-left"
-            >
-              <div className="p-2 bg-violet-100 dark:bg-violet-900/30 rounded-lg">
-                <RefreshCw className="w-5 h-5 text-violet-600 dark:text-violet-400" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">
-                  {updateReady ? 'Update ready' : 'Check for Updates'}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {updateReady ? 'Tap to refresh and start using it' : `v${APP_VERSION}`}
-                </p>
-              </div>
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            <button type="button" onClick={() => void handleCheckUpdate()} className={rowClass}>
+              <RowContent
+                Icon={RefreshCw}
+                title={updateReady ? 'Update ready' : 'Check for updates'}
+                detail={updateReady ? 'Tap to refresh and start using it' : `v${APP_VERSION}`}
+              />
             </button>
-
-            {/* Tutorial */}
-            <button
-              onClick={handleStartTutorial}
-              className="w-full flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors text-left"
-            >
-              <div className="p-2 bg-violet-100 dark:bg-violet-900/30 rounded-lg">
-                <HelpCircle className="w-5 h-5 text-violet-600 dark:text-violet-400" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">Take the tour</p>
-                <p className="text-xs text-muted-foreground">A guided walk through the app</p>
-              </div>
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            <button type="button" onClick={handleStartTutorial} className={rowClass}>
+              <RowContent Icon={HelpCircle} title="Take the tour" detail="A guided walk through the app" />
             </button>
-
-            {/* Spaced Repetition Guide */}
-            <Link
-              to="/settings/algorithm"
-              className="w-full flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors text-left"
-            >
-              <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                <BrainCircuit className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">How the Algorithm Works</p>
-                <p className="text-xs text-muted-foreground">Understand Spaced Repetition (SM-2)</p>
-              </div>
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            <Link to="/settings/algorithm" className={rowClass}>
+              <RowContent
+                Icon={BrainCircuit}
+                title="How flashcard scheduling works"
+                detail="Spaced repetition (SM-2) in plain words"
+              />
             </Link>
           </div>
-        </motion.section>
+        </Section>
 
-        {/* ── Data Management ── */}
-        <motion.section id="settings-backup" variants={item}>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 px-1">Data</h2>
-          <div className="bg-card border border-border rounded-xl overflow-hidden divide-y divide-border">
-            {/* Export */}
-            <button
-              onClick={() => void handleExportData()}
-              className="w-full flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors text-left"
-            >
-              <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                <Download className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">Export Full Backup</p>
-                <p className="text-xs text-muted-foreground">Download a .nong backup (data + media)</p>
-              </div>
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+        <Section id="settings-backup" title="Data">
+          <div className={`${card} overflow-hidden divide-y divide-border`}>
+            <button type="button" onClick={() => void handleExportData()} className={rowClass}>
+              <RowContent Icon={Download} title="Export full backup" detail="Download a .nong backup (data and media)" />
             </button>
-
-            {/* Import */}
             <button
               ref={importButtonRef}
+              type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="w-full flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors text-left"
+              className={rowClass}
             >
-              <div className="p-2 bg-violet-100 dark:bg-violet-900/30 rounded-lg">
-                <Upload className="w-5 h-5 text-violet-600 dark:text-violet-400" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">Import Backup</p>
-                <p className="text-xs text-muted-foreground">Restore from a .nong backup file</p>
-              </div>
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+              <RowContent Icon={Upload} title="Import backup" detail="Restore from a .nong backup file" />
             </button>
-
-            {pendingBackup && (
-              <div
-                ref={importConfirmRef}
-                tabIndex={-1}
-                role="group"
-                aria-labelledby="import-confirm-title"
-                aria-describedby="import-confirm-detail"
-                className="p-4 bg-destructive/5 outline-none"
-              >
-                <p id="import-confirm-title" className="text-sm font-medium text-foreground break-words">
-                  Replace your data with “{pendingBackup.name}”?
-                </p>
-                <p id="import-confirm-detail" className="text-sm text-muted-foreground mt-2 mb-3">
-                  Your decks, cards, media files and study history on this device will be deleted. Course progress,
-                  practice history, rewards and study settings are replaced too if the backup has them. This cannot be
-                  undone, so export a backup first if you want to keep them.
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => {
-                      closeImportConfirm();
-                      void handleImportData(pendingBackup);
-                    }}
-                    className="flex-1 px-4 py-2 text-sm font-semibold bg-destructive text-destructive-foreground rounded-lg hover:bg-destructive/90 transition-colors"
-                  >
-                    Yes, replace my data
-                  </button>
-                  <button
-                    onClick={closeImportConfirm}
-                    className="px-4 py-2 text-sm font-medium bg-muted rounded-lg hover:bg-muted/80 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Clear Study History */}
-            {!showClearHistoryConfirm ? (
-              <button
-                onClick={() => {
-                  setShowClearHistoryConfirm(true);
-                }}
-                className="w-full flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors text-left"
-              >
-                <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                  <Clock className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-foreground">Clear all progress</p>
-                  <p className="text-xs text-muted-foreground">Clear course, practice history & rewards</p>
-                </div>
-                <ChevronRight className="w-4 h-4 text-muted-foreground" />
-              </button>
-            ) : (
-              <div className="p-4 bg-purple-500/5">
-                <p className="text-sm font-medium text-foreground mb-3">
-                  Clear lessons, item reviews, practice entries, flashcard review history, writing history, graduated
-                  words and rewards? Decks, cards, card schedules and preferences will stay.
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => void handleClearHistory()}
-                    className="flex-1 px-4 py-2 text-sm font-semibold bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors"
-                  >
-                    Yes, clear all progress
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowClearHistoryConfirm(false);
-                    }}
-                    className="px-4 py-2 text-sm font-medium bg-muted rounded-lg hover:bg-muted/80 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Reset */}
-            {!showResetConfirm ? (
-              <button
-                onClick={() => {
-                  setShowResetConfirm(true);
-                }}
-                className="w-full flex items-center gap-3 p-4 hover:bg-destructive/5 transition-colors text-left"
-              >
-                <div className="p-2 bg-red-100 dark:bg-red-900/30 rounded-lg">
-                  <Trash2 className="w-5 h-5 text-destructive" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-destructive">Reset All Data</p>
-                  <p className="text-xs text-muted-foreground">Permanently delete all progress</p>
-                </div>
-                <ChevronRight className="w-4 h-4 text-muted-foreground" />
-              </button>
-            ) : (
-              <div className="p-4 bg-destructive/5">
-                <p className="text-sm font-medium text-foreground mb-3">Are you sure? This cannot be undone.</p>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => void handleResetData()}
-                    disabled={isResetting}
-                    className="flex-1 px-4 py-2 text-sm font-semibold bg-destructive text-destructive-foreground rounded-lg hover:bg-destructive/90 transition-colors disabled:opacity-50"
-                  >
-                    {isResetting ? 'Resetting…' : 'Yes, delete everything'}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowResetConfirm(false);
-                    }}
-                    className="px-4 py-2 text-sm font-medium bg-muted rounded-lg hover:bg-muted/80 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Storage Usage */}
+            <button
+              ref={clearHistoryButtonRef}
+              type="button"
+              onClick={() => {
+                setShowClearHistoryConfirm(true);
+              }}
+              className={rowClass}
+            >
+              <RowContent Icon={Clock} title="Clear all progress" detail="Clear course, practice history and rewards" />
+            </button>
+            <button
+              ref={resetButtonRef}
+              type="button"
+              onClick={() => {
+                setShowResetConfirm(true);
+              }}
+              className={`${rowClass} hover:bg-destructive/5`}
+            >
+              <RowContent Icon={Trash2} title="Reset all data" detail="Permanently delete everything" destructive />
+            </button>
             {storageUsage && (
               <div className="flex items-center gap-3 p-4">
-                <div className="p-2 bg-muted rounded-lg">
-                  <Database className="w-5 h-5 text-muted-foreground" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-foreground">Storage</p>
-                  <p className="text-xs text-muted-foreground">
-                    {formatBytes(storageUsage.usage)} of {formatBytes(storageUsage.quota)} used
-                  </p>
-                </div>
-                <div className="w-16 h-1.5 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-primary rounded-full"
-                    style={{ width: `${String(Math.min((storageUsage.usage / storageUsage.quota) * 100, 100))}%` }}
-                  />
-                </div>
+                <RowContent
+                  Icon={Database}
+                  title="Storage"
+                  detail={`${formatBytes(storageUsage.usage)} of ${formatBytes(storageUsage.quota)} used`}
+                  chevron={false}
+                >
+                  <div className="w-16 h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-primary rounded-full"
+                      style={{ width: `${String(Math.min((storageUsage.usage / storageUsage.quota) * 100, 100))}%` }}
+                    />
+                  </div>
+                </RowContent>
               </div>
             )}
           </div>
-        </motion.section>
+        </Section>
 
-        {/* ── About ── */}
-        <motion.section variants={item}>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 px-1">About</h2>
-          <div className="bg-card border border-border rounded-xl overflow-hidden divide-y divide-border">
+        <Section title="About">
+          <div className={`${card} overflow-hidden divide-y divide-border`}>
             <div className="flex items-center gap-3 p-4">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <Info className="w-5 h-5 text-primary" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">Nong LiMing</p>
-                <p className="text-xs text-muted-foreground">Version {APP_VERSION}</p>
-                {hasBundledAudio() && (
-                  <p className="text-xs text-muted-foreground">Thai audio voiced with ElevenLabs (elevenlabs.io)</p>
-                )}
-              </div>
+              <RowContent
+                Icon={Info}
+                title="Nong LiMing"
+                chevron={false}
+                detail={
+                  <>
+                    Version {APP_VERSION}
+                    {hasBundledAudio() && (
+                      <span className="block">Thai audio voiced with ElevenLabs (elevenlabs.io)</span>
+                    )}
+                  </>
+                }
+              />
             </div>
             <a
               href="https://github.com/rahidmondal/nong-liming"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-3 p-4 hover:bg-muted/50 transition-colors"
+              className={rowClass}
             >
-              <div className="p-2 bg-muted rounded-lg">
-                <ExternalLink className="w-5 h-5 text-muted-foreground" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">Source Code</p>
-                <p className="text-xs text-muted-foreground">View on GitHub</p>
-              </div>
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+              <RowContent Icon={ExternalLink} title="Source code" detail="View on GitHub" />
             </a>
           </div>
-        </motion.section>
-      </motion.div>
-    </div>
+        </Section>
+      </main>
+
+      <ConfirmDialog
+        open={pendingBackup !== null}
+        title={`Replace your data with “${pendingBackup?.name ?? ''}”?`}
+        description="Your decks, cards, media files and study history on this device will be deleted. Course progress, practice history, rewards and study settings are replaced too if the backup has them. This cannot be undone, so export a backup first if you want to keep them."
+        confirmLabel="Yes, replace my data"
+        destructive
+        returnFocusRef={importButtonRef}
+        onCancel={closeImportConfirm}
+        onConfirm={() => {
+          const file = pendingBackup;
+          closeImportConfirm();
+          if (file) void handleImportData(file);
+        }}
+      />
+      <ConfirmDialog
+        open={showClearHistoryConfirm}
+        title="Clear all progress?"
+        description="This clears lessons, item reviews, practice entries, flashcard review history, writing history, words you have learned from flashcards and rewards. Decks, cards, card schedules and preferences stay."
+        confirmLabel="Yes, clear all progress"
+        destructive
+        returnFocusRef={clearHistoryButtonRef}
+        onCancel={() => {
+          setShowClearHistoryConfirm(false);
+        }}
+        onConfirm={() => void handleClearHistory()}
+      />
+      <ConfirmDialog
+        open={showResetConfirm}
+        title="Delete everything?"
+        description="This deletes all your decks, cards, progress and settings on this device. It cannot be undone."
+        confirmLabel={isResetting ? 'Resetting…' : 'Yes, delete everything'}
+        destructive
+        busy={isResetting}
+        returnFocusRef={resetButtonRef}
+        onCancel={() => {
+          setShowResetConfirm(false);
+        }}
+        onConfirm={() => void handleResetData()}
+      />
+    </Page>
   );
 }

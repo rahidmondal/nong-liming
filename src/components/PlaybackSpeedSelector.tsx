@@ -16,7 +16,7 @@ export function PlaybackSpeedSelector({ currentSpeed, onSpeedChange, size = 'sma
   const isSmall = size === 'small';
 
   return (
-    <div className="flex items-center gap-1" role="radiogroup" aria-label="Playback speed">
+    <div className="flex flex-wrap items-center gap-1" role="radiogroup" aria-label="Playback speed">
       {SPEED_OPTIONS.map(speed => {
         const isActive = Math.abs(currentSpeed - speed) < 0.01;
         return (
@@ -30,11 +30,11 @@ export function PlaybackSpeedSelector({ currentSpeed, onSpeedChange, size = 'sma
             aria-checked={isActive}
             aria-label={`${formatSpeed(speed)} speed`}
             className={`
-              rounded-md font-medium transition-all
-              ${isSmall ? 'px-1.5 py-0.5 text-[10px]' : 'px-2.5 py-1.5 text-xs'}
+              rounded-lg font-semibold transition-colors
+              ${isSmall ? 'px-1.5 py-0.5 text-[10px]' : 'min-w-11 px-2.5 py-2 text-xs'}
               ${
                 isActive
-                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  ? 'bg-primary text-primary-foreground'
                   : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
               }
             `}
@@ -47,10 +47,6 @@ export function PlaybackSpeedSelector({ currentSpeed, onSpeedChange, size = 'sma
   );
 }
 
-/**
- * Compact inline speed indicator + dropdown for use next to audio buttons.
- * Shows current speed as a small pill; clicking cycles through speeds.
- */
 interface SpeedPillProps {
   currentSpeed: number;
   onSpeedChange: (speed: number) => void;
@@ -68,7 +64,7 @@ export function SpeedPill({ currentSpeed, onSpeedChange }: SpeedPillProps) {
       whileTap={{ scale: 0.9 }}
       onClick={handleCycle}
       title={`Playback speed: ${formatSpeed(currentSpeed)}. Click to change.`}
-      className="px-1.5 py-0.5 text-[10px] font-semibold rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+      className="px-2 py-1 text-xs font-semibold rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
     >
       {formatSpeed(currentSpeed)}
     </motion.button>
