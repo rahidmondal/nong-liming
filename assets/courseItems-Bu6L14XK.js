@@ -1,1 +1,0 @@
-import"./local-date-2vWuOOn6.js";import"./itemIds-DI8zEEpP.js";import{n as e,t}from"./courseItems-CDKnv-xU.js";export{t as COURSE_ITEMS};

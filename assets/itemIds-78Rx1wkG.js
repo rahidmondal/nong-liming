@@ -1,0 +1,1 @@
+import{t as e}from"./local-date-BZRf3hgz.js";function t(e){return`sym:${e}`}function n(e){return`phr:${e}`}function r(e,t){return`rule:d${String(e).padStart(2,`0`)}-${String(t+1)}`}function i(t=new Date){return`review-${e(t)}`}function a(e){return e.startsWith(`review-`)}export{t as a,r as i,n,i as r,a as t};
