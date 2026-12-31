@@ -1,0 +1,5 @@
+import{J as e,j as t}from"./index-C-TpsDKg.js";var n=e(),r=[.5,.75,1,1.25,1.5,2];function i(e){return e===1?`1x`:`${String(e)}x`}function a({currentSpeed:e,onSpeedChange:a,size:o=`small`}){let s=o===`small`;return(0,n.jsx)(`div`,{className:`flex flex-wrap items-center gap-1`,role:`radiogroup`,"aria-label":`Playback speed`,children:r.map(r=>{let o=Math.abs(e-r)<.01;return(0,n.jsx)(t.button,{whileTap:{scale:.92},onClick:()=>{a(r)},role:`radio`,"aria-checked":o,"aria-label":`${i(r)} speed`,className:`
+              rounded-lg font-semibold transition-colors
+              ${s?`px-1.5 py-0.5 text-[10px]`:`min-w-11 px-2.5 py-2 text-xs`}
+              ${o?`bg-primary text-primary-foreground`:`bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground`}
+            `,children:i(r)},r)})})}function o({currentSpeed:e,onSpeedChange:a}){return(0,n.jsx)(t.button,{whileTap:{scale:.9},onClick:()=>{a(r[(r.findIndex(t=>Math.abs(t-e)<.01)+1)%r.length])},title:`Playback speed: ${i(e)}. Click to change.`,className:`px-2 py-1 text-xs font-semibold rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors`,children:i(e)})}export{o as n,a as t};

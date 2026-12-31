@@ -1,0 +1,1 @@
+const e=[`consonant`,`vowel`,`tone`,`digit`,`sign`,`phrase`,`rule`],t=[`again`,`hard`,`good`];export{e as n,t};
