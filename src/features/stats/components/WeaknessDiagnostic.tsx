@@ -6,19 +6,14 @@ import { Link } from 'react-router-dom';
 export function WeaknessDiagnostic() {
   const weakCards = useLiveQuery(async () => {
     const allCards = await db.cards.toArray();
-    // Filter out unseen cards, we only drop cards with low ease or high lapses
     const active = allCards.filter(c => c.status !== 'new');
-
-    // Sort by a rudimentary "weakness score": (300 - easeFactor) + (lapses * 20)
     const topCards = active
       .map(c => ({ card: c, score: 300 - c.easeFactor + c.lapses * 20 }))
       .sort((a, b) => b.score - a.score)
-      .slice(0, 5) // top 5 weakest
+      .slice(0, 5)
       .map(entry => entry.card);
 
     if (topCards.length === 0) return [];
-
-    // Fetch associated notes to get front/back text
     const noteIds = topCards.map(c => c.noteId);
     const notes = await db.notes.where('id').anyOf(noteIds).toArray();
     const noteMap = new Map(notes.map(n => [n.id, n]));
@@ -36,40 +31,38 @@ export function WeaknessDiagnostic() {
   if (!weakCards || weakCards.length === 0) {
     return null;
   }
-
-  // If the top 1 is perfectly fine (ease 250, 0 lapses), then we don't have weaknesses.
   if (weakCards[0].easeFactor >= 250 && weakCards[0].lapses === 0) {
     return null;
   }
 
   return (
-    <div className="bg-card border border-border shadow-sm rounded-xl p-5 mb-6">
+    <div className="rounded-2xl border border-border bg-card p-5">
       <h3 className="text-sm font-semibold flex items-center gap-2 text-foreground mb-4">
-        <AlertCircle className="w-4 h-4 text-purple-500" />
-        Identified Weaknesses
+        <AlertCircle className="w-4 h-4 text-primary" />
+        Cards to work on
       </h3>
       <div className="space-y-2">
         {weakCards.map(card => {
-          // If a card is fine, don't show it in the weaknesses tab
           if (card.easeFactor >= 250 && card.lapses === 0) return null;
 
           return (
             <div
               key={card.id}
-              className="flex items-center justify-between p-3 rounded-lg bg-purple-500/5 border border-purple-500/10"
+              className="flex items-center justify-between p-3 rounded-xl bg-primary/5 border border-primary/10"
             >
               <div className="flex items-center gap-3">
                 <span className="text-2xl font-bold text-foreground font-sarabun w-8 text-center">{card.front}</span>
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground">{card.back}</p>
-                  <p className="text-[10px] text-purple-600/80 dark:text-purple-400/80 mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     Lapses: {card.lapses} • Ease: {(card.easeFactor / 100).toFixed(2)}
                   </p>
                 </div>
               </div>
               <Link
                 to={`/decks/${String(card.deckId)}/study`}
-                className="p-2 bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 rounded-lg transition-colors"
+                className="p-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-full transition-colors"
+                aria-label="Study this deck"
                 title="Study this deck"
               >
                 <ArrowRight className="w-4 h-4" />

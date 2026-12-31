@@ -12,6 +12,7 @@ import { Link } from 'react-router-dom';
 import { ConsistencyHeatmap } from './components/ConsistencyHeatmap';
 import { PageBoundary } from '@/components/PageBoundary';
 import { WeaknessDiagnostic } from './components/WeaknessDiagnostic';
+import { tile } from '@/lib/ui';
 const LearningCurve = lazy(() =>
   import('./components/LearningCurve').then(module => ({ default: module.LearningCurve })),
 );
@@ -71,16 +72,16 @@ export function FlashcardStats() {
         </p>
       )}
       {overall && (
-        <motion.div variants={container} initial="hidden" animate="show" className="grid grid-cols-2 gap-3">
-          <motion.div variants={item} className="bg-card rounded-xl border border-border p-4">
+        <motion.div variants={container} initial="hidden" animate="show" className="grid grid-cols-3 gap-3">
+          <motion.div variants={item} className={`${tile} p-4`}>
             <div className="flex items-center gap-2 text-muted-foreground mb-2">
               <Layers className="w-4 h-4" />
-              <span className="text-xs font-medium">Total Cards</span>
+              <span className="text-xs font-medium">Total cards</span>
             </div>
             <p className="text-2xl font-bold text-foreground">{overall.totalCards}</p>
           </motion.div>
 
-          <motion.div variants={item} className="bg-card rounded-xl border border-border p-4">
+          <motion.div variants={item} className={`${tile} p-4`}>
             <div className="flex items-center gap-2 text-muted-foreground mb-2">
               <Star className="w-4 h-4" />
               <span className="text-xs font-medium">Reviews</span>
@@ -88,9 +89,9 @@ export function FlashcardStats() {
             <p className="text-2xl font-bold text-foreground">{overall.totalReviews}</p>
           </motion.div>
 
-          <motion.div variants={item} className="bg-card rounded-xl border border-border p-4">
+          <motion.div variants={item} className={`${tile} p-4`}>
             <div className="flex items-center gap-2 text-muted-foreground mb-2">
-              <Zap className="w-4 h-4 text-purple-500" />
+              <Zap className="w-4 h-4 text-primary" />
               <span className="text-xs font-medium">Today</span>
             </div>
             <p className="text-2xl font-bold text-foreground">{overall.reviewsToday}</p>
@@ -103,22 +104,22 @@ export function FlashcardStats() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="bg-card rounded-xl border border-border p-5 mb-6"
+          className={`${tile} p-5`}
         >
           <h2 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
             <BookOpen className="w-4 h-4" />
-            Card Breakdown
+            Card breakdown
           </h2>
           <div className="space-y-3">
             {(
               [
-                { label: 'New', count: overall.cardBreakdown.new, color: 'bg-violet-500' },
+                { label: 'New', count: overall.cardBreakdown.new, color: 'bg-chart-1' },
                 {
                   label: 'Learning',
                   count: overall.cardBreakdown.learning,
-                  color: 'bg-fuchsia-500',
+                  color: 'bg-chart-3',
                 },
-                { label: 'Review', count: overall.cardBreakdown.review, color: 'bg-purple-500' },
+                { label: 'Review', count: overall.cardBreakdown.review, color: 'bg-primary' },
               ] as const
             ).map(s => (
               <div key={s.label}>
@@ -145,7 +146,7 @@ export function FlashcardStats() {
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
         <ConsistencyHeatmap />
         <details
-          className="rounded-xl border border-border bg-card p-4 my-4"
+          className={`${tile} p-4 my-4`}
           onToggle={event => {
             setShowRetention(event.currentTarget.open);
           }}
@@ -169,25 +170,35 @@ export function FlashcardStats() {
         >
           <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
             <Layers className="w-4 h-4" />
-            Per Deck
+            Per deck
           </h2>
           {deckStats.map(ds => (
-            <div key={ds.deckId} className="bg-card rounded-xl border border-border p-4 space-y-2">
+            <div key={ds.deckId} className={`${tile} p-4 space-y-2`}>
               <h3 className="font-medium text-foreground truncate">{ds.deckName}</h3>
-              <div className="flex gap-4 text-xs text-muted-foreground">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 <span>
-                  <span className="font-semibold text-foreground">{ds.totalCards}</span> cards
+                  <span className="font-semibold text-foreground">{ds.totalCards}</span>{' '}
+                  {ds.totalCards === 1 ? 'card' : 'cards'}
                 </span>
-                <span className="text-violet-500">{ds.newCards} new</span>
-                <span className="text-fuchsia-500">{ds.learningCards} learning</span>
-                <span className="text-purple-500">{ds.reviewCards} review</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-chart-1" />
+                  {ds.newCards} new
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-chart-3" />
+                  {ds.learningCards} learning
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-primary" />
+                  {ds.reviewCards} review
+                </span>
               </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span>Avg Ease: {ds.averageEase.toFixed(2)}</span>
                 {ds.totalCards > 0 && (
                   <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-purple-500 rounded-full"
+                      className="h-full bg-primary rounded-full"
                       style={{
                         width: `${String((ds.reviewCards / ds.totalCards) * 100)}%`,
                       }}
