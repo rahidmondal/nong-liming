@@ -13,6 +13,7 @@ const state = vi.hoisted(() => {
     'graduatedWords',
     'unalomeProgress',
     'itemMemory',
+    'journey',
     'decks',
     'cards',
     'userStats',
@@ -41,6 +42,7 @@ describe('clear unified history', () => {
       'graduatedWords',
       'unalomeProgress',
       'itemMemory',
+      'journey',
     ])
       expect(state.tables[name].clear).toHaveBeenCalledOnce();
     expect(state.tables.cards.clear).not.toHaveBeenCalled();
