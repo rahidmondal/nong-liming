@@ -1,7 +1,6 @@
 import { ModeToggle } from '@/components/mode-toggle';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ThaiScriptIcon as Blocks, ThaiScriptIcon as PenLine } from '@/components/ThaiIcons';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Blocks, PenLine } from 'lucide-react';
 import { lazy, useState } from 'react';
 import { PageBoundary } from '@/components/PageBoundary';
 import { Link } from 'react-router-dom';
@@ -47,7 +46,7 @@ export function BuilderPage() {
               setActiveTab(tab.key);
             }}
             className={`
-              flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium transition-all flex-1 justify-center whitespace-nowrap
+              flex flex-col sm:flex-row items-center gap-1 sm:gap-1.5 px-1 sm:px-4 py-2 sm:py-2.5 rounded-lg text-[11px] sm:text-sm font-medium transition-all flex-1 justify-center whitespace-nowrap
               ${
                 activeTab === tab.key
                   ? 'bg-card text-primary shadow-sm border border-border'
@@ -56,7 +55,7 @@ export function BuilderPage() {
             `}
           >
             {tab.icon}
-            <span className="hidden sm:inline">{tab.label}</span>
+            <span>{tab.label}</span>
           </button>
         ))}
       </nav>

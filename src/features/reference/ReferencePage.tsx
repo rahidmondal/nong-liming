@@ -13,7 +13,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ThaiNumberIcon as Hash,
-  ThaiScriptIcon as Languages,
+  ThaiManuscriptIcon as Languages,
   ThaiBellIcon as Music,
   ThaiScriptIcon as Type,
 } from '@/components/ThaiIcons';
@@ -69,7 +69,7 @@ export function ReferencePage() {
               setActiveTab(tab.key);
             }}
             className={`
-              flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium transition-all flex-1 justify-center whitespace-nowrap
+              flex flex-col sm:flex-row items-center gap-1 sm:gap-1.5 px-1 sm:px-4 py-2 sm:py-2.5 rounded-lg text-[11px] sm:text-sm font-medium transition-all flex-1 justify-center whitespace-nowrap
               ${
                 activeTab === tab.key
                   ? 'bg-card text-primary shadow-sm border border-border'
@@ -78,7 +78,7 @@ export function ReferencePage() {
             `}
           >
             {tab.icon}
-            <span className="hidden sm:inline">{tab.label}</span>
+            <span>{tab.label}</span>
           </button>
         ))}
       </nav>
@@ -108,7 +108,7 @@ export function ReferencePage() {
                     key={n.id}
                     thaiChar={n.thaiChar}
                     english={`${n.arabicEquivalent} — ${n.english}`}
-                    hindiEquiv={n.pronunciation}
+                    romanization={n.pronunciation}
                     audioText={n.thaiName}
                   />
                 ))}
