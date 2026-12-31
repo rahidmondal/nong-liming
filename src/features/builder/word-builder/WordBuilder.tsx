@@ -5,9 +5,10 @@ import { vowels } from '@/data/vowels';
 import { useTTS } from '@/hooks/useTTS';
 import type { ThaiConsonant, ThaiTone, ThaiVowel } from '@/types/alphabet';
 import { motion } from 'framer-motion';
-import { Check, ChevronDown, ChevronUp, RotateCcw, Volume2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Circle, RotateCcw, Volume2, X } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { PracticeSaveButton } from '@/components/PracticeSaveButton';
+import { buttonPrimary, buttonSecondary, card } from '@/lib/ui';
 
 const FINAL_CONSONANT_SOUNDS = new Set(['k', 't', 'p', 'n', 'm', 'ng', 'i', 'o/u']);
 
@@ -60,14 +61,12 @@ function SlotPicker({ label, items, selected, onSelect, accentColor, optional = 
             onClick={() => {
               onSelect(selected === item.id ? null : item.id);
             }}
-            className={`
-              relative px-3 py-2 rounded-lg text-lg font-medium transition-all border
-              ${
-                selected === item.id
-                  ? 'bg-primary text-primary-foreground border-primary shadow-md scale-105'
-                  : 'bg-card text-foreground border-border hover:border-primary/50 hover:shadow-sm'
-              }
-            `}
+            aria-pressed={selected === item.id}
+            className={`relative inline-flex min-w-12 h-12 items-center justify-center px-3 rounded-xl text-2xl font-sarabun transition-colors border ${
+              selected === item.id
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-card text-foreground border-border hover:border-primary/50'
+            }`}
             title={item.label}
           >
             {item.thaiChar || '—'}
@@ -126,7 +125,7 @@ export function WordBuilder() {
     () =>
       builderVowels.map((v: ThaiVowel) => ({
         id: v.id,
-        thaiChar: v.thaiChar.replace('อ', ''),
+        thaiChar: v.thaiChar.replace('อ', '◌'),
         label: `${v.thaiName} — ${v.english}`,
       })),
     [],
@@ -136,7 +135,7 @@ export function WordBuilder() {
     () =>
       toneMarks.map((t: ThaiTone) => ({
         id: t.id,
-        thaiChar: t.thaiChar,
+        thaiChar: `◌${t.thaiChar}`,
         label: t.thaiName,
       })),
     [],
@@ -193,9 +192,7 @@ export function WordBuilder() {
 
   return (
     <div className="space-y-6">
-      {/* Construction Preview */}
-      <motion.div layout className="relative p-6 bg-card rounded-2xl border border-border shadow-lg overflow-hidden">
-        {/* Glow effect */}
+      <motion.div layout className={`relative p-6 overflow-hidden ${card}`}>
         <div
           className={`absolute inset-0 opacity-10 transition-opacity duration-500 ${validation.isValid ? 'opacity-20' : 'opacity-0'}`}
           style={{
@@ -204,9 +201,8 @@ export function WordBuilder() {
         />
 
         <div className="relative flex flex-col items-center gap-4">
-          {/* Composed character display */}
           <div className="text-center">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2 font-semibold">Your Syllable</p>
+            <p className="text-sm text-muted-foreground mb-2 font-semibold">Your syllable</p>
             <motion.div
               key={composed}
               initial={{ scale: 0.8, opacity: 0 }}
@@ -219,53 +215,50 @@ export function WordBuilder() {
             </motion.div>
           </div>
 
-          {/* Action buttons */}
           <div className="flex gap-3">
             <button
               onClick={handleSpeak}
               disabled={!composed || !composition.supported || !isAvailable}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary/90 transition-colors"
+              className={buttonPrimary}
             >
               <Volume2 className="w-4 h-4" />
               {isAvailable ? 'Listen' : 'Thai audio unavailable'}
             </button>
-            <button
-              onClick={handleReset}
-              className="flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-secondary/80 transition-colors"
-            >
+            <button onClick={handleReset} className={buttonSecondary}>
               <RotateCcw className="w-4 h-4" />
               Reset
             </button>
           </div>
 
-          {/* Validation checklist */}
-          <PracticeSaveButton kind="word" contentKey={composed} label={composed} disabled={!validation.isValid} />
-          <div className="w-full grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+          <div className="w-full text-center">
+            <PracticeSaveButton kind="word" contentKey={composed} label={composed} disabled={!validation.isValid} />
+          </div>
+          <ul className="w-full grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2" aria-label="What this syllable needs">
             {validation.checks.map(check => (
-              <div
+              <li
                 key={check.label}
-                className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-all ${
-                  check.pass
-                    ? 'bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300'
-                    : check.required
-                      ? 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400'
-                      : 'bg-secondary/50 border-border text-muted-foreground'
+                className={`flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl border transition-colors ${
+                  check.pass ? 'border-success/40 bg-success/10 text-foreground' : 'border-border bg-muted/50 text-muted-foreground'
                 }`}
               >
-                {check.pass ? <Check className="w-3 h-3 shrink-0" /> : <X className="w-3 h-3 shrink-0" />}
-                <span className="truncate">{check.label}</span>
-              </div>
+                {check.pass ? (
+                  <Check className="w-3.5 h-3.5 shrink-0 text-success" aria-label="Done" />
+                ) : (
+                  <Circle className="w-3.5 h-3.5 shrink-0" aria-label={check.required ? 'Needed' : 'Optional'} />
+                )}
+                <span className="truncate">
+                  {check.label}
+                  {!check.pass && !check.required && <span className="sr-only"> (optional)</span>}
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
 
-          {/* Status message */}
           <motion.p
             key={validation.isValid ? 'valid' : 'invalid'}
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`text-sm font-medium ${
-              validation.isValid ? 'text-purple-600 dark:text-purple-400' : 'text-muted-foreground'
-            }`}
+            className={`text-sm font-medium text-center ${validation.isValid ? 'text-success' : 'text-muted-foreground'}`}
           >
             {validation.isValid
               ? 'Spelling pattern assembled. Check a dictionary for meaning and pronunciation.'
@@ -276,10 +269,9 @@ export function WordBuilder() {
         </div>
       </motion.div>
 
-      {/* Slot Pickers */}
       <div className="space-y-5">
         <SlotPicker
-          label="Initial Consonant"
+          label="Initial consonant"
           items={consonantItems}
           selected={initialConsonant}
           onSelect={setInitialConsonant}
@@ -295,7 +287,7 @@ export function WordBuilder() {
         />
 
         <SlotPicker
-          label="Tone Mark"
+          label="Tone mark"
           items={toneItems}
           selected={selectedTone}
           onSelect={setSelectedTone}
@@ -304,7 +296,7 @@ export function WordBuilder() {
         />
 
         <SlotPicker
-          label="Final Consonant"
+          label="Final consonant"
           items={finalConsonantItems}
           selected={finalConsonant}
           onSelect={setFinalConsonant}
