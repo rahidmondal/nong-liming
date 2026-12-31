@@ -51,7 +51,11 @@ export function ListeningCue({ text, romanization }: { text: string; romanizatio
       {!isAvailable && (
         <>
           <p className="text-2xl font-semibold">{romanization}</p>
-          <p className="text-xs text-muted-foreground">No Thai voice on this device, so read the sound instead.</p>
+          <p className="text-xs text-muted-foreground">
+            {bundledAudioUrl(text) === null
+              ? 'No Thai voice on this device, so read the sound instead.'
+              : 'Play the sound, or read it here.'}
+          </p>
         </>
       )}
     </div>

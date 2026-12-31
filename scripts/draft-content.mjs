@@ -46,7 +46,7 @@ function isPrice(value) {
 
 function worstCase(model, prompt) {
   const pricing = prices.get(model);
-  return prompt.length * Number(pricing.prompt) + MAX_TOKENS * Number(pricing.completion);
+  return Buffer.byteLength(prompt, 'utf8') * Number(pricing.prompt) + MAX_TOKENS * Number(pricing.completion);
 }
 
 function parseJson(text) {
