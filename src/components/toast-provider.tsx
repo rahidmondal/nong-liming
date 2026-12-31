@@ -89,8 +89,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ show, update, dismiss }}>
       {children}
-      {/* Toast container */}
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-100 flex flex-col gap-2 w-full max-w-sm px-4 pointer-events-none">
+      <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-100 flex flex-col gap-2 w-full max-w-sm px-4 pointer-events-none">
         <AnimatePresence>
           {toasts.map(toast => (
             <motion.div
@@ -99,27 +98,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.95 }}
               transition={{ duration: 0.25 }}
-              className="pointer-events-auto bg-card border border-border rounded-xl shadow-2xl px-4 py-3 flex items-start gap-3"
+              className="pointer-events-auto bg-card border border-border rounded-2xl shadow-2xl px-4 py-3 flex items-start gap-3"
             >
-              {/* Icon */}
               <div className="shrink-0 mt-0.5">
                 {toast.type === 'loading' && <Loader2 className="w-5 h-5 text-primary animate-spin" />}
-                {toast.type === 'success' && <CheckCircle2 className="w-5 h-5 text-accent" />}
+                {toast.type === 'success' && <CheckCircle2 className="w-5 h-5 text-success" />}
                 {toast.type === 'error' && <XCircle className="w-5 h-5 text-destructive" />}
               </div>
-
-              {/* Content */}
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground">{toast.message}</p>
                 {toast.detail && <p className="text-xs text-muted-foreground mt-0.5">{toast.detail}</p>}
               </div>
-
-              {/* Dismiss */}
               <button
                 onClick={() => {
                   dismiss(toast.id);
                 }}
-                className="shrink-0 p-1 rounded-lg hover:bg-muted transition-colors"
+                className="shrink-0 p-1 rounded-full hover:bg-muted transition-colors"
                 aria-label="Dismiss"
               >
                 <X className="w-4 h-4 text-muted-foreground" />
