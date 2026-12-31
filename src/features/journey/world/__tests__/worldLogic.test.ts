@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { cityChores, cityPlaces } from '../../journeyLogic';
+import { STREET_SIGNS } from '@/features/street/streetContent';
+import { BANGKOK } from '../bangkok';
 import { CHIANG_MAI } from '../chiangMai';
+import { PATTAYA } from '../pattaya';
 import {
   blocked,
   keyDirection,
@@ -68,29 +71,46 @@ describe('world logic', () => {
     expect(keyDirection(new Set(), out)).toEqual({ x: 0, z: 0 });
   });
 
-  it('puts every Chiang Mai job and sign in its own zone, reachable from open ground', () => {
-    const colliders = layoutColliders({ ...CHIANG_MAI, people: [], rides: [] });
-    const people = new Map(CHIANG_MAI.people.map(person => [person.chore, person]));
-    for (const chore of cityChores('chiang-mai')) {
+  it.each([
+    ['chiang-mai', CHIANG_MAI],
+    ['bangkok', BANGKOK],
+    ['pattaya', PATTAYA],
+  ] as const)('puts every %s job and sign in its own zone, reachable from open ground', (city, layout) => {
+    const colliders = layoutColliders({ ...layout, people: [], rides: [], reunion: undefined });
+    const people = new Map(layout.people.map(person => [person.chore, person]));
+    for (const chore of cityChores(city)) {
       const person = people.get(chore.id);
       expect(person, chore.id).toBeDefined();
-      if (person) expect(zoneAt(CHIANG_MAI.zones, person.at.x), chore.id).toBe(chore.place);
+      if (person) expect(zoneAt(layout.zones, person.at.x), chore.id).toBe(chore.place);
     }
-    for (const place of cityPlaces('chiang-mai')) {
-      for (const { sign } of place.signs) {
-        const entry = CHIANG_MAI.signs.find(candidate => candidate.sign === sign.id && zoneAt(CHIANG_MAI.zones, candidate.x) === place.id);
+    for (const place of cityPlaces(city)) {
+      const signs = place.id === 'street' ? STREET_SIGNS : place.signs.map(entry => entry.sign);
+      for (const sign of signs) {
+        const entry = layout.signs.find(candidate => candidate.sign === sign.id && zoneAt(layout.zones, candidate.x) === place.id);
         expect(entry, `${place.id} ${sign.id}`).toBeDefined();
       }
-      const zone = CHIANG_MAI.zones.find(candidate => candidate.place === place.id);
-      expect(zone && !blocked(zone.spawn, layoutColliders(CHIANG_MAI), CHIANG_MAI.bounds), place.id).toBe(true);
+      const zone = layout.zones.find(candidate => candidate.place === place.id);
+      expect(zone && !blocked(zone.spawn, layoutColliders(layout), layout.bounds), place.id).toBe(true);
     }
-    for (const item of layoutInteractables(CHIANG_MAI)) {
+    for (const item of layoutInteractables(layout)) {
       const open = [0, Math.PI / 2, Math.PI, -Math.PI / 2].some(angle =>
         [0.65, 1, 1.4].some(
-          r => !blocked({ x: item.at.x + Math.cos(angle) * r, z: item.at.z + Math.sin(angle) * r }, colliders, CHIANG_MAI.bounds),
+          r => !blocked({ x: item.at.x + Math.cos(angle) * r, z: item.at.z + Math.sin(angle) * r }, colliders, layout.bounds),
         ),
       );
       expect(open, JSON.stringify(item.target)).toBe(true);
     }
+  });
+
+  it('puts the family restaurant and Nong LiMing at the end of Beach Road', () => {
+    const { reunion } = PATTAYA;
+    expect(reunion).toBeDefined();
+    if (!reunion) return;
+    expect(zoneAt(PATTAYA.zones, reunion.spot.x)).toBe('beach-road');
+    expect(PATTAYA.props.some(prop => prop.kind === 'restaurant' && Math.abs(prop.x - reunion.at.x) < 3.4)).toBe(true);
+    const target = layoutInteractables(PATTAYA).find(item => item.target.kind === 'reunion');
+    expect(target?.at).toEqual(reunion.spot);
+    expect(BANGKOK.reunion).toBeUndefined();
+    expect(CHIANG_MAI.reunion).toBeUndefined();
   });
 });

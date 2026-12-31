@@ -2,6 +2,24 @@ import type { WorldLayout } from './worldTypes';
 
 export const CHIANG_MAI: WorldLayout = {
   bounds: { minX: -36, maxX: 36, minZ: -15, maxZ: 3.4 },
+  palette: {
+    fog: 0xf4d8c4,
+    fogNear: 36,
+    fogFar: 90,
+    sky: 0xfff1e2,
+    groundLight: 0xc6a3c4,
+    hemi: 2.1,
+    sun: 0xffd9a8,
+    sunPower: 1.8,
+    ground: 0xe8cfa6,
+    verge: 0xa9b86e,
+    road: 0x9d8796,
+    walk: 0xf0e2cb,
+    line: 0xfbedc2,
+    water: 0x79b9bd,
+    waterGlow: 0x1d4b55,
+    night: false,
+  },
   zones: [
     { place: 'airport', from: -36, to: -12, spawn: { x: -26.5, z: 1 } },
     { place: 'old-town', from: -12, to: 12, spawn: { x: 0, z: 0.6 } },

@@ -19,6 +19,7 @@ import {
   zoneAt,
   zoneOf,
 } from './worldLogic';
+import { restaurantDoor } from './worldCityProps';
 import { buildStatic } from './worldProps';
 import { drawBadge, drawRideBoard, drawSign, SIGN_FONT, SIGN_HEIGHT, SIGN_WIDTH, type Badge } from './worldSigns';
 import type { Interactable, Point, WorldLayout, WorldTarget } from './worldTypes';
@@ -29,10 +30,14 @@ export interface SignView {
   english: string;
 }
 
+export type ReunionState = 'locked' | 'open';
+
 export interface WorldOptions {
   layout: WorldLayout;
   start: PlaceId;
   reducedMotion: boolean;
+  dark: boolean;
+  reunion: ReunionState;
   keyRoot: HTMLElement;
   prompt: HTMLElement;
   signs: ReadonlyMap<string, SignView>;
@@ -42,19 +47,21 @@ export interface WorldOptions {
   onFocus: (target: WorldTarget | null) => void;
   onInteract: (target: WorldTarget) => void;
   onStall: () => void;
+  onReady: () => void;
 }
 
 export interface WorldController {
   dispose: () => void;
   setStatuses: (statuses: ReadonlyMap<string, ChoreStatus>) => void;
   setSigns: (signs: ReadonlyMap<string, SignView>) => void;
+  setReunion: (state: ReunionState) => void;
   teleport: (place: PlaceId) => void;
   restoreZone: (failed: PlaceId, place: PlaceId) => void;
   interact: () => void;
 }
 
 const SPEED = 4.2;
-const FOG = 0xf4d8c4;
+const COOL = new THREE.Color(0x5b6f9e);
 const CAMERA_OFFSET = new THREE.Vector3(0, 13, 17.5);
 const CAMERA_FOV = 32;
 const CAMERA_AIM = 1.4;
@@ -83,6 +90,7 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
   const scene = new THREE.Scene();
   const kit = new Kit();
+  const glowKit = new Kit();
   const textures = new Set<THREE.Texture>();
   const sun = new THREE.DirectionalLight(0xffd9a8, 1.8);
   const cleanups: (() => void)[] = [];
@@ -120,6 +128,7 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
       texture.dispose();
     });
     kit.dispose();
+    glowKit.dispose();
     sun.shadow.dispose();
     if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
     renderer.dispose();
@@ -158,9 +167,14 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
       element.removeEventListener('webglcontextlost', lost);
     });
 
-    scene.background = new THREE.Color(FOG);
-    scene.fog = new THREE.Fog(FOG, 36, 90);
-    scene.add(new THREE.HemisphereLight(0xfff1e2, 0xc6a3c4, 2.1));
+    const palette = layout.palette;
+    const tint = (hex: number, amount: number) => new THREE.Color(hex).lerp(COOL, options.dark ? amount : 0);
+    const fog = tint(palette.fog, 0.22);
+    scene.background = fog;
+    scene.fog = new THREE.Fog(fog, palette.fogNear, palette.fogFar);
+    scene.add(new THREE.HemisphereLight(tint(palette.sky, 0.14), tint(palette.groundLight, 0.14), palette.hemi * (options.dark ? 0.88 : 1)));
+    sun.color.copy(tint(palette.sun, 0.12));
+    sun.intensity = palette.sunPower * (options.dark ? 0.9 : 1);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.camera.left = -SHADOW_SPAN;
@@ -175,7 +189,8 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
     scene.add(sun, sun.target);
 
     const surface = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-    const ambient = buildStatic(kit, layout);
+    const glow = new THREE.MeshBasicMaterial({ vertexColors: true });
+    const ambient = buildStatic(kit, glowKit, layout);
     const staticGeometry = kit.build();
     if (staticGeometry) {
       const world = new THREE.Mesh(staticGeometry, surface);
@@ -184,8 +199,14 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
       world.matrixAutoUpdate = false;
       scene.add(world);
     }
+    const glowGeometry = glowKit.build();
+    if (glowGeometry) {
+      const lit = new THREE.Mesh(glowGeometry, glow);
+      lit.matrixAutoUpdate = false;
+      scene.add(lit);
+    }
 
-    const water = new THREE.MeshLambertMaterial({ color: 0x79b9bd, emissive: 0x1d4b55, emissiveIntensity: 0.25 });
+    const water = new THREE.MeshLambertMaterial({ color: palette.water, emissive: palette.waterGlow, emissiveIntensity: 0.25 });
     for (const rect of ambient.water) {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(rect.maxX - rect.minX, rect.maxZ - rect.minZ), water);
       mesh.rotation.x = -Math.PI / 2;
@@ -193,6 +214,47 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
       mesh.receiveShadow = true;
       scene.add(mesh);
     }
+
+    const glintsPer = 70;
+    const glintSpots: { x: number; z: number; phase: number; size: number }[] = [];
+    ambient.sea.forEach((rect, r) => {
+      for (let i = 0; i < glintsPer; i++) {
+        const a = Math.sin((i + r * 97) * 12.9898) * 43758.5453;
+        const b = Math.sin((i + r * 97) * 78.233) * 12543.123;
+        const u = a - Math.floor(a);
+        const v = b - Math.floor(b);
+        glintSpots.push({ x: rect.minX + u * (rect.maxX - rect.minX), z: rect.maxZ - v * v * (rect.maxZ - rect.minZ), phase: u * 40, size: 0.6 + v * 0.8 });
+      }
+    });
+    const glints = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(0.9, 0.12).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false }),
+      Math.max(1, glintSpots.length),
+    );
+    glints.count = glintSpots.length;
+    glints.frustumCulled = false;
+    if (glintSpots.length > 0) scene.add(glints);
+    const foams = ambient.sea.map(rect => {
+      const foam = new THREE.Mesh(
+        new THREE.PlaneGeometry(rect.maxX - rect.minX, 0.35).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false }),
+      );
+      foam.position.set((rect.minX + rect.maxX) / 2, 0.06, rect.shore);
+      scene.add(foam);
+      return { foam, shore: rect.shore };
+    });
+
+    const placeGlints = (time: number) => {
+      if (glintSpots.length === 0) return;
+      glintSpots.forEach((spot, i) => {
+        const pulse = Math.max(0, Math.sin(time * 1.3 + spot.phase));
+        quaternion.identity();
+        matrix.compose(position.set(spot.x + Math.sin(time * 0.3 + spot.phase) * 0.3, 0.05, spot.z), quaternion, scale.set(spot.size * pulse, 1, 1));
+        glints.setMatrixAt(i, matrix);
+      });
+      glints.instanceMatrix.needsUpdate = true;
+      for (const entry of foams) entry.foam.position.z = entry.shore + Math.sin(time * 0.8) * 0.22;
+    };
 
     const picks: THREE.Object3D[] = [];
     const hidden = new THREE.MeshBasicMaterial({ visible: false });
@@ -237,6 +299,35 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
       return { person, mesh, badge, phase: i * 1.7 };
     });
 
+    const reunionSpot = layout.reunion;
+    const reunionParts = (() => {
+      if (!reunionSpot || ambient.restaurant === null) return null;
+      figure(kit, 'host', true);
+      const host = new THREE.Mesh(kit.build() ?? undefined, surface);
+      host.position.set(reunionSpot.at.x, 0, reunionSpot.at.z);
+      host.castShadow = true;
+      restaurantDoor(kit, ambient.restaurant, true);
+      const open = new THREE.Mesh(kit.build() ?? undefined, glow);
+      restaurantDoor(kit, ambient.restaurant, false);
+      const closed = new THREE.Mesh(kit.build() ?? undefined, surface);
+      const badge = new THREE.Sprite(badgeMaterials.get('locked'));
+      badge.scale.setScalar(0.44);
+      badge.position.set(reunionSpot.at.x, 1.62, reunionSpot.at.z);
+      scene.add(host, open, closed, badge);
+      addPick({ kind: 'reunion' }, reunionSpot.at.x, reunionSpot.at.z);
+      return { host, open, closed, badge };
+    })();
+    const showReunion = (state: ReunionState) => {
+      if (!reunionParts) return;
+      const isOpen = state === 'open';
+      reunionParts.host.visible = isOpen;
+      reunionParts.open.visible = isOpen;
+      reunionParts.closed.visible = !isOpen;
+      const material = badgeMaterials.get(isOpen ? 'ready' : 'locked');
+      if (material) reunionParts.badge.material = material;
+    };
+    showReunion(options.reunion);
+
     const playerUpper = (() => {
       figure(kit, 'player', false);
       return kit.build();
@@ -257,31 +348,44 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
     player.add(upper, ...legs);
     scene.add(player);
 
-    const signMeshes = new Map<string, { draw: (view: SignView) => void }>();
+    const signMeshes: { id: string; draw: (view: SignView) => void }[] = [];
     const blurSupported = typeof (canvas(1, 1)[1] as { filter?: unknown }).filter === 'string';
+    const signMaterials = new Map<string, THREE.MeshLambertMaterial>();
     for (const sign of layout.signs) {
-      const [signCanvas, ctx] = canvas(SIGN_WIDTH, SIGN_HEIGHT);
-      const texture = new THREE.CanvasTexture(signCanvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = 4;
-      textures.add(texture);
-      const material = new THREE.MeshLambertMaterial({ map: texture, transparent: true, alphaTest: 0.05 });
+      let material = signMaterials.get(sign.sign);
+      if (!material) {
+        const [signCanvas, ctx] = canvas(SIGN_WIDTH, SIGN_HEIGHT);
+        const texture = new THREE.CanvasTexture(signCanvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = 4;
+        textures.add(texture);
+        material = new THREE.MeshLambertMaterial({
+          map: texture,
+          transparent: true,
+          alphaTest: 0.05,
+          emissive: 0xffffff,
+          emissiveMap: texture,
+          emissiveIntensity: palette.night ? 0.5 : 0,
+        });
+        signMaterials.set(sign.sign, material);
+        signMeshes.push({
+          id: sign.sign,
+          draw: view => {
+            drawSign(ctx, view.reading, view.tone, view.english, blurSupported);
+            texture.needsUpdate = true;
+          },
+        });
+      }
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sign.width, sign.width / 2), material);
       mesh.position.set(sign.x, sign.y, sign.z);
       mesh.rotation.y = sign.facing;
       mesh.userData.target = { kind: 'sign', id: sign.sign } satisfies WorldTarget;
       scene.add(mesh);
       picks.push(mesh);
-      signMeshes.set(sign.sign, {
-        draw: view => {
-          drawSign(ctx, view.reading, view.tone, view.english, blurSupported);
-          texture.needsUpdate = true;
-        },
-      });
     }
     const drawSigns = (views: ReadonlyMap<string, SignView>) => {
-      for (const [id, entry] of signMeshes) {
-        const view = views.get(id);
+      for (const entry of signMeshes) {
+        const view = views.get(entry.id);
         if (view) entry.draw(view);
       }
     };
@@ -310,7 +414,7 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
       kit.cylinder(0.02, 0.04, 0.14, 5, 0, -0.78, 0, 0xeab84a);
       return kit.build();
     })();
-    const lanterns = new THREE.InstancedMesh(lantern ?? undefined, surface, Math.max(1, ambient.lanterns.length));
+    const lanterns = new THREE.InstancedMesh(lantern ?? undefined, palette.night ? glow : surface, Math.max(1, ambient.lanterns.length));
     lanterns.count = ambient.lanterns.length;
     scene.add(lanterns);
     const matrix = new THREE.Matrix4();
@@ -340,14 +444,16 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
         const next = a.clone().lerp(b, t);
         next.y -= 0.55 * 4 * t * (1 - t);
         wirePoints.push(previous.x, previous.y, previous.z, next.x, next.y, next.z);
-        if (s % 2 === 1) bulbSpots.push(next.clone().setY(next.y - 0.06));
+        if (wire.bulbs && s % 2 === 1) bulbSpots.push(next.clone().setY(next.y - 0.06));
         previous = next;
       }
     }
     if (wirePoints.length > 0) {
       const wireGeometry = new THREE.BufferGeometry();
       wireGeometry.setAttribute('position', new THREE.Float32BufferAttribute(wirePoints, 3));
-      scene.add(new THREE.LineSegments(wireGeometry, new THREE.LineBasicMaterial({ color: 0x8c6f86 })));
+      scene.add(new THREE.LineSegments(wireGeometry, new THREE.LineBasicMaterial({ color: palette.night ? 0x3a2a36 : 0x8c6f86 })));
+    }
+    if (bulbSpots.length > 0) {
       const bulbs = new THREE.InstancedMesh(
         new THREE.IcosahedronGeometry(0.07, 0),
         new THREE.MeshBasicMaterial({ color: 0xffe09a }),
@@ -385,6 +491,7 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
       steam.instanceMatrix.needsUpdate = true;
     };
     placeSteam(0.2);
+    placeGlints(0.5);
 
     const bird = (() => {
       kit.box(0.12, 0.08, 0.3, 0, 0, 0, 0x49305e);
@@ -474,9 +581,10 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
         return anchor.set(person?.at.x ?? item.at.x, 1.95, person?.at.z ?? item.at.z);
       }
       if (target.kind === 'sign') {
-        const sign = layout.signs.find(entry => entry.sign === target.id);
+        const sign = layout.signs.find(entry => entry.spot === item.at) ?? layout.signs.find(entry => entry.sign === target.id);
         if (sign) return anchor.set(sign.x, sign.y + sign.width / 4 + 0.12, sign.z);
       }
+      if (target.kind === 'reunion' && reunionSpot) return anchor.set(reunionSpot.at.x, 1.95, reunionSpot.at.z);
       return anchor.set(item.at.x, 2.25, item.at.z);
     };
     const placePrompt = () => {
@@ -489,9 +597,10 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
 
     const updateFocus = () => {
       const next = nearestInteractable(pos, interactables);
-      if (sameTarget(next?.target ?? null, focus?.target ?? null)) return;
+      if (next === focus) return;
+      const changed = !sameTarget(next?.target ?? null, focus?.target ?? null);
       focus = next;
-      options.onFocus(next?.target ?? null);
+      if (changed) options.onFocus(next?.target ?? null);
     };
 
     const syncPlayer = () => {
@@ -582,6 +691,11 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
         entry.mesh.scale.y = 1 + Math.sin(time * 2 + entry.phase) * 0.012;
         entry.badge.position.y = 1.62 + Math.sin(time * 2.4 + entry.phase) * 0.04;
       }
+      if (reunionParts?.host.visible) {
+        reunionParts.host.scale.y = 1 + Math.sin(time * 2.2) * 0.014;
+        reunionParts.badge.position.y = 1.62 + Math.sin(time * 2.4) * 0.04;
+      }
+      placeGlints(time);
       if (ring.visible) (ring.material).opacity = 0.55 + Math.sin(time * 6) * 0.3;
     };
 
@@ -665,8 +779,9 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
       else last = 0;
     };
 
+    let compiled = false;
     const schedule = () => {
-      if (!raf && !disposed && visible && inView) raf = requestAnimationFrame(frame);
+      if (!raf && !disposed && compiled && visible && inView) raf = requestAnimationFrame(frame);
     };
     const wake = () => {
       lastInput = performance.now();
@@ -815,7 +930,14 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
 
     resize();
     updateFocus();
-    wake();
+    const start = () => {
+      if (disposed) return;
+      compiled = true;
+      dirty = true;
+      wake();
+      options.onReady();
+    };
+    renderer.compileAsync(scene, camera).then(start, start);
 
     return {
       dispose,
@@ -826,7 +948,13 @@ export function mountWorld(host: HTMLElement, options: WorldOptions): WorldContr
         }
         invalidate();
       },
+      setReunion: state => {
+        showReunion(state);
+        shadowsDirty = true;
+        invalidate();
+      },
       setSigns: views => {
+        if (views === signViews) return;
         signViews = views;
         drawSigns(views);
         invalidate();

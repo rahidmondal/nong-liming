@@ -36,20 +36,20 @@ function capitalised(text: string): string {
 export function SignDialog({
   sign,
   reading,
-  stamped,
+  stamped = false,
   introduced,
-  stamping,
-  stampError,
+  stamping = false,
+  stampError = false,
   onStamp,
   onClose,
 }: {
-  sign: StreetSign | null;
+  sign: Pick<StreetSign, 'thai' | 'rom' | 'en' | 'place'> | null;
   reading: Reading | null;
-  stamped: boolean;
+  stamped?: boolean;
   introduced: ReadonlySet<string>;
-  stamping: boolean;
-  stampError: boolean;
-  onStamp: () => void;
+  stamping?: boolean;
+  stampError?: boolean;
+  onStamp?: () => void;
   onClose: () => void;
 }) {
   if (!sign || !reading) return null;
@@ -80,13 +80,20 @@ export function SignDialog({
             </>
           )}
         </div>
-        {reading.readable ? (
+        {reading.readable && !onStamp ? (
+          <div className="space-y-3">
+            <ListenButton text={sign.thai} name={sign.rom} />
+            <button type="button" onClick={onClose} className={`${buttonSecondary} w-full`}>
+              Keep exploring
+            </button>
+          </div>
+        ) : reading.readable ? (
           <div className="space-y-3">
             <ListenButton text={sign.thai} name={sign.rom} />
             <button
               type="button"
               onClick={() => {
-                if (!stamped && !stamping) onStamp();
+                if (!stamped && !stamping) onStamp?.();
               }}
               aria-disabled={stamped || stamping}
               className={`${buttonPrimary} w-full aria-disabled:cursor-default aria-disabled:opacity-60`}

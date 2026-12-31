@@ -135,6 +135,18 @@ const LOOKS: Record<FigureLook, Look> = {
       kit.cylinder(0.235, 0.235, 0.08, 10, 0, 1.08, 0, 0xc8453b);
     },
   },
+  host: {
+    skin: SKIN,
+    hair: HAIR,
+    shirt: CREAM,
+    legs: 0x22313a,
+    shoes: 0x22313a,
+    extra: kit => {
+      apron(0xc0392b)(kit);
+      kit.box(0.16, 0.1, 0.035, 0, 0.5, 0.2, 0xa93226);
+      kit.ball(0.03, 0, 0.62, 0.2, GOLD);
+    },
+  },
   elder: {
     skin: SKIN_WARM,
     hair: 0xd8d2cc,
