@@ -1,5 +1,7 @@
-import { db } from '@/lib/db';
-import type { Card, Deck, StudySession } from '@/types/flashcard';
+import { db, getOrCreateUserStats } from '@/lib/db';
+import { localDateKey } from '@/lib/local-date';
+import type { ReviewResult } from '@/lib/sm2';
+import type { Card, Deck, Rating, StudySession } from '@/types/flashcard';
 
 function getStartOfToday(): Date {
   const now = new Date();
@@ -10,19 +12,29 @@ export async function getTodaysCounts(deckId: number): Promise<{ newToday: numbe
   const startOfDay = getStartOfToday();
 
   const todaysLogs = await db.reviewLogs
-    .where('deckId')
-    .equals(deckId)
-    .filter(log => log.reviewedAt >= startOfDay)
+    .where('reviewedAt')
+    .aboveOrEqual(startOfDay)
+    .filter(log => log.deckId === deckId)
     .toArray();
 
-  let newToday = 0;
+  const candidates = new Set<number>();
   let reviewToday = 0;
   for (const log of todaysLogs) {
     if (log.previousInterval === 0) {
-      newToday++;
+      candidates.add(log.cardId);
     } else {
       reviewToday++;
     }
+  }
+
+  let newToday = 0;
+  for (const cardId of candidates) {
+    const earlier = await db.reviewLogs
+      .where('cardId')
+      .equals(cardId)
+      .filter(log => log.reviewedAt < startOfDay)
+      .first();
+    if (!earlier) newToday++;
   }
 
   return { newToday, reviewToday };
@@ -124,6 +136,10 @@ export async function getOrCreateSession(deckId: number, queueCardIds: number[])
   return { ...session, id: id ?? undefined };
 }
 
+export async function saveSessionQueue(sessionId: number, queue: number[]): Promise<void> {
+  await db.studySessions.update(sessionId, { lastActiveAt: new Date(), queue });
+}
+
 export async function updateSessionProgress(
   sessionId: number,
   updates: {
@@ -152,4 +168,78 @@ export async function completeSession(sessionId: number): Promise<void> {
     lastActiveAt: new Date(),
     queue: [],
   });
+}
+
+export interface RecordReviewInput {
+  card: Card;
+  noteId: number;
+  deckId: number;
+  sessionId: number;
+  rating: Rating;
+  result: ReviewResult;
+  timeTakenMs: number;
+  remainingQueue: number[];
+  completesSession: boolean;
+  graduatedWord?: { word: string; meaning: string };
+}
+
+export async function recordReview(input: RecordReviewInput): Promise<{ firstReviewToday: boolean }> {
+  const { card, result } = input;
+  const cardId = card.id;
+  if (cardId === undefined) throw new Error('Card has no id');
+
+  return db.transaction(
+    'rw',
+    [db.cards, db.reviewLogs, db.userStats, db.graduatedWords, db.studySessions],
+    async () => {
+      const now = new Date();
+      await db.cards.update(cardId, {
+        easeFactor: result.easeFactor,
+        interval: result.interval,
+        repetitions: result.repetitions,
+        nextReview: result.nextReview,
+        status: result.status,
+        lapses: result.lapses,
+        learningStep: result.learningStep,
+        updatedAt: now,
+      });
+
+      await db.reviewLogs.add({
+        cardId,
+        noteId: input.noteId,
+        deckId: input.deckId,
+        rating: input.rating,
+        previousInterval: card.interval,
+        newInterval: result.interval,
+        easeFactor: result.easeFactor,
+        timeTakenMs: input.timeTakenMs,
+        reviewedAt: now,
+      });
+
+      const stats = await getOrCreateUserStats();
+      const today = localDateKey();
+      const firstReviewToday = stats.lastStudyDate !== today;
+      await db.userStats.update(1, {
+        cardsReviewedToday: firstReviewToday ? 1 : stats.cardsReviewedToday + 1,
+        lastStudyDate: today,
+      });
+
+      if (input.graduatedWord) {
+        const existing = await db.graduatedWords.where('word').equals(input.graduatedWord.word).first();
+        if (!existing) {
+          await db.graduatedWords.add({ ...input.graduatedWord, graduatedAt: now });
+        }
+      }
+
+      await updateSessionProgress(input.sessionId, {
+        wasNew: card.status === 'new',
+        wasReview: card.status === 'review',
+        wasCorrect: input.rating >= 3,
+        remainingQueue: input.remainingQueue,
+      });
+      if (input.completesSession) await completeSession(input.sessionId);
+
+      return { firstReviewToday };
+    },
+  );
 }

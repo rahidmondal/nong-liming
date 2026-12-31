@@ -1,14 +1,33 @@
-import { buildStudyQueue, getTodaysCounts } from '@/lib/study-session';
+import { buildStudyQueue, getTodaysCounts, recordReview, saveSessionQueue } from '@/lib/study-session';
 import type { Card, Deck } from '@/types/flashcard';
 import { DEFAULT_DECK_CONFIG } from '@/types/flashcard';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockCards: Card[] = [];
-const mockReviewLogs: { deckId: number; reviewedAt: Date; previousInterval: number }[] = [];
+interface MockLog {
+  cardId: number;
+  deckId: number;
+  reviewedAt: Date;
+  previousInterval: number;
+}
+const mockReviewLogs: MockLog[] = [];
+const writes = vi.hoisted(() => ({
+  transactions: 0,
+  cards: [] as unknown[],
+  logs: [] as unknown[],
+  sessions: [] as unknown[],
+  graduated: [] as unknown[],
+  existingWords: [] as string[],
+}));
 
 vi.mock('@/lib/db', () => ({
+  getOrCreateUserStats: () => Promise.resolve({ cardsReviewedToday: 3, lastStudyDate: '' }),
   db: {
     cards: {
+      update: (_id: number, changes: unknown) => {
+        writes.cards.push(changes);
+        return Promise.resolve(1);
+      },
       where: (query: string | Record<string, unknown>) => {
         if (typeof query === 'string') {
           return {
@@ -31,13 +50,47 @@ vi.mock('@/lib/db', () => ({
     },
     reviewLogs: {
       where: (field: string) => ({
+        aboveOrEqual: (since: Date) => ({
+          filter: (fn: (l: MockLog) => boolean) => ({
+            toArray: () => Promise.resolve(mockReviewLogs.filter(l => l.reviewedAt >= since).filter(fn)),
+          }),
+        }),
         equals: (val: number) => ({
-          filter: (fn: (l: { deckId: number; reviewedAt: Date; previousInterval: number }) => boolean) => ({
-            toArray: () =>
-              Promise.resolve(mockReviewLogs.filter(l => (field === 'deckId' ? l.deckId === val : false)).filter(fn)),
+          filter: (fn: (l: MockLog) => boolean) => ({
+            first: () =>
+              Promise.resolve(mockReviewLogs.filter(l => (field === 'cardId' ? l.cardId === val : false)).find(fn)),
           }),
         }),
       }),
+      add: (log: unknown) => {
+        writes.logs.push(log);
+        return Promise.resolve(1);
+      },
+    },
+    studySessions: {
+      get: () => Promise.resolve({ newCardsSeen: 0, reviewCardsSeen: 0, correctCount: 0, totalReviewed: 4 }),
+      update: (_id: number, changes: unknown) => {
+        writes.sessions.push(changes);
+        return Promise.resolve(1);
+      },
+    },
+    userStats: {
+      update: () => Promise.resolve(1),
+    },
+    graduatedWords: {
+      where: () => ({
+        equals: (word: string) => ({
+          first: () => Promise.resolve(writes.existingWords.includes(word) ? { word } : undefined),
+        }),
+      }),
+      add: (row: unknown) => {
+        writes.graduated.push(row);
+        return Promise.resolve(1);
+      },
+    },
+    transaction: (_mode: string, _tables: unknown[], fn: () => Promise<unknown>) => {
+      writes.transactions++;
+      return fn();
     },
   },
 }));
@@ -84,9 +137,9 @@ describe('getTodaysCounts', () => {
   it('counts new cards (previousInterval = 0) and review cards separately', async () => {
     const today = new Date();
     mockReviewLogs.push(
-      { deckId: 1, reviewedAt: today, previousInterval: 0 },
-      { deckId: 1, reviewedAt: today, previousInterval: 0 },
-      { deckId: 1, reviewedAt: today, previousInterval: 5 },
+      { cardId: 1, deckId: 1, reviewedAt: today, previousInterval: 0 },
+      { cardId: 2, deckId: 1, reviewedAt: today, previousInterval: 0 },
+      { cardId: 3, deckId: 1, reviewedAt: today, previousInterval: 5 },
     );
 
     const result = await getTodaysCounts(1);
@@ -94,11 +147,26 @@ describe('getTodaysCounts', () => {
     expect(result.reviewToday).toBe(1);
   });
 
+  it('counts a new card once across its learning steps and skips cards first seen before today', async () => {
+    const today = new Date();
+    const yesterday = new Date(Date.now() - 86_400_000 * 2);
+    mockReviewLogs.push(
+      { cardId: 1, deckId: 1, reviewedAt: today, previousInterval: 0 },
+      { cardId: 1, deckId: 1, reviewedAt: today, previousInterval: 0 },
+      { cardId: 1, deckId: 1, reviewedAt: today, previousInterval: 0 },
+      { cardId: 2, deckId: 1, reviewedAt: yesterday, previousInterval: 0 },
+      { cardId: 2, deckId: 1, reviewedAt: today, previousInterval: 0 },
+    );
+
+    const result = await getTodaysCounts(1);
+    expect(result.newToday).toBe(1);
+  });
+
   it('ignores reviews from other decks', async () => {
     const today = new Date();
     mockReviewLogs.push(
-      { deckId: 1, reviewedAt: today, previousInterval: 0 },
-      { deckId: 2, reviewedAt: today, previousInterval: 0 },
+      { cardId: 1, deckId: 1, reviewedAt: today, previousInterval: 0 },
+      { cardId: 2, deckId: 2, reviewedAt: today, previousInterval: 0 },
     );
 
     const result = await getTodaysCounts(1);
@@ -163,7 +231,7 @@ describe('buildStudyQueue', () => {
   it('subtracts already-studied-today from daily limits', async () => {
     const today = new Date();
     for (let i = 0; i < 18; i++) {
-      mockReviewLogs.push({ deckId: 1, reviewedAt: today, previousInterval: 0 });
+      mockReviewLogs.push({ cardId: 100 + i, deckId: 1, reviewedAt: today, previousInterval: 0 });
     }
 
     for (let i = 1; i <= 5; i++) {
@@ -198,5 +266,57 @@ describe('buildStudyQueue', () => {
 
     expect(result.reviewCount).toBe(0);
     expect(result.cards).toHaveLength(0);
+  });
+});
+
+describe('session writes', () => {
+  beforeEach(() => {
+    writes.transactions = 0;
+    writes.cards = [];
+    writes.logs = [];
+    writes.sessions = [];
+    writes.graduated = [];
+    writes.existingWords = [];
+  });
+
+  it('saving the queue on pause leaves the reviewed count alone', async () => {
+    await saveSessionQueue(7, [3, 4]);
+    expect(writes.sessions).toHaveLength(1);
+    expect(writes.sessions[0]).not.toHaveProperty('totalReviewed');
+    expect(writes.sessions[0]).toMatchObject({ queue: [3, 4] });
+  });
+
+  it('writes card, log, session and graduation in one transaction without duplicating a graduated word', async () => {
+    writes.existingWords = ['สวัสดี'];
+    const card = makeCard({ id: 5, deckId: 1, status: 'learning' });
+    const result = {
+      easeFactor: 250,
+      interval: 1,
+      repetitions: 1,
+      nextReview: new Date(),
+      status: 'review' as const,
+      lapses: 0,
+      learningStep: 0,
+    };
+
+    const outcome = await recordReview({
+      card,
+      noteId: 9,
+      deckId: 1,
+      sessionId: 7,
+      rating: 3,
+      result,
+      timeTakenMs: 100,
+      remainingQueue: [6],
+      completesSession: false,
+      graduatedWord: { word: 'สวัสดี', meaning: 'hello' },
+    });
+
+    expect(writes.transactions).toBe(1);
+    expect(writes.cards).toHaveLength(1);
+    expect(writes.logs).toHaveLength(1);
+    expect(writes.graduated).toHaveLength(0);
+    expect(writes.sessions[0]).toMatchObject({ totalReviewed: 5, queue: [6] });
+    expect(outcome.firstReviewToday).toBe(true);
   });
 });

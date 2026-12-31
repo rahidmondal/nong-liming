@@ -161,6 +161,10 @@ export function extractMediaReferences(fields: Record<string, string>): string[]
   return refs;
 }
 
+export function htmlToText(html: string): string {
+  return new DOMParser().parseFromString(html, 'text/html').body.textContent;
+}
+
 function escapeAttr(str: string): string {
   return str
     .replace(/&/g, '&amp;')
