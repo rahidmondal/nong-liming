@@ -1,5 +1,4 @@
-import { BackButton } from '@/components/BackButton';
-import { ThaiManuscriptIcon as BookA } from '@/components/ThaiIcons';
+import { Page, PageHeader } from '@/components/Page';
 import { useState } from 'react';
 import { AddFromDictionaryDialog } from './AddFromDictionaryDialog';
 import type { DictionaryEntryData } from './dictionaryData';
@@ -12,19 +11,12 @@ export function DictionaryPage() {
   const [selectedEntry, setSelectedEntry] = useState<DictionaryEntryData | null>(null);
 
   return (
-    <div className="min-h-full flex flex-col p-6 max-w-2xl mx-auto">
-      {/* Header */}
-      <header className="flex items-center gap-3 py-4 mb-2">
-        <BackButton fallback="/me" />
-        <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <BookA className="w-6 h-6 text-primary" />
-          Dictionary
-        </h1>
-      </header>
+    <Page>
+      <PageHeader back="/me" title="Dictionary" description="Look up a word and add it to a deck." />
 
       <DictionarySearch query={query} setQuery={setQuery} />
 
-      <main className="flex-1 flex flex-col gap-4">
+      <main className="flex flex-col gap-3">
         {results.length > 0 ? (
           results.map(entry => (
             <DictionaryEntry
@@ -36,9 +28,7 @@ export function DictionaryPage() {
             />
           ))
         ) : (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">No words found for "{query}"</p>
-          </div>
+          <p className="text-center py-12 text-muted-foreground">No words found for “{query}”</p>
         )}
       </main>
 
@@ -52,6 +42,6 @@ export function DictionaryPage() {
           setSelectedEntry(null);
         }}
       />
-    </div>
+    </Page>
   );
 }
