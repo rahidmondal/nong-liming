@@ -75,10 +75,7 @@ export async function renderCardSide(
   html = sanitizeCardHtml(await parseMedia(html));
 
   if (options.css) {
-    const scopedCss = options.css
-      .replace(/</g, '\\3c ')
-      .replace(/\.card\s*\{/g, '.anki-card {')
-      .replace(/\.card\./g, '.anki-card.');
+    const scopedCss = sanitizeDeckCss(options.css);
 
     html = `<style>
 ${scopedCss}
@@ -273,7 +270,81 @@ const TAG_ATTRS: Record<string, Set<string> | undefined> = {
 };
 
 const URL_ATTRS = new Set(['src', 'href']);
-const UNSAFE_STYLE = /url\s*\(|expression\s*\(|@import|javascript:|behavior\s*:|-moz-binding/i;
+const ALLOWED_PROPERTY =
+  /^(color|background-color|font(-[a-z-]+)?|text-[a-z-]+|line-height|letter-spacing|word-spacing|white-space|vertical-align|(margin|padding)(-(top|right|bottom|left))?|border(-(top|right|bottom|left))?(-(width|style|color))?|border(-(top|bottom)-(left|right))?-radius|border-collapse|border-spacing|display|(min-|max-)?(width|height))$/;
+const SAFE_FUNCTIONS = new Set(['rgb', 'rgba', 'hsl', 'hsla']);
+const DISPLAY_VALUES = new Set(['none', 'inline', 'block', 'inline-block']);
+const VIEWPORT_UNIT = /\d(vw|vh|vmin|vmax|svw|svh|lvw|lvh|dvw|dvh|vi|vb)\b/i;
+
+function isSafeDeclaration(property: string, value: string): boolean {
+  const name = property.toLowerCase();
+  if (!ALLOWED_PROPERTY.test(name)) return false;
+  if (/[\\<>]/.test(value)) return false;
+  for (const match of value.matchAll(/([a-z-]+)\s*\(/gi)) {
+    if (!SAFE_FUNCTIONS.has(match[1].toLowerCase())) return false;
+  }
+  if (name === 'display') return DISPLAY_VALUES.has(value.trim().toLowerCase());
+  if (/(width|height)$/.test(name) && !name.startsWith('border')) return !VIEWPORT_UNIT.test(value);
+  return true;
+}
+
+function safeDeclarations(style: CSSStyleDeclaration): string[] {
+  const kept: string[] = [];
+  for (let i = 0; i < style.length; i++) {
+    const property = style.item(i);
+    const value = style.getPropertyValue(property).trim();
+    if (value && isSafeDeclaration(property, value)) kept.push(`${property}: ${value}`);
+  }
+  return kept;
+}
+
+function scopeSelector(selectorText: string): string | null {
+  if (/[\\<>]/.test(selectorText)) return null;
+  const scoped = selectorText
+    .split(',')
+    .map(part => part.trim())
+    .filter(Boolean)
+    .map(part => {
+      const mapped = part.replace(/\.card(?![\w-])/g, '.anki-card');
+      return mapped.startsWith('.anki-card') ? mapped : `.anki-card ${mapped}`;
+    });
+  return scoped.length > 0 ? scoped.join(', ') : null;
+}
+
+function serializeRules(rules: CSSRuleList): string[] {
+  const output: string[] = [];
+  for (const rule of Array.from(rules)) {
+    if (rule instanceof CSSStyleRule) {
+      const selector = scopeSelector(rule.selectorText);
+      const declarations = safeDeclarations(rule.style);
+      if (selector && declarations.length > 0) output.push(`${selector} { ${declarations.join('; ')}; }`);
+    } else if (rule instanceof CSSMediaRule) {
+      const condition = rule.media.mediaText;
+      const inner = serializeRules(rule.cssRules);
+      if (!/[\\<>{}]/.test(condition) && inner.length > 0) output.push(`@media ${condition} { ${inner.join(' ')} }`);
+    }
+  }
+  return output;
+}
+
+export function sanitizeDeckCss(css: string): string {
+  if (typeof CSSStyleSheet === 'undefined') return '';
+  try {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    return serializeRules(sheet.cssRules).join('\n');
+  } catch {
+    return '';
+  }
+}
+
+function sanitizeInlineStyle(element: HTMLElement): void {
+  const raw = element.getAttribute('style');
+  if (raw === null) return;
+  const kept = raw.includes('\\') ? [] : safeDeclarations(element.style);
+  if (kept.length > 0) element.setAttribute('style', kept.join('; '));
+  else element.removeAttribute('style');
+}
 
 function isSafeUrl(value: string, attr: string): boolean {
   const compact = value.replace(/[\u0000-\u0020]/g, '').toLowerCase();
@@ -288,7 +359,6 @@ function isSafeUrl(value: string, attr: string): boolean {
 function isAllowedAttr(tag: string, name: string, value: string): boolean {
   if (!GLOBAL_ATTRS.has(name) && !TAG_ATTRS[tag]?.has(name)) return false;
   if (URL_ATTRS.has(name)) return isSafeUrl(value, name);
-  if (name === 'style') return !UNSAFE_STYLE.test(value);
   return true;
 }
 
@@ -313,6 +383,7 @@ function cleanChildren(parent: Node): void {
     for (const attr of Array.from(element.attributes)) {
       if (!isAllowedAttr(tag, attr.name.toLowerCase(), attr.value)) element.removeAttribute(attr.name);
     }
+    if (element instanceof HTMLElement) sanitizeInlineStyle(element);
     if (tag === 'a' && element.hasAttribute('href')) {
       element.setAttribute('target', '_blank');
       element.setAttribute('rel', 'noopener noreferrer');

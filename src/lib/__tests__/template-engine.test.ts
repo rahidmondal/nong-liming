@@ -4,6 +4,7 @@ import {
   renderCardSide,
   renderTemplate,
   sanitizeCardHtml,
+  sanitizeDeckCss,
 } from '@/lib/template-engine';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -172,7 +173,10 @@ describe('sanitizeCardHtml', () => {
     ['<a href=" JaVa\tScRipt:alert(1)">go</a>', '<a>go</a>'],
     ['<iframe src="https://evil.test"></iframe>ok', 'ok'],
     ['<svg><script>alert(1)</script></svg>ok', 'ok'],
-    ['<div onclick="steal()" style="background:url(https://evil.test)">hi</div>', '<div>hi</div>'],
+    ['<div onclick="steal()" style="background-image:url(https://evil.test)">hi</div>', '<div>hi</div>'],
+    ['<div style="position:fixed;inset:0;z-index:9999;transform:scale(2)">x</div>', '<div>x</div>'],
+    ['<span style="background-image: \\75 rl(https://evil.test)">x</span>', '<span>x</span>'],
+    ['<span style="color: var(--x); width: 100vw">x</span>', '<span>x</span>'],
     ['<img src="data:text/html,<script>alert(1)</script>">', '<img>'],
     ['<style>body{display:none}</style><b>bold</b>', '<b>bold</b>'],
     ['<custom-tag onmouseover="x()">kept</custom-tag>', 'kept'],
@@ -187,10 +191,36 @@ describe('sanitizeCardHtml', () => {
     expect(sanitizeCardHtml(html)).toBe(html);
   });
 
+  it('keeps only allowed inline declarations', () => {
+    expect(
+      sanitizeCardHtml('<span style="color: rgb(1, 2, 3); position: absolute; top: 0; font-size: 20px">x</span>'),
+    ).toBe('<span style="color: rgb(1, 2, 3); font-size: 20px">x</span>');
+  });
+
   it('opens safe links in a new tab', () => {
     expect(sanitizeCardHtml('<a href="https://example.com">x</a>')).toBe(
       '<a href="https://example.com" target="_blank" rel="noopener noreferrer">x</a>',
     );
+  });
+
+  it('scopes deck CSS and drops imports, fonts, url beacons, escapes and overlays', () => {
+    const css = [
+      '@import url("https://evil.test/a.css");',
+      '@font-face { font-family: x; src: url("https://evil.test/f.woff"); }',
+      '.card { font-size: 24px; color: red; }',
+      'body { background-color: black; }',
+      '.hint { background-image: url("https://evil.test/beacon"); color: blue; }',
+      '.esc { background-image: \\75 rl(https://evil.test); }',
+      '.overlay { position: fixed; inset: 0; z-index: 9999; }',
+      '@media (max-width: 600px) { .card .front { text-align: left; } }',
+    ].join('\n');
+    const result = sanitizeDeckCss(css);
+    expect(result).not.toMatch(/import|font-face|url|evil|position|z-index|inset|\\/i);
+    expect(result).toContain('.anki-card { font-size: 24px; color: red; }');
+    expect(result).toContain('.anki-card body { background-color: black; }');
+    expect(result).toContain('.anki-card .hint { color: blue; }');
+    expect(result).toContain('.anki-card .front { text-align: left; }');
+    expect(result).not.toContain('.overlay');
   });
 
   it('sanitizes a rendered card while keeping blob audio', async () => {
