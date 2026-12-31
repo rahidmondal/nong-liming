@@ -32,7 +32,16 @@ async function loadPrices() {
   if (!response.ok) throw new Error(`Model list returned ${String(response.status)}`);
   const { data } = await response.json();
   prices = new Map(data.map(model => [model.id, model.pricing]));
-  for (const id of [DRAFTER, CHECKER]) if (!prices.has(id)) throw new Error(`Unknown model ${id}`);
+  for (const id of [DRAFTER, CHECKER]) {
+    if (!prices.has(id)) throw new Error(`Unknown model ${id}`);
+    const pricing = prices.get(id);
+    if (!isPrice(pricing?.prompt) || !isPrice(pricing?.completion)) throw new Error(`Unusable pricing for ${id}`);
+  }
+}
+
+function isPrice(value) {
+  if (value === undefined || value === null || value === '') return false;
+  return Number.isFinite(Number(value)) && Number(value) >= 0;
 }
 
 function worstCase(model, prompt) {
@@ -70,7 +79,7 @@ async function ask(key, model, system, user) {
     throw new Error(`${model} returned ${String(response.status)}: ${detail.slice(0, 300)}`);
   }
   const result = await response.json();
-  const cost = Number(result.usage?.cost ?? ceiling);
+  const cost = isPrice(result.usage?.cost) ? Number(result.usage.cost) : ceiling;
   spent += cost;
   return { json: parseJson(result.choices[0].message.content), cost, usage: result.usage };
 }
@@ -113,11 +122,11 @@ function draftPrompt(day, taughtPhrases, letters, wholeWordMode) {
 async function main() {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) throw new Error('OPENROUTER_API_KEY is not set.');
+  if (!Number.isFinite(BUDGET) || BUDGET <= 0) throw new Error('DRAFT_BUDGET_USD must be a number above 0.');
   const days = dayRange(argument('--days') ?? '1-3');
-  const out = resolve(
-    argument('--out') ??
-      'W:/TARS/hq/projects/personal/planning/nong-liming-full-polish-audit-and-renewal-presentation/content-drafts',
-  );
+  const target = argument('--out') ?? process.env.DRAFT_OUT_DIR;
+  if (!target) throw new Error('Pass --out <dir> or set DRAFT_OUT_DIR.');
+  const out = resolve(target);
   mkdirSync(out, { recursive: true });
   await loadPrices();
   const content = JSON.parse(readFileSync(join(root, 'src/features/guidedStudy/course/courseContent.json'), 'utf8'));
@@ -133,6 +142,15 @@ async function main() {
       const draft = await ask(key, DRAFTER, DRAFT_SYSTEM, draftPrompt(day, taughtPhrases, letters, wholeWordMode));
       const readingThai = String(draft.json.reading?.thai ?? '');
       const untaught = [...new Set(thaiChars(readingThai).filter(char => !allowed.has(char)))];
+      const file = join(out, `day-${String(number).padStart(2, '0')}.json`);
+      const drafted = {
+        day: number,
+        wholeWordMode,
+        draft: draft.json,
+        untaughtCharactersInReading: untaught,
+        cost: { draftUsd: draft.cost },
+      };
+      writeFileSync(file, `${JSON.stringify(drafted, null, 2)}\n`);
       const check = await ask(
         key,
         CHECKER,
@@ -140,15 +158,8 @@ async function main() {
         JSON.stringify({ day: number, taughtPhrases, lettersTaught: letters, draft: draft.json }, null, 2),
       );
       const issues = Array.isArray(check.json.issues) ? check.json.issues : [];
-      const record = {
-        day: number,
-        wholeWordMode,
-        draft: draft.json,
-        untaughtCharactersInReading: untaught,
-        crossCheck: check.json,
-        cost: { draftUsd: draft.cost, checkUsd: check.cost },
-      };
-      writeFileSync(join(out, `day-${String(number).padStart(2, '0')}.json`), `${JSON.stringify(record, null, 2)}\n`);
+      const record = { ...drafted, crossCheck: check.json, cost: { draftUsd: draft.cost, checkUsd: check.cost } };
+      writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
       summary.days.push({ day: number, flags: issues.length + (untaught.length > 0 ? 1 : 0), untaught });
       console.info(
         `Day ${String(number)}: ${String(issues.length)} cross-check issues, ${String(untaught.length)} untaught characters, spent $${spent.toFixed(4)}`,
