@@ -15,7 +15,10 @@ function getLast30Days() {
 }
 
 export function ConsistencyHeatmap() {
-  const sessions = useLiveQuery(() => db.studySessions.toArray(), []);
+  const sessions = useLiveQuery(() => {
+    const since = getLast30Days()[0];
+    return db.studySessions.where('startedAt').aboveOrEqual(since).toArray();
+  }, []);
 
   const heatmapData = useMemo(() => {
     const dates = getLast30Days();

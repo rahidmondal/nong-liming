@@ -1,45 +1,11 @@
-/* eslint-disable @typescript-eslint/restrict-template-expressions, @typescript-eslint/prefer-nullish-coalescing, @typescript-eslint/no-non-null-assertion */
-import { db } from '@/lib/db';
+import { getRecentRetention } from '@/features/stats/lib/stats';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 export function LearningCurve() {
-  const reviews = useLiveQuery(() => db.reviewLogs.toArray(), []);
+  const data = useLiveQuery(() => getRecentRetention(14), []);
 
-  const data = useMemo(() => {
-    if (!reviews || reviews.length === 0) return [];
-
-    // Group reviews by Date and calculate average daily success rate
-    const dailyMap = new Map<string, { attempts: number; successes: number }>();
-
-    reviews.forEach(log => {
-      const d = new Date(log.reviewedAt);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-      const existing = dailyMap.get(key) || { attempts: 0, successes: 0 };
-      existing.attempts += 1;
-      if (log.rating >= 3) existing.successes += 1;
-      dailyMap.set(key, existing);
-    });
-
-    // Convert to sorted array
-    const sortedDates = Array.from(dailyMap.keys()).sort();
-
-    return sortedDates
-      .map(dateStr => {
-        const { attempts, successes } = dailyMap.get(dateStr)!;
-        // Truncate month-day for UI
-        const label = dateStr.slice(5);
-        return {
-          date: label,
-          retention: Math.round((successes / attempts) * 100),
-        };
-      })
-      .slice(-14); // Only show last 14 active days
-  }, [reviews]);
-
-  if (!reviews || reviews.length === 0) {
+  if (!data || data.length === 0) {
     return (
       <div className="bg-card border border-border shadow-sm rounded-xl p-5 mb-6 flex items-center justify-center h-48">
         <p className="text-sm text-muted-foreground">Review some cards to see your retention curve.</p>

@@ -5,8 +5,7 @@ import { Link } from 'react-router-dom';
 
 export function WeaknessDiagnostic() {
   const weakCards = useLiveQuery(async () => {
-    const allCards = await db.cards.toArray();
-    const active = allCards.filter(c => c.status !== 'new');
+    const active = await db.cards.where('status').anyOf(['learning', 'review', 'relearning']).toArray();
     const topCards = active
       .map(c => ({ card: c, score: 300 - c.easeFactor + c.lapses * 20 }))
       .sort((a, b) => b.score - a.score)

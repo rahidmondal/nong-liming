@@ -1,5 +1,7 @@
 import { db } from '@/lib/db';
 import { localDateKey } from '@/lib/local-date';
+import type { CardStatus, Deck } from '@/types/flashcard';
+import { DEFAULT_EASE_FACTOR } from '@/types/flashcard';
 
 export interface DailyReviewCount {
   date: string; // YYYY-MM-DD
@@ -61,90 +63,99 @@ export async function getOverallStats(): Promise<OverallStats> {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
 
-  const [totalDecks, allCards, totalNotes, totalReviews, todaysLogs] = await Promise.all([
-    db.decks.count(),
-    db.cards.toArray(),
-    db.notes.count(),
-    db.reviewLogs.count(),
-    db.reviewLogs.where('reviewedAt').aboveOrEqual(startOfToday).count(),
-  ]);
-
-  const totalCards = allCards.length;
-  const cardBreakdown: CardStatusBreakdown = { new: 0, learning: 0, review: 0, relearning: 0 };
-  for (const card of allCards) {
-    cardBreakdown[card.status]++;
-  }
+  const statusCount = (status: CardStatus) => db.cards.where('status').equals(status).count();
+  const [totalDecks, totalCards, totalNotes, totalReviews, reviewsToday, newCards, learning, review, relearning] =
+    await Promise.all([
+      db.decks.count(),
+      db.cards.count(),
+      db.notes.count(),
+      db.reviewLogs.count(),
+      db.reviewLogs.where('reviewedAt').aboveOrEqual(startOfToday).count(),
+      statusCount('new'),
+      statusCount('learning'),
+      statusCount('review'),
+      statusCount('relearning'),
+    ]);
 
   return {
     totalDecks,
     totalCards,
     totalNotes,
     totalReviews,
-    reviewsToday: todaysLogs,
-    cardBreakdown,
+    reviewsToday,
+    cardBreakdown: { new: newCards, learning, review, relearning },
+  };
+}
+
+async function getOneDeckStats(deck: Deck & { id: number }): Promise<DeckStats> {
+  const deckId = deck.id;
+  const statusCount = (status: CardStatus) => db.cards.where('[deckId+status]').equals([deckId, status]).count();
+  let seenEase = 0;
+  const [totalNotes, newCards, learningCards, reviewCards, relearningCards] = await Promise.all([
+    db.notes.where('deckId').equals(deckId).count(),
+    statusCount('new'),
+    statusCount('learning'),
+    statusCount('review'),
+    statusCount('relearning'),
+    db.cards
+      .where('[deckId+status]')
+      .anyOf([
+        [deckId, 'learning'],
+        [deckId, 'review'],
+        [deckId, 'relearning'],
+      ])
+      .each(card => {
+        seenEase += card.easeFactor;
+      }),
+  ]);
+
+  const totalCards = newCards + learningCards + reviewCards + relearningCards;
+  return {
+    deckId,
+    deckName: deck.name,
+    totalCards,
+    totalNotes,
+    newCards,
+    learningCards,
+    reviewCards,
+    relearningCards,
+    averageEase: totalCards > 0 ? (seenEase + newCards * DEFAULT_EASE_FACTOR) / totalCards : DEFAULT_EASE_FACTOR,
   };
 }
 
 export async function getDeckStats(): Promise<DeckStats[]> {
-  const [decks, allCards, allNotes] = await Promise.all([db.decks.toArray(), db.cards.toArray(), db.notes.toArray()]);
+  const decks = await db.decks.toArray();
+  return Promise.all(
+    decks.filter((deck): deck is Deck & { id: number } => deck.id !== undefined).map(deck => getOneDeckStats(deck)),
+  );
+}
 
-  const cardsByDeck = new Map<number, typeof allCards>();
-  for (const card of allCards) {
-    const list = cardsByDeck.get(card.deckId);
-    if (list) {
-      list.push(card);
-    } else {
-      cardsByDeck.set(card.deckId, [card]);
-    }
-  }
+export interface RetentionPoint {
+  date: string;
+  retention: number;
+}
 
-  const noteCountByDeck = new Map<number, number>();
-  for (const note of allNotes) {
-    noteCountByDeck.set(note.deckId, (noteCountByDeck.get(note.deckId) ?? 0) + 1);
-  }
-
-  const result: DeckStats[] = [];
-  for (const deck of decks) {
-    if (deck.id === undefined) continue;
-    const cards = cardsByDeck.get(deck.id) ?? [];
-    const noteCount = noteCountByDeck.get(deck.id) ?? 0;
-
-    let totalEase = 0;
-    let newCards = 0;
-    let learningCards = 0;
-    let reviewCards = 0;
-    let relearningCards = 0;
-
-    for (const card of cards) {
-      totalEase += card.easeFactor;
-      switch (card.status) {
-        case 'new':
-          newCards++;
-          break;
-        case 'learning':
-          learningCards++;
-          break;
-        case 'review':
-          reviewCards++;
-          break;
-        case 'relearning':
-          relearningCards++;
-          break;
-      }
-    }
-
-    result.push({
-      deckId: deck.id,
-      deckName: deck.name,
-      totalCards: cards.length,
-      totalNotes: noteCount,
-      newCards,
-      learningCards,
-      reviewCards,
-      relearningCards,
-      averageEase: cards.length > 0 ? totalEase / cards.length : 250,
+export async function getRecentRetention(activeDays = 14): Promise<RetentionPoint[]> {
+  const days = new Map<string, { attempts: number; successes: number }>();
+  await db.reviewLogs
+    .orderBy('reviewedAt')
+    .reverse()
+    .until(log => {
+      const key = localDateKey(log.reviewedAt);
+      return !days.has(key) && days.size >= activeDays;
+    })
+    .each(log => {
+      const key = localDateKey(log.reviewedAt);
+      const day = days.get(key) ?? { attempts: 0, successes: 0 };
+      day.attempts += 1;
+      if (log.rating >= 3) day.successes += 1;
+      days.set(key, day);
     });
-  }
 
-  return result;
+  return Array.from(days.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, { attempts, successes }]) => ({
+      date: key.slice(5),
+      retention: Math.round((successes / attempts) * 100),
+    }));
 }

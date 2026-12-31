@@ -32,34 +32,29 @@ export function DecksPage() {
     for (const deck of decks) {
       const deckId = deck.id;
       if (deckId === undefined) continue;
-      const allCards = await db.cards.where('deckId').equals(deckId).toArray();
-      const { newToday, reviewToday } = await getTodaysCounts(deckId);
+      const [total, newAvailable, learningCount, reviewDue, { newToday, reviewToday }] = await Promise.all([
+        db.cards.where('deckId').equals(deckId).count(),
+        db.cards.where('[deckId+status]').equals([deckId, 'new']).count(),
+        db.cards
+          .where('[deckId+status]')
+          .anyOf([
+            [deckId, 'learning'],
+            [deckId, 'relearning'],
+          ])
+          .filter(card => card.nextReview <= now)
+          .count(),
+        db.cards
+          .where('[deckId+status]')
+          .equals([deckId, 'review'])
+          .filter(card => card.nextReview <= now)
+          .count(),
+        getTodaysCounts(deckId),
+      ]);
 
-      let newCount = 0;
-      let learningCount = 0;
-      let reviewCount = 0;
+      const newCount = Math.min(newAvailable, Math.max(0, deck.newCardsPerDay - newToday));
+      const reviewCount = Math.min(reviewDue, Math.max(0, deck.reviewCardsPerDay - reviewToday));
 
-      const remainingNew = Math.max(0, deck.newCardsPerDay - newToday);
-      const remainingReview = Math.max(0, deck.reviewCardsPerDay - reviewToday);
-
-      let newSoFar = 0;
-      let reviewSoFar = 0;
-
-      for (const card of allCards) {
-        if (card.status === 'learning' || card.status === 'relearning') {
-          if (card.nextReview <= now) learningCount++;
-        } else if (card.status === 'review') {
-          if (card.nextReview <= now && reviewSoFar < remainingReview) {
-            reviewCount++;
-            reviewSoFar++;
-          }
-        } else if (newSoFar < remainingNew) {
-          newCount++;
-          newSoFar++;
-        }
-      }
-
-      counts[deckId] = { total: allCards.length, newCount, learningCount, reviewCount };
+      counts[deckId] = { total, newCount, learningCount, reviewCount };
     }
     return counts;
   }, [decks]);
