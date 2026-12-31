@@ -11,7 +11,7 @@ import {
   ThaiLotusIcon as Star,
   ThaiFlameIcon as Zap,
 } from '@/components/ThaiIcons';
-import { ArrowLeft, BarChart3, Snowflake, Target } from 'lucide-react';
+import { ArrowLeft, BarChart3, Target } from 'lucide-react';
 import { lazy, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConsistencyHeatmap } from './components/ConsistencyHeatmap';
@@ -146,12 +146,7 @@ export function StatsPage() {
 
         {/* Gamification Stats */}
         {userStats && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="grid grid-cols-2 gap-3"
-          >
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
             <div className="bg-card rounded-xl border border-border p-4">
               <div className="flex items-center gap-2 text-primary mb-2">
                 <Target className="w-5 h-5" />
@@ -174,22 +169,7 @@ export function StatsPage() {
                     transition={{ duration: 0.6, delay: 0.2 }}
                   />
                 </div>
-                {userStats.cardsReviewedToday >= userStats.dailyGoal && (
-                  <p className="text-[10px] text-purple-500 font-medium">Goal Met! Streak secured.</p>
-                )}
               </div>
-            </div>
-
-            <div className="bg-card rounded-xl border border-border p-4">
-              <div className="flex items-center gap-2 text-violet-500 mb-2">
-                <Snowflake className="w-5 h-5" />
-                <span className="font-semibold">Freeze Tokens</span>
-              </div>
-              <div className="flex items-end gap-1 mb-1">
-                <span className="text-2xl font-bold text-foreground">{userStats.freezeTokens}</span>
-                <span className="text-sm text-muted-foreground pb-0.5">/ 3 max</span>
-              </div>
-              <p className="text-[10px] text-muted-foreground leading-tight">Protects your streak if you miss a day.</p>
             </div>
           </motion.div>
         )}

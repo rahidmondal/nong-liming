@@ -10,6 +10,7 @@ import { saveMissionAction } from '../missionRepository';
 import type { MissionProgress } from '../missionTypes';
 
 vi.mock('../missionRepository', () => ({ saveMissionAction: vi.fn() }));
+vi.mock('@/lib/db', () => ({ db: { userStats: { get: vi.fn() } } }));
 vi.mock('@/hooks/useTTS', () => ({ useTTS: () => ({ speak: vi.fn(), isAvailable: false, isSpeaking: false }) }));
 
 function open(id: string, url = `/learn/${id}`) {
@@ -138,5 +139,41 @@ describe('lesson resume and save failures', () => {
       expect(screen.getByRole('heading', { name: mission.exercises[index + 1].prompt })).toHaveFocus();
     });
     expect(vi.mocked(saveMissionAction).mock.calls.map(call => call[3])).toEqual([undefined, 5]);
+  });
+
+  it('marks the wrong pick and the right answer', async () => {
+    const mission = MISSIONS[0];
+    const index = mission.exercises.findIndex(exercise => exercise.kind === 'choice');
+    const exercise = mission.exercises[index];
+    const picked = exercise.options.find(option => !exercise.answer.includes(option.id));
+    const right = exercise.options.find(option => option.id === exercise.answer[0]);
+    const saved = progress(mission.id);
+    saved.run = answerExercise(mission, { ...saved.run, index }, [picked?.id ?? 'missing']);
+    vi.mocked(saveMissionAction).mockResolvedValue({ progress: saved, stale: false });
+    open(mission.id);
+    const wrongIcon = await screen.findByRole('img', { name: 'Your pick, not correct' });
+    expect(wrongIcon.closest('button')).toHaveTextContent(picked?.label ?? 'missing');
+    expect(screen.getByRole('img', { name: 'Correct answer' }).closest('button')).toHaveTextContent(
+      right?.label ?? 'missing',
+    );
+  });
+
+  it('offers the next course day after a passed lesson', async () => {
+    const day = COURSE_DAYS[0];
+    const mission = getDayMission(day);
+    const run = createRun(mission);
+    const saved = {
+      ...progress('first-words'),
+      id: day.id,
+      missionId: mission.id,
+      run: { ...run, started: true, completed: true },
+    };
+    vi.mocked(saveMissionAction).mockResolvedValue({ progress: saved, stale: false });
+    open(mission.id, courseDayUrl(day));
+    expect(await screen.findByRole('link', { name: 'Next: Day 2' })).toHaveAttribute(
+      'href',
+      courseDayUrl(COURSE_DAYS[1]),
+    );
+    expect(screen.getByRole('link', { name: 'Back to my course' })).toHaveAttribute('href', '/');
   });
 });

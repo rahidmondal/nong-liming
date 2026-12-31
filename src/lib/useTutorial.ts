@@ -145,7 +145,6 @@ export function useTutorial() {
 
     startRef.current = start;
     window.addEventListener(REPLAY_EVENT, start);
-    if (pathname.current === '/' && !localStorage.getItem(DONE_KEY) && !localStorage.getItem(DISMISSED_KEY)) start();
     return () => {
       disposed = true;
       window.removeEventListener(REPLAY_EVENT, start);

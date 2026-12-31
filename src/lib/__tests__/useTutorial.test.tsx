@@ -34,6 +34,9 @@ function mount(route = '/', hideReference = false, strict = false) {
   const app = <MemoryRouter initialEntries={[route]}><Page hideReference={hideReference} /></MemoryRouter>;
   return render(strict ? <StrictMode>{app}</StrictMode> : app);
 }
+function replay() {
+  fireEvent.click(screen.getByText('Replay'));
+}
 async function next() {
   const expected = view.active + 1;
   act(() => { call(view.config.onNextClick); });
@@ -50,14 +53,15 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('cross-route tutorial lifecycle', () => {
-  it('does not interrupt a first visit through a deep link', () => {
-    mount('/settings');
-    expect(screen.getByTestId('route')).toHaveTextContent('/settings');
+  it('does not start on a first visit', () => {
+    mount('/');
+    expect(screen.getByTestId('route')).toHaveTextContent('/');
     expect(view.drives).toEqual([]);
   });
 
   it('navigates to the next route and waits for its target before highlighting', async () => {
     const app = mount('/', true);
+    replay();
     await waitFor(() => { expect(view.drives).toEqual([0]); });
     await next();
     await next();
@@ -71,6 +75,7 @@ describe('cross-route tutorial lifecycle', () => {
 
   it('marks an early close dismissed, never completed, and does not immediately reopen', async () => {
     const app = mount();
+    replay();
     await waitFor(() => { expect(view.active).toBe(0); });
     act(() => { call(view.config.onCloseClick); });
     expect(localStorage.getItem('nong-liming-tutorial-done')).toBeNull();
@@ -82,6 +87,7 @@ describe('cross-route tutorial lifecycle', () => {
 
   it('survives StrictMode cleanup and completes only on the final Finish action', async () => {
     mount('/', false, true);
+    replay();
     await waitFor(() => { expect(view.active).toBe(0); });
     for (let index = 1; index < TUTORIAL_STEPS.length; index += 1) {
       act(() => { call(view.config.onNextClick); });
@@ -106,6 +112,7 @@ describe('cross-route tutorial lifecycle', () => {
 
   it('shows an explicit retry when a target is unavailable instead of skipping', async () => {
     mount('/', true);
+    replay();
     await waitFor(() => { expect(view.active).toBe(0); });
     await next();
     await next();

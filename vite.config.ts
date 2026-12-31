@@ -23,7 +23,6 @@ export default defineConfig({
         'maskable-icon.svg',
         'images/Screenshot-vertical.png',
         'images/Screenshot-horizontal.png',
-        'images/watermark.jpg',
         'icons/dok_kem.jpg',
         'icons/dok_ma_khue.jpg',
         'icons/khao_tok.jpg',
@@ -31,8 +30,8 @@ export default defineConfig({
         'sql-wasm.wasm',
       ],
       manifest: {
-        name: 'NongLiMing',
-        short_name: 'NongLiMing',
+        name: 'Nong LiMing',
+        short_name: 'Nong LiMing',
         description: 'Learn Thai using Indic phonetics with English SVO grammar in focused, mobile-first sessions.',
         id: '/nong-liming/?source=pwa',
         start_url: '/nong-liming/?source=pwa',

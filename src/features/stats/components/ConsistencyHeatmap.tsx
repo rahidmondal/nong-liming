@@ -47,7 +47,7 @@ export function ConsistencyHeatmap() {
   return (
     <div className="bg-card border border-border shadow-sm rounded-xl p-5 mb-6">
       <h3 className="text-sm font-semibold text-foreground mb-4">30-Day Consistency</h3>
-      <div className="flex gap-1 overflow-x-auto pb-2">
+      <div className="grid grid-cols-10 gap-1.5 max-w-xs mx-auto">
         {heatmapData.map(day => {
           let colorClass = 'bg-muted'; // 0
           if (day.count > 0 && day.count <= 10) colorClass = 'bg-purple-200 dark:bg-purple-900/60';
@@ -57,7 +57,7 @@ export function ConsistencyHeatmap() {
           return (
             <div
               key={day.key}
-              className={`w-5 h-5 md:w-6 md:h-6 shrink-0 rounded-sm ${colorClass}`}
+              className={`aspect-square rounded-sm ${colorClass}`}
               title={`${day.date.toDateString()}: ${day.count} cards reviewed`}
             />
           );

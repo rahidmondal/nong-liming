@@ -17,10 +17,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, CheckCircle2, Clock, Pause, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { NotFound } from '@/components/NotFound';
 import { CardDetailsPanel } from './CardDetailsPanel';
 import { ReviewPreview } from './ReviewPreview';
 import { addOffering } from '@/features/waikru/useWaiKru';
 import { incrementChallengeProgress } from '@/features/dailyChallenges/challengeGenerator';
+import { localPracticeDate } from '@/types/practice';
 
 type StudyPhase = 'loading' | 'front' | 'back' | 'done';
 
@@ -42,7 +44,10 @@ export function StudyPage() {
   const navigate = useNavigate();
   const deckId = Number(id);
 
-  const deck = useLiveQuery<Deck | undefined>(() => db.decks.get(deckId), [deckId]);
+  const deck = useLiveQuery<Deck | null>(
+    async () => (Number.isInteger(deckId) ? ((await db.decks.get(deckId)) ?? null) : null),
+    [deckId],
+  );
 
   const [session, setSession] = useState<StudySession | null>(null);
   const [queue, setQueue] = useState<CardWithNote[]>([]);
@@ -208,7 +213,7 @@ export function StudyPage() {
 
       // Update daily goal stats
       const stats = await getOrCreateUserStats();
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localPracticeDate();
       let newCount = stats.cardsReviewedToday + 1;
 
       if (stats.lastStudyDate !== today) {
@@ -364,6 +369,10 @@ export function StudyPage() {
   const isEmpty = !isLoading && queue.length === 0 && phase !== 'done';
 
   const sessionTimeMs = Date.now() - sessionStats.startTime;
+
+  if (deck === null) {
+    return <NotFound title="Deck not found" to="/decks" linkLabel="Back to decks" />;
+  }
 
   if (isLoading) {
     return (
