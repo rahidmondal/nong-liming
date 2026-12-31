@@ -8,6 +8,7 @@ const API = 'https://api.elevenlabs.io/v1';
 const MODEL = process.env.ELEVENLABS_MODEL_ID ?? 'eleven_v4';
 const VOICE = process.env.ELEVENLABS_VOICE_ID ?? 'EXAVITQu4vr4xnSDxMaL';
 const FORMAT = 'mp3_44100_128';
+const DEFAULT_MAX_CHARS = 1000;
 
 function argument(name) {
   const index = process.argv.indexOf(name);
@@ -33,7 +34,7 @@ function courseTexts() {
 }
 
 function fileName(text) {
-  return `${createHash('sha1').update(text).digest('hex').slice(0, 12)}.mp3`;
+  return `${createHash('sha1').update([MODEL, VOICE, text].join('\0')).digest('hex').slice(0, 12)}.mp3`;
 }
 
 function selection(all, only) {
@@ -65,27 +66,47 @@ async function synthesize(key, text) {
   return { audio: Buffer.from(await response.arrayBuffer()), charged };
 }
 
+function characterCount(texts) {
+  return texts.reduce((sum, text) => sum + text.length, 0);
+}
+
 async function main() {
   const all = courseTexts();
-  if (process.argv.includes('--dry-run')) {
-    const characters = all.reduce((sum, text) => sum + text.length, 0);
-    console.info(`${String(all.length)} unique Thai texts, ${String(characters)} characters in total.`);
-    return;
-  }
+  const dryRun = process.argv.includes('--dry-run');
   const only = argument('--only');
-  if (!only) throw new Error('Pass --dry-run, or --only <count|comma-separated Thai texts>.');
-  const key = process.env.ELEVENLABS_API_KEY;
-  if (!key) throw new Error('ELEVENLABS_API_KEY is not set.');
+  if (!only && !dryRun) throw new Error('Pass --dry-run, or --only <count|comma-separated Thai texts>.');
+  const maxChars = Number(argument('--max-chars') ?? DEFAULT_MAX_CHARS);
+  if (!Number.isFinite(maxChars) || maxChars <= 0) throw new Error('--max-chars must be a number above 0.');
   const out = resolve(argument('--out') ?? join(root, 'public/audio'));
   const manifestPath = resolve(
     argument('--manifest') ??
       (argument('--out') ? join(out, 'manifest.json') : join(root, 'src/lib/audio-manifest.json')),
   );
-  mkdirSync(out, { recursive: true });
   const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {};
+  const selected = [...new Set(only ? selection(all, only) : all)];
+  const pending = process.argv.includes('--force') ? selected : selected.filter(text => !Object.hasOwn(manifest, text));
+  const characters = characterCount(pending);
+  if (dryRun) {
+    console.info(
+      `${String(pending.length)} of ${String(selected.length)} selected texts would be generated, ${String(characters)} characters (cap ${String(maxChars)}).`,
+    );
+    return;
+  }
+  if (pending.length === 0) {
+    console.info('Nothing to generate. Pass --force to regenerate.');
+    return;
+  }
+  if (characters > maxChars) {
+    throw new Error(
+      `${String(characters)} characters exceeds the cap of ${String(maxChars)}. Narrow --only or raise --max-chars.`,
+    );
+  }
+  const key = process.env.ELEVENLABS_API_KEY;
+  if (!key) throw new Error('ELEVENLABS_API_KEY is not set.');
+  mkdirSync(out, { recursive: true });
   console.info(`Model ${MODEL}, voice ${VOICE}. Credits before: ${await remainingCredits(key)}.`);
   let total = 0;
-  for (const text of selection(all, only)) {
+  for (const text of pending) {
     const name = fileName(text);
     const { audio, charged } = await synthesize(key, text);
     writeFileSync(join(out, name), audio);
