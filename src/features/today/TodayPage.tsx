@@ -114,7 +114,7 @@ function TodayCard({ step, duration }: { step: TodayStep; duration: number }) {
         <NongLiMing outfit="guide" className="h-8 w-8 shrink-0" />
         <span className="min-w-0 flex-1 text-sm">
           <span className="block font-semibold">Continue your journey</span>
-          <span className="block text-feature-muted">Earn baht in Chiang Mai with today’s Thai.</span>
+          <span className="block text-feature-muted">Earn baht on your trip with today’s Thai.</span>
         </span>
         <ArrowRight className="h-4 w-4 shrink-0" />
       </Link>

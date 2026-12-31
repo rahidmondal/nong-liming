@@ -178,6 +178,113 @@ function Yaowarat() {
   );
 }
 
+function Palm({ x, h }: { x: number; h: number }) {
+  return (
+    <g transform={`translate(${String(x)} 270)`}>
+      <path d={`M0 0Q8 ${String(-h / 2)} 4 ${String(-h)}`} stroke="var(--st-wood)" strokeWidth="9" fill="none" />
+      <g transform={`translate(4 ${String(-h)})`} fill="var(--st-jade)">
+        <path d="M0 0Q-30 -20 -60 6Q-30 -6 0 0Z" />
+        <path d="M0 0Q30 -20 60 6Q30 -6 0 0Z" />
+        <path d="M0 0Q-14 -34 -40 -40Q-16 -20 0 0Z" />
+        <path d="M0 0Q14 -34 40 -40Q16 -20 0 0Z" />
+      </g>
+    </g>
+  );
+}
+
+function BahtBus({ x }: { x: number }) {
+  return (
+    <g transform={`translate(${String(x)} 206)`}>
+      <rect width="150" height="44" rx="6" fill="var(--st-glass)" />
+      <path d="M150 12H190L206 32V58H150Z" fill="var(--st-glass)" />
+      <path d="M160 18H186L196 32H160Z" fill="var(--st-window)" />
+      <rect x="0" y="-12" width="150" height="14" rx="4" fill="var(--st-plum)" />
+      <path d="M10 44V10H140V44" fill="none" strokeOpacity=".6" />
+      <rect y="44" width="206" height="14" fill="var(--st-plum)" />
+      <circle cx="36" cy="62" r="11" fill="var(--st-trim)" />
+      <circle cx="176" cy="62" r="11" fill="var(--st-trim)" />
+    </g>
+  );
+}
+
+function BusStop() {
+  return (
+    <g stroke="var(--st-trim)" strokeWidth="2.4" strokeLinejoin="round">
+      <rect x="0" y="150" width="200" height="120" fill="var(--st-wall1)" />
+      <rect x="24" y="176" width="60" height="94" fill="var(--st-door)" />
+      <rect x="110" y="176" width="70" height="50" rx="4" fill="var(--st-window)" />
+      <path d="M260 150H560L540 130H280Z" fill="var(--st-red)" />
+      <path d="M290 150V262M530 150V262" strokeWidth="5" />
+      <rect x="320" y="222" width="180" height="12" rx="3" fill="var(--st-wood)" />
+      <path d="M340 234V262M480 234V262" strokeWidth="4" />
+      <rect x="600" y="150" width="200" height="120" fill="var(--st-wall2)" />
+      <rect x="630" y="186" width="140" height="84" fill="var(--st-door)" />
+      <rect y="262" width="800" height="58" fill="var(--st-road)" />
+      <path d="M0 262H800" />
+      <path d="M40 296h60M180 296h60M320 296h60M460 296h60M600 296h60M740 296h60" stroke="var(--st-line)" strokeWidth="5" />
+      <BahtBus x={250} />
+      <Palm x={226} h={130} />
+      <Palm x={580} h={150} />
+    </g>
+  );
+}
+
+function Hotel() {
+  return (
+    <g stroke="var(--st-trim)" strokeWidth="2.4" strokeLinejoin="round">
+      <rect x="0" y="60" width="800" height="210" fill="var(--st-wall1)" />
+      <path d="M0 60H800" strokeWidth="4" />
+      <rect x="240" y="138" width="320" height="22" fill="var(--st-gold)" />
+      <rect x="220" y="160" width="360" height="62" rx="6" fill="var(--st-wood)" />
+      <rect x="220" y="222" width="360" height="48" fill="var(--st-basket)" />
+      <g transform="translate(400 194)">
+        <circle r="10" fill="var(--st-gold)" />
+        <path d="M0 -10V-18" />
+      </g>
+      <rect x="610" y="150" width="70" height="120" fill="var(--st-door)" />
+      <rect x="690" y="150" width="70" height="120" fill="var(--st-door)" />
+      <path d="M680 150V270" />
+      <path d="M380 20V60M300 36Q380 50 460 36" fill="none" />
+      <circle cx="380" cy="36" r="6" fill="var(--st-trim)" />
+      {[0, 1, 2].map(i => (
+        <rect key={i} x={30 + i * 60} y="96" width="44" height="40" rx="3" fill="var(--st-glass)" />
+      ))}
+      <rect y="270" width="800" height="50" fill="var(--st-courtyard)" />
+      <path d="M0 270H800M100 270L60 320M260 270L240 320M420 270V320M580 270L600 320M740 270L780 320" strokeOpacity=".5" />
+      <g transform="translate(120 230)">
+        <path d="M0 40q-6-18 0-24h22q6 6 0 24z" fill="var(--st-basket)" />
+        <path d="M11 16q-18-26 -4-42q8 14 4 42zM11 16q16-28 4-44q-10 16-4 44z" fill="var(--st-jade)" />
+      </g>
+    </g>
+  );
+}
+
+function BeachRoad() {
+  return (
+    <g stroke="var(--st-trim)" strokeWidth="2.4" strokeLinejoin="round">
+      <rect x="520" y="180" width="280" height="60" fill="var(--st-glass)" />
+      <path d="M540 200q14 -6 28 0M620 214q14 -6 28 0M700 196q14 -6 28 0" fill="none" strokeOpacity=".5" />
+      <path d="M520 240H800V270H520Z" fill="var(--st-courtyard)" />
+      <path d="M0 270V120H150V270Z" fill="var(--st-wall2)" />
+      <path d="M150 270V140H300V270Z" fill="var(--st-wall1)" />
+      <path d="M300 270V130H500V270Z" fill="var(--st-wall2)" />
+      <rect x="20" y="190" width="110" height="80" fill="var(--st-door)" />
+      <rect x="170" y="196" width="110" height="74" fill="var(--st-door)" />
+      <rect x="320" y="200" width="160" height="70" fill="var(--st-door)" />
+      <path d="M150 140H300L290 128H160Z" fill="var(--st-red)" />
+      <g transform="translate(600 200)">
+        <path d="M0 40V-30" strokeWidth="3" />
+        <path d="M-40 -20Q0 -60 40 -20Z" fill="var(--st-red)" />
+      </g>
+      <rect y="270" width="800" height="50" fill="var(--st-road)" />
+      <path d="M0 270H800" />
+      <path d="M40 296h60M180 296h60M320 296h60M460 296h60M600 296h60M740 296h60" stroke="var(--st-line)" strokeWidth="5" />
+      <Palm x={516} h={160} />
+      <Palm x={760} h={140} />
+    </g>
+  );
+}
+
 function PlaceArt({ place }: { place: PlaceId }) {
   return (
     <svg viewBox="0 0 800 320" aria-hidden="true" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice">
@@ -187,6 +294,9 @@ function PlaceArt({ place }: { place: PlaceId }) {
       {place === 'market' && <Market />}
       {place === 'station' && <Station />}
       {place === 'yaowarat' && <Yaowarat />}
+      {place === 'bus-stop' && <BusStop />}
+      {place === 'hotel' && <Hotel />}
+      {place === 'beach-road' && <BeachRoad />}
     </svg>
   );
 }

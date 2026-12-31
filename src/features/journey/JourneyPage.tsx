@@ -11,31 +11,42 @@ import { localDateKey } from '@/lib/local-date';
 import { buttonPrimary, buttonSecondary, card } from '@/lib/ui';
 import { cn } from '@/lib/utils';
 import { ChoreDialog } from './ChoreDialog';
-import { PROLOGUE_PANELS, TRAIN_PANELS, type Chore } from './journeyContent';
+import { PLACES, PROLOGUE_PANELS, type Chore, type SignText } from './journeyContent';
 import {
   applyChore,
   board,
   buyTicket,
   canBoard,
   choreStatus,
+  citiesVisited,
   cityChores,
   cityOf,
   cityPlaces,
   completedDays,
+  doneChoreCount,
+  evaluateFinale,
   evaluateGate,
+  finishJourney,
   moveTo,
   seePrologue,
   unlockedMessages,
   type ChoreStatus,
 } from './journeyLogic';
-import { ChoreList, GatePanel, MessagesPanel, PlaceSwitcher, RouteStrip } from './JourneyPanels';
+import { ChoreList, FinalePanel, GatePanel, MessagesPanel, PlaceSwitcher, RouteStrip } from './JourneyPanels';
 import { buildQuestions, type ChoreQuestion } from './journeyQuestions';
 import { changeJourney } from './journeyRepository';
 import { emptyJourney, JOURNEY_ID, type JourneyState, type PlaceId } from './journeyTypes';
 import { NongLiMing } from './NongLiMing';
 import { PlaceScene } from './PlaceScene';
 import { Prologue } from './Prologue';
+import { Reunion } from './Reunion';
 import { StreetStop } from './StreetStop';
+
+const SIGNS: SignText[] = [
+  ...new Map<string, SignText>(
+    [...STREET_SIGNS, ...PLACES.flatMap(place => place.signs.map(entry => entry.sign))].map(sign => [sign.id, sign]),
+  ).values(),
+];
 
 interface ActiveChore {
   chore: Chore;
@@ -63,7 +74,7 @@ export function JourneyPage() {
   const known = useMemo(() => knownItemIds(data?.letters ?? []), [data?.letters]);
   const introduced = useMemo(() => new Set((data?.letters ?? []).map(row => row.id)), [data?.letters]);
   const readings = useMemo(
-    () => new Map<string, Reading>(STREET_SIGNS.map(sign => [sign.id, readText(sign.thai, known)])),
+    () => new Map<string, Reading>(SIGNS.map(sign => [sign.id, readText(sign.thai, known)])),
     [known],
   );
   const [replay, setReplay] = useState(false);
@@ -73,6 +84,7 @@ export function JourneyPage() {
   const [buyError, setBuyError] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [boarding, setBoarding] = useState(false);
+  const [reunion, setReunion] = useState(false);
   const lock = useRef(false);
   const choresHeading = useRef<HTMLHeadingElement>(null);
   const placeHeading = useRef<HTMLHeadingElement>(null);
@@ -85,6 +97,8 @@ export function JourneyPage() {
     placeChores.map(chore => [chore.id, choreStatus(chore, state, completed, today)]),
   );
   const gate = evaluateGate(state, completed);
+  const finale = evaluateFinale(state, completed);
+  const finished = state.finishedAt !== undefined;
   const messages = unlockedMessages(state, completed);
   const destination = places.find(entry => entry.id === travelTo) ?? null;
   const ride = city.ride;
@@ -146,8 +160,29 @@ export function JourneyPage() {
     }
   };
 
+  const finishReunion = async () => {
+    try {
+      const saved = await changeJourney(current => finishJourney(current, completed, Date.now()));
+      if (saved) setLatest(saved);
+      return saved !== null || state.finishedAt !== undefined;
+    } catch {
+      return false;
+    }
+  };
+
+  const leaveReunion = () => {
+    setReunion(false);
+    requestAnimationFrame(() => {
+      placeHeading.current?.focus();
+    });
+  };
+
   const showPrologue = data !== undefined && !data.error && (replay || !state.prologueSeen);
-  const showTrain = data !== undefined && !data.error && !showPrologue && boarding;
+  const trip = city.gate;
+  const showTrip = data !== undefined && !data.error && !showPrologue && boarding && trip !== undefined;
+  const showReunion = data !== undefined && !data.error && !showPrologue && !showTrip && reunion;
+  const showMain = data !== undefined && !data.error && !showPrologue && !showTrip && !showReunion;
+  const signsRead = [...readings.values()].filter(reading => reading.readable).length;
 
   return (
     <Page wide>
@@ -156,7 +191,7 @@ export function JourneyPage() {
         back="/practice"
         description="Find your way across Thailand to Nong LiMing’s family restaurant."
         actions={
-          !showPrologue && !showTrain && data ? (
+          showMain ? (
             <button
               type="button"
               className={buttonSecondary}
@@ -196,16 +231,30 @@ export function JourneyPage() {
             onDone={() => void finishPrologue()}
           />
         )}
-        {showTrain && (
+        {showTrip && (
           <Prologue
-            key="train"
-            panels={TRAIN_PANELS}
-            title="The overnight train"
-            doneLabel={`Arrive in ${cityOf(city.gate?.to ?? city.id).name}`}
+            key={`trip-${trip.to}`}
+            panels={trip.story}
+            title={trip.storyTitle}
+            doneLabel={`Arrive in ${cityOf(trip.to).name}`}
             onDone={() => void finishBoarding()}
           />
         )}
-        {data && !data.error && !showPrologue && !showTrain && (
+        {showReunion && (
+          <Reunion
+            known={known}
+            stats={{
+              cities: citiesVisited(state),
+              earned: state.earned,
+              jobs: doneChoreCount(state),
+              signsRead,
+              signsTotal: readings.size,
+            }}
+            onFinish={finishReunion}
+            onBack={leaveReunion}
+          />
+        )}
+        {showMain && (
           <>
             <div className={cn(card, 'flex flex-wrap items-center gap-4 p-4')}>
               <NongLiMing outfit="guide" className="h-14 w-14 shrink-0" />
@@ -278,10 +327,21 @@ export function JourneyPage() {
                     }
                   />
                 )}
+                {finale && city.finale && (
+                  <FinalePanel
+                    cityName={city.name}
+                    info={city.finale}
+                    finale={finale}
+                    finished={finished}
+                    onGo={() => {
+                      setReunion(true);
+                    }}
+                  />
+                )}
                 <MessagesPanel messages={messages} />
               </div>
             </div>
-            <RouteStrip city={state.city} ticketBought={state.ticketBought} />
+            <RouteStrip city={state.city} ticketBought={state.ticketBought} finished={finished} />
           </>
         )}
       </main>

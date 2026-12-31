@@ -14,14 +14,26 @@ import {
   Signpost,
   Store,
   TrainFront,
+  TreePalm,
+  UtensilsCrossed,
+  Hotel,
   type LucideIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { COURSE_DAYS, courseDayUrl } from '@/features/guidedStudy/coursePlan';
 import { buttonPrimary, callout, card } from '@/lib/ui';
 import { cn } from '@/lib/utils';
-import { CITIES, type Chore, type ChoreType, type City, type Gate, type Message, type Place } from './journeyContent';
-import type { ChoreStatus, GateProgress } from './journeyLogic';
+import {
+  CITIES,
+  type Chore,
+  type ChoreType,
+  type City,
+  type Finale,
+  type Gate,
+  type Message,
+  type Place,
+} from './journeyContent';
+import type { ChoreStatus, FinaleProgress, GateProgress } from './journeyLogic';
 import type { CityId, JourneyState, PlaceId } from './journeyTypes';
 import { NongLiMing } from './NongLiMing';
 
@@ -32,6 +44,9 @@ const PLACE_ICONS: Record<PlaceId, LucideIcon> = {
   station: TrainFront,
   yaowarat: Lamp,
   street: Signpost,
+  'bus-stop': Bus,
+  hotel: Hotel,
+  'beach-road': TreePalm,
 };
 
 const CITY_ICONS: Record<CityId, LucideIcon> = {
@@ -61,45 +76,82 @@ function dayLink(day: number): string {
   return course ? courseDayUrl(course) : '/course';
 }
 
-function routeLabel(status: CityState, city: City, ticketBought: boolean, opens: boolean): string {
+interface Stop {
+  id: string;
+  name: string;
+  status: CityState;
+  label: string;
+  Icon: LucideIcon;
+}
+
+function cityLabel(status: CityState, city: City, ticketBought: boolean): string {
   if (status === 'visited') return 'Visited';
   if (status === 'here') return 'You are here';
   if (status === 'locked') return `Locked. ${city.how}`;
-  if (!ticketBought) return `Next stop. ${city.how}`;
-  return opens ? 'Next stop. Ticket ready' : 'Next stop. Opens in the next update';
+  return ticketBought ? 'Next stop. Ticket ready' : `Next stop. ${city.how}`;
 }
 
-export function RouteStrip({ city, ticketBought }: { city: CityId; ticketBought: boolean }) {
+function restaurantLabel(status: CityState): string {
+  if (status === 'visited') return 'Reunion done';
+  if (status === 'next') return 'Final stop. The reunion';
+  return 'Locked. The final stop';
+}
+
+export function RouteStrip({
+  city,
+  ticketBought,
+  finished,
+}: {
+  city: CityId;
+  ticketBought: boolean;
+  finished: boolean;
+}) {
   const here = CITIES.findIndex(entry => entry.id === city);
+  const cities: Stop[] = CITIES.map((entry, i) => {
+    const status: CityState = i < here ? 'visited' : i === here ? 'here' : i === here + 1 ? 'next' : 'locked';
+    return { id: entry.id, name: entry.name, status, label: cityLabel(status, entry, ticketBought), Icon: CITY_ICONS[entry.id] };
+  });
+  const last = CITIES.at(-1);
+  const restaurantStatus: CityState = finished ? 'visited' : city === last?.id ? 'next' : 'locked';
+  const stops: Stop[] = [
+    ...cities,
+    {
+      id: 'restaurant',
+      name: 'The restaurant',
+      status: restaurantStatus,
+      label: restaurantLabel(restaurantStatus),
+      Icon: UtensilsCrossed,
+    },
+  ];
   return (
     <section aria-labelledby="journey-route" className={cn(card, 'p-5')}>
       <h2 id="journey-route" className="text-xl font-bold">
         The way to Pattaya
       </h2>
-      <ol className="mt-4 grid grid-cols-3 gap-2">
-        {CITIES.map((entry, i) => {
-          const status: CityState = i < here ? 'visited' : i === here ? 'here' : i === here + 1 ? 'next' : 'locked';
-          const Icon = status === 'visited' ? Check : status === 'here' ? MapPin : CITY_ICONS[entry.id];
+      <ol className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {stops.map(stop => {
+          const Icon = stop.status === 'visited' ? Check : stop.status === 'here' ? MapPin : stop.Icon;
           return (
             <li
-              key={entry.id}
-              aria-current={status === 'here' ? 'location' : undefined}
+              key={stop.id}
+              aria-current={stop.status === 'here' ? 'location' : undefined}
               className={cn(
                 'relative flex flex-col items-center gap-1 rounded-2xl border p-3 text-center',
-                status === 'here' && 'border-primary bg-primary/5',
-                (status === 'next' || status === 'visited') && 'border-border',
-                status === 'locked' && 'border-dashed border-border text-muted-foreground',
+                stop.status === 'here' && 'border-primary bg-primary/5',
+                (stop.status === 'next' || stop.status === 'visited') && 'border-border',
+                stop.status === 'locked' && 'border-dashed border-border text-muted-foreground',
               )}
             >
-              {status === 'locked' ? (
+              {stop.status === 'locked' ? (
                 <Lock className="h-5 w-5" aria-hidden="true" />
               ) : (
-                <Icon className={cn('h-5 w-5', status === 'visited' ? 'text-success' : 'text-primary')} aria-hidden="true" />
+                <Icon
+                  className={cn('h-5 w-5', stop.status === 'visited' ? 'text-success' : 'text-primary')}
+                  aria-hidden="true"
+                />
               )}
-              <span className="font-bold">{entry.name}</span>
-              <span className="text-xs text-muted-foreground">
-                {routeLabel(status, entry, ticketBought, entry.id !== 'pattaya')}
-              </span>
+              <span className="font-bold">{stop.name}</span>
+              <span className="text-xs text-muted-foreground">{stop.label}</span>
             </li>
           );
         })}
@@ -171,19 +223,13 @@ export function GatePanel({
       {ticketBought ? (
         <div className={cn(callout, 'mt-4 space-y-3 p-4')}>
           <p className="font-semibold">{info.bought}</p>
-          {onBoard ? (
-            <>
-              <p className="text-sm text-muted-foreground">{`${next} is the next stop.`}</p>
-              <button type="button" className={buttonPrimary} onClick={onBoard}>
-                <Icon className="h-4 w-4" />
-                {info.board ?? `Go to ${next}`}
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {`${next} is the next stop. It opens in the next update.`}
-            </p>
+          <p className="text-sm text-muted-foreground">{`${next} is the next stop.`}</p>
+          {onBoard && (
+            <button type="button" className={buttonPrimary} onClick={onBoard}>
+              <Icon className="h-4 w-4" />
+              {info.board}
+              <ArrowRight className="h-4 w-4" />
+            </button>
           )}
         </div>
       ) : (
@@ -233,6 +279,68 @@ export function GatePanel({
           )}
         </>
       )}
+    </section>
+  );
+}
+
+export function FinalePanel({
+  cityName,
+  info,
+  finale,
+  finished,
+  onGo,
+}: {
+  cityName: string;
+  info: Finale;
+  finale: FinaleProgress;
+  finished: boolean;
+  onGo: () => void;
+}) {
+  return (
+    <section aria-labelledby="journey-finale" className={cn(card, 'p-5')}>
+      <div className="flex items-center gap-2">
+        <UtensilsCrossed className="h-5 w-5 text-primary" aria-hidden="true" />
+        <h2 id="journey-finale" className="text-xl font-bold">
+          {info.title}
+        </h2>
+      </div>
+      {finished ? (
+        <p className={cn(callout, 'mt-4 p-4 text-sm font-semibold')}>
+          Journey complete! Nong LiMing’s family is happy to see you any time.
+        </p>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-muted-foreground">
+            You need both to meet Nong LiMing at his family restaurant.
+          </p>
+          <ul className="mt-4 space-y-4">
+            <Condition
+              met={finale.explored}
+              title={`Explore ${cityName}`}
+              detail={`Places visited: ${String(finale.places)} of ${String(finale.placesNeeded)}. Different jobs done: ${String(finale.chores)} of ${String(finale.choresNeeded)}.`}
+              value={Math.min(finale.places, finale.placesNeeded) + Math.min(finale.chores, finale.choresNeeded)}
+              max={finale.placesNeeded + finale.choresNeeded}
+            />
+            <Condition
+              met={finale.studied}
+              title={`Finish Day ${String(finale.day)} of the course`}
+              detail={finale.studied ? 'Done.' : 'Keep going with your daily lessons.'}
+              value={finale.studied ? 1 : 0}
+              max={1}
+            />
+          </ul>
+        </>
+      )}
+      <button
+        type="button"
+        className={cn(buttonPrimary, 'mt-5 w-full')}
+        disabled={!finished && !finale.ready}
+        onClick={onGo}
+      >
+        <UtensilsCrossed className="h-4 w-4" />
+        {finished ? info.again : info.go}
+        <ArrowRight className="h-4 w-4" />
+      </button>
     </section>
   );
 }

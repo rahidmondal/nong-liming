@@ -8,7 +8,9 @@ import {
   choreStatus,
   cityChores,
   completedDays,
+  evaluateFinale,
   evaluateGate,
+  finishJourney,
   moveTo,
   reachedMilestones,
 } from '../journeyLogic';
@@ -171,12 +173,75 @@ describe('the gate to Pattaya', () => {
     expect(evaluateGate({ ...ready, chores: chiangMaiOnly }, daysUpTo(35))).toMatchObject({ chores: 0, explored: false });
   });
 
-  it('buys the bus ticket and gift once, and goes no further yet', () => {
+  it('buys the bus ticket and gift once, then rides the bus to Pattaya', () => {
     const bought = buyTicket(ready, daysUpTo(35));
     expect(bought).toMatchObject({ baht: 0, ticketBought: true, city: 'bangkok' });
     if (!bought) throw new Error('not bought');
     expect(buyTicket({ ...bought, baht: BUS_AND_GIFT }, daysUpTo(35))).toBeNull();
-    expect(board(bought)).toBeNull();
     expect(reachedMilestones(bought, daysUpTo(35))).toContain('bus-ticket');
+    const arrived = board(bought);
+    expect(arrived).toMatchObject({ city: 'pattaya', place: 'bus-stop', ticketBought: false, baht: 0 });
+    if (!arrived) throw new Error('not boarded');
+    expect(arrived.visited.at(-1)).toBe('bus-stop');
+    expect(board(arrived)).toBeNull();
+    expect(isJourneyState({ ...arrived })).toBe(true);
+    const messages = reachedMilestones(arrived, daysUpTo(35));
+    for (const id of ['bangkok', 'yaowarat', 'bus-ticket', 'pattaya'] as const) expect(messages).toContain(id);
+  });
+});
+
+describe('Pattaya and the reunion', () => {
+  const pattayaChores = cityChores('pattaya');
+  const arrived: JourneyState = {
+    ...emptyJourney(),
+    prologueSeen: true,
+    city: 'pattaya',
+    place: 'bus-stop',
+    visited: ['airport', 'old-town', 'market', 'station', 'yaowarat', 'street', 'bus-stop'],
+    chores: Object.fromEntries(cityChores('bangkok').map(entry => [entry.id, '2026-12-20'])),
+  };
+  const ready: JourneyState = {
+    ...arrived,
+    visited: [...arrived.visited, 'hotel', 'beach-road'],
+    chores: { ...arrived.chores, ...Object.fromEntries(pattayaChores.slice(0, 5).map(entry => [entry.id, '2026-12-28'])) },
+  };
+
+  it('opens a Pattaya job only after its course day', () => {
+    const checkIn = chore('hotel-checkin');
+    expect(pattayaChores).toContain(checkIn);
+    expect(pattayaChores.length).toBeGreaterThanOrEqual(8);
+    expect(choreStatus(checkIn, arrived, daysUpTo(37), '2026-12-31')).toBe('locked');
+    expect(applyChore(arrived, checkIn, daysUpTo(38), '2026-12-31')).toMatchObject({ baht: checkIn.pay });
+    expect(moveTo(arrived, 'hotel', false)).toMatchObject({ place: 'hotel' });
+    expect(moveTo(arrived, 'street', false)).toBeNull();
+  });
+
+  it('opens the reunion with every place, five Pattaya jobs and Day 45, at no cost', () => {
+    expect(evaluateGate(ready, daysUpTo(45))).toBeNull();
+    expect(evaluateFinale(ready, daysUpTo(45))).toMatchObject({ ready: true, chores: 5, choresNeeded: 5, placesNeeded: 3 });
+    expect(evaluateFinale(ready, daysUpTo(44))).toMatchObject({ ready: false, studied: false });
+    expect(evaluateFinale({ ...ready, visited: arrived.visited }, daysUpTo(45))).toMatchObject({ explored: false });
+    expect(evaluateFinale({ ...ready, chores: arrived.chores }, daysUpTo(45))).toMatchObject({ chores: 0, ready: false });
+    expect(evaluateFinale(emptyJourney(), daysUpTo(45))).toBeNull();
+    expect(finishJourney(ready, daysUpTo(44), 5)).toBeNull();
+  });
+
+  it('marks the journey finished once and keeps it playable', () => {
+    const done = finishJourney(ready, daysUpTo(45), 1234);
+    expect(done).toMatchObject({ finishedAt: 1234, baht: ready.baht });
+    if (!done) throw new Error('not finished');
+    expect(finishJourney(done, daysUpTo(45), 9999)).toBeNull();
+    expect(isJourneyState({ ...done })).toBe(true);
+    expect(reachedMilestones(done, daysUpTo(45))).toContain('reunion');
+    const meet = chore('arrival-meet');
+    expect(applyChore(done, meet, daysUpTo(45), '2026-12-31')).toMatchObject({ finishedAt: 1234, baht: meet.pay });
+  });
+
+  it('accepts old saved rows and checks the new fields', () => {
+    expect(isJourneyState({ ...emptyJourney(1) })).toBe(true);
+    expect(isJourneyState({ ...arrived })).toBe(true);
+    expect(isJourneyState({ ...arrived, place: 'street' })).toBe(false);
+    expect(isJourneyState({ ...arrived, finishedAt: -1 })).toBe(false);
+    expect(isJourneyState({ ...arrived, finishedAt: '2026-12-31' })).toBe(false);
   });
 });
